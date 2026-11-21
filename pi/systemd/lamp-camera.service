@@ -1,0 +1,16 @@
+[Unit]
+Description=Lamp-AI camera service (stream + vision)
+After=mediamtx.service lamp-brain.service
+Wants=mediamtx.service
+
+[Service]
+User=__USER__
+SupplementaryGroups=video
+WorkingDirectory=/opt/lamp-ai
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/lamp-ai/venv/bin/python -m lamp_ai.camera_service
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

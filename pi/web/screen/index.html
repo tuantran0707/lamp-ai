@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Lumi</title>
+<link rel="stylesheet" href="/static/screen/screen.css">
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <span id="clock">--:--</span>
+    <span id="chips">
+      <span class="chip" id="chip-cam"><i></i>Camera</span>
+      <span class="chip" id="chip-mic"><i></i>Micro</span>
+      <span class="chip" id="chip-lamp"><i></i>Đèn</span>
+      <span class="chip" id="chip-ai"><i></i>AI</span>
+      <span class="chip watch hidden" id="chip-watch"><i></i>Bố mẹ đang xem</span>
+    </span>
+  </header>
+
+  <main id="stage">
+    <canvas id="face"></canvas>
+    <div id="study-badge" class="hidden"></div>
+    <div id="caption" class="hidden"></div>
+    <div id="toast" class="hidden"></div>
+  </main>
+
+  <footer id="controls">
+    <div class="group lamp">
+      <button id="btn-power" class="round" aria-label="Bật tắt đèn">
+        <svg viewBox="0 0 24 24"><path d="M12 3v8M7 6.5a7 7 0 1 0 10 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </button>
+      <button id="btn-dim" class="round" aria-label="Giảm sáng">−</button>
+      <input id="bright" type="range" min="1" max="100" value="60" aria-label="Độ sáng">
+      <button id="btn-bright" class="round" aria-label="Tăng sáng">+</button>
+      <span id="bright-val">60%</span>
+    </div>
+    <div class="group modes">
+      <button class="mode" data-mode="warm"><i style="background:#ffc46b"></i>Vàng</button>
+      <button class="mode" data-mode="neutral"><i style="background:#fff0d0"></i>Trung tính</button>
+      <button class="mode" data-mode="cool"><i style="background:#dff1ff"></i>Trắng</button>
+    </div>
+    <div class="group actions">
+      <button id="btn-study" class="wide">Bắt đầu học</button>
+      <button id="btn-talk" class="wide primary">
+        <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        Nói chuyện
+      </button>
+      <button id="btn-keyboard" class="round" aria-label="Gõ chữ">
+        <svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 10h1M9.5 10h1M13 10h1M16.5 10h1M7 14h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </footer>
+</div>
+
+<div id="chat-modal" class="hidden">
+  <div class="sheet">
+    <div class="quick">
+      <button data-q="Kể cho mình nghe một chuyện cười đi">Chuyện cười</button>
+      <button data-q="Đố mình một câu đố vui nhé">Câu đố</button>
+      <button data-q="Kể mình nghe một điều thú vị về vũ trụ">Vũ trụ</button>
+      <button data-q="Hôm nay mình hơi buồn">Mình buồn</button>
+      <button data-q="Hôm nay mình học được bao nhiêu phút rồi?">Mình học bao lâu rồi?</button>
+    </div>
+    <form id="chat-form">
+      <input id="chat-input" type="text" autocomplete="off" placeholder="Nhập câu muốn nói với Lumi..." maxlength="300">
+      <button type="submit" class="primary">Gửi</button>
+      <button type="button" id="chat-close">Đóng</button>
+    </form>
+  </div>
+</div>
+
+<script type="module" src="/static/screen/screen.js"></script>
+</body>
+</html>

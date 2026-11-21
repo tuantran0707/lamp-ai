@@ -1,0 +1,99 @@
+# Lamp-AI configuration (installed to /etc/lamp-ai/lamp-ai.toml)
+# API keys and passwords go in /etc/lamp-ai/secrets.env, NOT here.
+# After editing: sudo systemctl restart lamp-brain lamp-camera
+
+[general]
+data_dir = "/var/lib/lamp-ai"     # profile, memories, logs, stats (stays on the Pi)
+lamp_name = "Lumi"
+
+[web]
+host = "0.0.0.0"
+port = 8080                       # screen UI: /screen/   parent dashboard: /parent/
+parent_user = "parent"            # password = PARENT_PASSWORD in secrets.env
+stream_port = 8889                # MediaMTX WebRTC port (video in the parent dashboard)
+
+# ---------------- camera + stream ----------------
+[camera]
+width = 1280
+height = 720
+fps = 25
+hflip = false
+vflip = false
+sensor_output_size = [1640, 1232] # IMX219 full field of view (binned)
+lores_width = 384                 # AI stream, same 16:9 aspect as main
+lores_height = 216
+
+[encoder]
+bitrate = 2500000
+keyframe_interval_s = 2
+profile = "baseline"
+
+[output]
+rtsp_url = "rtsp://127.0.0.1:8554/cam"
+ffmpeg = "ffmpeg"
+
+# ---------------- vision (runs in the camera service) ----------------
+[vision]
+enabled = true
+pose_model = "/opt/lamp-ai/models/movenet_lightning_int8.tflite"
+detector_model = "/opt/lamp-ai/models/efficientdet_lite0_int8.tflite"
+pose_fps = 8
+detector_interval_s = 1.0
+threads = 2
+phone_min_score = 0.40
+report_url = "http://127.0.0.1:8080/api/internal/vision"
+
+# ---------------- alert rules (also editable in the parent dashboard) ----------------
+[rules]
+calibrate_seconds = 5
+calibrate_on_study_start = true
+posture_bad_seconds = 20          # bad posture must last this long before a reminder
+posture_cooldown_s = 300          # same reminder at most every 5 min
+alert_gap_s = 60                  # at least 60 s between any two reminders
+too_close_ratio = 1.30            # face 30% bigger than calibrated = too close
+head_down_ratio = 0.60
+head_tilt_deg = 15
+shoulder_tilt_deg = 10
+phone_seconds = 10
+phone_cooldown_s = 180
+absent_seconds = 60
+break_after_min = 45
+break_repeat_min = 10
+praise_after_min = 15
+praise_cooldown_min = 20
+dark_luma = 50                    # 0-255 mean brightness of the camera image
+dark_seconds = 20
+dark_cooldown_min = 10
+greet_after_absent_min = 10
+
+# ---------------- ESP32 lamp ----------------
+[lamp]
+port = "auto"                     # auto (ttyUSB*/ttyACM*) | sim | /dev/ttyUSB0 | /dev/serial0
+baud = 115200
+auto_light = true                 # raise brightness when the desk is dark
+
+# ---------------- voice ----------------
+[voice]
+enabled = true
+input_device = "auto"             # auto picks ReSpeaker if present
+output_device = "auto"            # auto: ReSpeaker > 3.5mm jack > default
+hardware_aec = false              # set true with ReSpeaker Lite (lets the child interrupt Lumi)
+vosk_model = "/opt/lamp-ai/models/vosk-model-small-vn-0.4"
+wake_phrases = ["lu mi ơi", "đèn ơi"]
+wake_min_conf = 0.6
+command_min_conf = 0.75
+listen_timeout_s = 6
+max_utterance_s = 12
+stt = "auto"                      # auto (Azure if key, else Vosk offline) | azure | vosk
+tts = "auto"                      # auto (Azure if key, else espeak-ng offline) | azure | espeak
+azure_voice = "vi-VN-HoaiMyNeural"
+speech_rate = "+0%"
+
+# ---------------- chat (Claude) ----------------
+[llm]
+model = "claude-opus-5-5"         # e.g. "claude-haiku-5-5" for lower cost
+effort = "low"                    # short, fast answers for a voice companion
+max_tokens = 2048
+session_idle_min = 10             # a conversation ends after 10 min of silence -> memory notes
+session_max_turns = 20
+daily_turn_limit = 80             # max chat turns per day

@@ -1,0 +1,45 @@
+# Lamp-AI MediaMTX config (installed to /etc/lamp-ai/mediamtx.yml, tested with MediaMTX v1.9.3)
+
+logLevel: info
+
+authMethod: internal
+authInternalUsers:
+  # processes on the Pi: camera publishes, screen/brain may read, API for debugging
+  - user: any
+    pass:
+    ips: ['127.0.0.1', '::1']
+    permissions:
+      - action: publish
+        path: cam
+      - action: read
+        path: cam
+      - action: api
+  # parent account (same password as the dashboard, filled in by install.sh)
+  - user: __PARENT_USER__
+    pass: __PARENT_PASS__
+    ips: []
+    permissions:
+      - action: read
+        path: cam
+
+api: yes
+apiAddress: 127.0.0.1:9997
+rtsp: yes
+rtspAddress: :8554
+rtmp: no
+srt: no
+
+webrtc: yes
+webrtcAddress: :8889
+webrtcLocalUDPAddress: :8189
+webrtcICEServers2:
+  - url: stun:stun.l.google.com:19302
+
+hls: yes
+hlsAddress: :8888
+
+paths:
+  cam:
+    source: publisher
+    runOnRead: /opt/lamp-ai/hooks/viewer_hook.py inc
+    runOnUnread: /opt/lamp-ai/hooks/viewer_hook.py dec

@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Lamp-AI Screen
+Comment=Lumi face and controls on the 5-inch screen
+Exec=/opt/lamp-ai/electron/start.sh
+X-GNOME-Autostart-enabled=true

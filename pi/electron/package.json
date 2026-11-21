@@ -1,0 +1,13 @@
+{
+  "name": "lamp-ai-screen",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Lamp-AI 5-inch screen (kiosk shell around the local web UI)",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron . --no-sandbox"
+  },
+  "devDependencies": {
+    "electron": "33.2.1"
+  }
+}

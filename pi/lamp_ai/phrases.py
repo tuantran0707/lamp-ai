@@ -1,0 +1,88 @@
+"""Spoken phrases (Vietnamese). Short, warm and positive; several variants each."""
+from __future__ import annotations
+
+import datetime as dt
+import random
+
+PHRASES: dict[str, list[str]] = {
+    "posture.too_close": [
+        "{name} ơi, mặt bạn đang gần trang vở quá rồi. Ngồi lùi ra một chút cho mắt đỡ mỏi nhé!",
+        "Ối, bạn cúi sát sách quá. Mình ngồi thẳng lưng lên nào, mắt sẽ cảm ơn bạn đó!",
+        "Giữ khoảng cách với trang sách xa hơn một chút nha {name}, như vậy mắt sẽ khỏe hơn.",
+    ],
+    "posture.head_down": [
+        "{name} ơi, bạn đang cúi đầu thấp quá. Ngẩng lên một chút cho cổ đỡ mỏi nhé!",
+        "Thử ngồi thẳng lưng, ngẩng đầu lên một chút xem, bạn sẽ thấy dễ chịu hơn đó!",
+    ],
+    "posture.head_tilt": [
+        "Bạn đang nghiêng đầu khá lâu rồi đó. Thẳng đầu lên cho cổ đỡ mỏi nhé!",
+        "{name} ơi, giữ đầu thẳng một chút nào, cổ của bạn sẽ thoải mái hơn.",
+    ],
+    "posture.shoulder_tilt": [
+        "Hai vai của bạn đang lệch một bên rồi. Ngồi cân lại cho thẳng lưng nào!",
+        "{name} ơi, mình ngồi ngay ngắn lại, hai vai thật cân nhé!",
+    ],
+    "posture.chin_rest": [
+        "Bạn đang chống cằm à? Bỏ tay xuống, ngồi thẳng lên sẽ tập trung hơn đó!",
+        "{name} ơi, chống tay lâu sẽ mỏi lắm. Mình ngồi thẳng lại nhé!",
+    ],
+    "phone": [
+        "{name} ơi, đang giờ học mình cất điện thoại đi nhé. Học xong rồi chơi sau!",
+        "Điện thoại đợi được mà. Mình tập trung học thêm một chút nữa nha {name}!",
+        "Cất điện thoại ra xa một chút nhé, học xong mình được nghỉ thoải mái luôn!",
+    ],
+    "break": [
+        "Bạn đã học liên tục {minutes} phút rồi, giỏi quá! Đứng dậy vươn vai, nhìn ra xa một chút rồi học tiếp nhé.",
+        "{minutes} phút tập trung rồi đó, tuyệt vời! Nghỉ năm phút, uống chút nước cho khỏe nha.",
+    ],
+    "praise": [
+        "Bạn ngồi đúng tư thế {minutes} phút liền rồi, tuyệt vời ông mặt trời!",
+        "{name} ơi, bạn ngồi học ngay ngắn quá, mình rất tự hào về bạn!",
+        "Tư thế chuẩn lắm! Cứ giữ như vậy nhé {name}.",
+    ],
+    "returned": [
+        "Chào mừng bạn quay lại! Mình học tiếp nhé.",
+        "{name} về rồi! Mình tiếp tục nào.",
+    ],
+    "greet.morning": ["Chào buổi sáng {name}! Chúc bạn một ngày thật vui nhé."],
+    "greet.afternoon": ["Chào {name}! Buổi chiều của bạn thế nào?", "Chào {name}, hôm nay đi học có gì vui không?"],
+    "greet.evening": ["Chào {name}! Tối nay mình cùng học nhé.", "Chào buổi tối {name}! Mình ở đây với bạn nè."],
+    "dark": ["Bàn học hơi tối, mình tăng sáng cho bạn nhé.", "Mình bật sáng hơn một chút để bạn nhìn rõ hơn nha."],
+    "study_start": [
+        "Bắt đầu giờ học nào! Bạn ngồi thẳng lưng vài giây để mình ghi nhớ tư thế chuẩn nhé.",
+        "Vào học thôi {name}! Ngồi thẳng lưng giúp mình vài giây nha, mình ghi nhớ tư thế chuẩn.",
+    ],
+    "calibrate": ["Bạn ngồi thẳng lưng, nhìn về phía trước vài giây nhé, mình ghi nhớ tư thế chuẩn."],
+    "calibrated": ["Xong rồi! Mình đã nhớ tư thế chuẩn của bạn. Cố lên nhé!", "Mình nhớ rồi! Học vui nha {name}."],
+    "calibration_failed": ["Mình chưa nhìn rõ bạn. Bạn ngồi vào giữa camera rồi nói ghi nhớ tư thế nhé."],
+    "study_end": [
+        "Kết thúc giờ học. Hôm nay bạn đã học {minutes} phút, giỏi lắm!",
+        "Xong giờ học rồi! {minutes} phút chăm chỉ, mình tự hào về bạn lắm.",
+    ],
+    "not_heard": ["Mình chưa nghe rõ, bạn nói lại nhé.", "Bạn nói lại giúp mình được không?"],
+    "offline": ["Mình đang bị mất mạng nên chưa trò chuyện được. Nhưng mình vẫn ở đây với bạn nhé!"],
+    "no_ai": ["Mình chưa được bật chức năng trò chuyện. Nhờ bố mẹ cài đặt giúp mình nhé!"],
+    "limit": ["Hôm nay mình nói chuyện nhiều rồi, để dành mai nói tiếp nhé. Giờ mình tập trung học nào!"],
+    "refusal": ["Chuyện đó mình không nói được. Mình nói chuyện khác nhé, bạn đang học môn gì thế?"],
+    "lamp_ok": ["Xong rồi!", "Đây nhé!", "Được luôn!"],
+    "parent_msg": ["Bố mẹ nhắn cho bạn nè: {text}"],
+}
+
+
+def time_of_day(now: dt.datetime | None = None) -> str:
+    h = (now or dt.datetime.now()).hour
+    return "morning" if h < 11 else "afternoon" if h < 18 else "evening"
+
+
+def pick(key: str, name: str = "", **kw) -> str:
+    if key == "greet":
+        key = f"greet.{time_of_day()}"
+    options = PHRASES.get(key)
+    if not options:
+        return ""
+    text = random.choice(options)
+    try:
+        text = text.format(name=name or "bạn", **kw)
+    except (KeyError, IndexError):
+        text = text.replace("{name}", name or "bạn")
+    return text

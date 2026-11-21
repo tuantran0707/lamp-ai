@@ -1,0 +1,15 @@
+[Unit]
+Description=Lamp-AI MediaMTX streaming server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=__USER__
+ExecStart=/opt/mediamtx/mediamtx /etc/lamp-ai/mediamtx.yml
+RuntimeDirectory=lamp-ai
+RuntimeDirectoryPreserve=yes
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

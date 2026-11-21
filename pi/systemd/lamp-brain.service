@@ -1,0 +1,16 @@
+[Unit]
+Description=Lamp-AI brain (rules, lamp, voice, chat, web UI)
+After=network-online.target sound.target
+Wants=network-online.target
+
+[Service]
+User=__USER__
+SupplementaryGroups=audio dialout video
+WorkingDirectory=/opt/lamp-ai
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/lamp-ai/venv/bin/python -m lamp_ai.brain
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lumi phụ huynh</title>
+<link rel="stylesheet" href="/static/parent/parent.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="dot" id="conn-dot"></span><strong id="title">Lumi</strong><span class="muted">Bảng điều khiển phụ huynh</span></div>
+  <div class="chips" id="chips"></div>
+</header>
+
+<nav class="tabs">
+  <button data-tab="overview" class="active">Tổng quan</button>
+  <button data-tab="stats">Thống kê</button>
+  <button data-tab="chat">Trò chuyện</button>
+  <button data-tab="profile">Hồ sơ &amp; ghi nhớ</button>
+  <button data-tab="settings">Cài đặt</button>
+</nav>
+
+<main>
+  <!-- OVERVIEW -->
+  <section id="tab-overview" class="tab">
+    <div class="grid2">
+      <div class="card">
+        <h3>Camera trực tiếp</h3>
+        <div class="video"><iframe id="video" allow="autoplay; fullscreen" title="Camera"></iframe></div>
+        <p class="hint">Trình duyệt có thể hỏi đăng nhập lần nữa cho video (cùng tài khoản phụ huynh).</p>
+      </div>
+      <div class="card">
+        <h3>AI đang thấy <span class="muted" id="ai-fps"></span></h3>
+        <div class="video"><canvas id="aiview" width="768" height="432"></canvas></div>
+        <p id="ai-status" class="hint">Đang chờ dữ liệu…</p>
+      </div>
+    </div>
+
+    <div class="cards4" id="today-cards"></div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>Điều khiển</h3>
+        <div class="row">
+          <button id="p-power">Bật/tắt đèn</button>
+          <input id="p-bright" type="range" min="1" max="100">
+          <span id="p-bright-val" class="muted"></span>
+        </div>
+        <div class="row">
+          <button class="p-mode" data-mode="warm">Vàng</button>
+          <button class="p-mode" data-mode="neutral">Trung tính</button>
+          <button class="p-mode" data-mode="cool">Trắng</button>
+        </div>
+        <div class="row">
+          <button id="p-study" class="primary">Bắt đầu học</button>
+          <button id="p-calib">Ghi nhớ tư thế chuẩn</button>
+        </div>
+        <h3>Nhắn cho con (Lumi đọc lên)</h3>
+        <form id="say-form" class="row">
+          <input id="say-text" type="text" maxlength="300" placeholder="Ví dụ: Con nhớ uống nước nhé!">
+          <button type="submit" class="primary">Gửi</button>
+        </form>
+      </div>
+      <div class="card">
+        <h3>Sự kiện hôm nay</h3>
+        <ul id="events" class="events"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <section id="tab-stats" class="tab hidden">
+    <div class="card">
+      <h3>7 ngày gần nhất</h3>
+      <div id="stats-bars" class="bars"></div>
+      <table class="tbl" id="stats-table"></table>
+    </div>
+  </section>
+
+  <!-- CHAT -->
+  <section id="tab-chat" class="tab hidden">
+    <div class="grid2">
+      <div class="card">
+        <h3>Nhật ký trò chuyện <select id="chat-date"></select></h3>
+        <div id="chat-log" class="chatlog"></div>
+      </div>
+      <div class="card">
+        <h3>Thử trò chuyện với Lumi</h3>
+        <p class="hint">Dùng để kiểm tra tính cách và giới hạn. Mặc định không phát ra loa.</p>
+        <form id="test-form" class="col">
+          <textarea id="test-text" rows="3" placeholder="Ví dụ: Lumi ơi, sao trời lại có màu xanh?"></textarea>
+          <label><input type="checkbox" id="test-speak"> Phát ra loa của đèn</label>
+          <button type="submit" class="primary">Gửi</button>
+        </form>
+        <div id="test-reply" class="reply hidden"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROFILE -->
+  <section id="tab-profile" class="tab hidden">
+    <div class="grid2">
+      <div class="card">
+        <h3>Hồ sơ của con</h3>
+        <p class="hint">Lumi dùng thông tin này để trò chuyện phù hợp với con. Không ghi địa chỉ, số điện thoại, tên trường.</p>
+        <form id="profile-form" class="col"></form>
+      </div>
+      <div class="card">
+        <h3>Ghi nhớ của Lumi về con</h3>
+        <p class="hint">Lumi tự ghi nhớ sau mỗi cuộc trò chuyện. Bạn có thể xóa hoặc thêm.</p>
+        <div id="mem-summary" class="reply hidden"></div>
+        <ul id="mem-list" class="memlist"></ul>
+        <form id="mem-form" class="row">
+          <input id="mem-text" type="text" maxlength="300" placeholder="Thêm ghi nhớ, ví dụ: Con thích khủng long">
+          <button type="submit">Thêm</button>
+        </form>
+        <button id="mem-clear" class="danger">Xóa toàn bộ ghi nhớ</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Tính cách của Lumi (nâng cao)</h3>
+      <textarea id="persona" rows="16"></textarea>
+      <div class="row">
+        <button id="persona-save" class="primary">Lưu tính cách</button>
+        <button id="persona-reset">Khôi phục mặc định</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="tab-settings" class="tab hidden">
+    <div class="card">
+      <h3>Nhắc nhở &amp; nhận diện</h3>
+      <form id="settings-form" class="settings"></form>
+      <div class="row"><button id="settings-save" class="primary">Lưu cài đặt</button><span id="settings-msg" class="muted"></span></div>
+      <p class="hint" id="baseline"></p>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast hidden"></div>
+<script type="module" src="/static/parent/parent.js"></script>
+</body>
+</html>

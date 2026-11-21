@@ -1,0 +1,74 @@
+# Firmware ESP32: điều khiển đèn APEX-01
+
+Nạp bằng **Arduino IDE**:
+- Board: **ESP32 Dev Module** (Arduino-ESP32 **core 3.x**).
+- Thư viện: **ArduinoJson 7.x** (cài từ Library Manager).
+- Mở `lamp_controller/lamp_controller.ino`, chọn phương án trong `config.h`, rồi bấm Upload.
+
+## Kết nối với Raspberry Pi
+
+**Nên dùng cáp USB** nối ESP32 với Pi. Cáp này vừa cấp nguồn vừa truyền dữ liệu. Pi tự tìm `/dev/ttyUSB0` hoặc `/dev/ttyACM0` và kiểm tra firmware bằng lệnh `ping`. Khi chưa có ESP32, Pi chạy chế độ **giả lập**: giao diện vẫn hoạt động, chỉ là không có đèn thật.
+
+Giao thức là JSON, mỗi dòng một lệnh, tốc độ 115200:
+
+```
+Pi  -> ESP32: {"cmd":"set","power":true,"bright":70,"mode":"warm"}   mode: warm | neutral | cool
+ESP32 -> Pi : {"evt":"state","power":true,"bright":70,"mode":"warm","src":"touch","estimated":false}
+```
+
+LED ở `PIN_LED_WATCH` (GPIO2) sáng khi phụ huynh đang xem camera. Đây là đèn báo quyền riêng tư cho bé.
+
+## Phương án A: `DRIVER_PWM` (khuyên dùng)
+
+ESP32 thay mạch cảm ứng gốc: tự đọc lò xo cảm ứng và tự điều khiển LED.
+
+```
+Lò xo cảm ứng ──(dây ngắn < 15cm)── GPIO4 (T0)
+GPIO25 ──[100Ω]── Gate MOSFET #1 (AO3400/IRLZ44N) ── Drain → (-) dải LED vàng
+GPIO26 ──[100Ω]── Gate MOSFET #2                    ── Drain → (-) dải LED trắng
+Gate ──[10kΩ]── GND (giữ tắt khi ESP32 khởi động);  Source MOSFET → GND chung
+(+) dải LED → nguồn LED của đèn (giữ nguyên mạch dòng/điện trở hạn dòng gốc)
+```
+
+- **Chạm nhả:** vàng → trung tính → trắng → tắt. Có thể bỏ trạng thái "tắt" bằng `TAP_CYCLE_INCLUDES_OFF`.
+- **Giữ:** tăng sáng; giữ lần sau thì giảm sáng, giống đèn gốc.
+- PWM 20 kHz nên không nhấp nháy, an toàn cho mắt. Trạng thái được lưu lại khi mất điện.
+- ⚠️ Cần đo điện áp và dòng của dải LED trước khi chọn MOSFET. Nếu mạch gốc dùng IC dòng không đổi, hãy giữ phần đó và chỉ đưa PWM vào chân điều khiển của IC.
+
+## Phương án B: `DRIVER_TOUCHSIM` (mặc định, không can thiệp mạch đèn)
+
+ESP32 "chạm hộ" vào vùng cảm ứng, giống như ngón tay.
+
+> Đèn Sunhouse Apex APE-01LED chạy bằng **adapter 12V**, nên bên trong chỉ có điện áp thấp. Cả Cách 0 (không mở đèn) và Cách 1 (nối vào lò xo, GND lấy ở cực âm jack 12V) đều dùng được. Nên thử Cách 0 trước.
+> ⚠️ Với đèn **cắm thẳng 220V** (không có adapter): chỉ dùng Cách 0, không mở đèn.
+>
+> **Module PC817 1 kênh mua sẵn:** chọn bản **3V–5V**; bản 12V cần tín hiệu 12V nên ESP32 (3.3V) không kích được. Chỉ dùng chân **OUT** và **GND** ở phía ra, **bỏ trống chân VCC** phía ra. Nếu module kích ở mức thấp (đèn báo sáng khi chân IN = GND), đặt `SIM_ACTIVE_LOW true`.
+
+```
+Cách 0 (cho đèn 220V, không mở đèn): miếng đồng dán ngoài + PC817
+  GPIO27 ──[330Ω]── PC817 chân 1 ;  PC817 chân 2 ── GND ESP32 ;  GPIO27 ──[10k]── GND
+  Miếng băng keo đồng (khoảng 1.5x1.5cm, dán đúng chỗ biểu tượng cảm ứng)
+     ── dây ngắn ── PC817 chân 4 (C) ;  PC817 chân 3 (E) ── GND ESP32
+  Không cần tụ: lớp vỏ nhựa chính là tụ. Cắm ESP32 vào Pi trước, rồi mới cắm điện đèn.
+  Nếu đèn không nhận: tăng kích thước miếng đồng, ép sát hơn, hoặc nối GND ESP32 vào vật kim loại lớn.
+```
+
+Với đèn chạy nguồn thấp (USB hoặc adapter) có thể nối thẳng vào lò xo:
+
+```
+Cách 1: PhotoMOS TLP222A / AQY212 (hoặc PC817)
+  GPIO27 ──[330Ω]── LED(+) ;  LED(−) ── GND ESP32 ;  GPIO27 ──[10k]── GND
+  Lò xo ──[220pF..1nF]── chân ra 1 ;  chân ra 2 ── GND của đèn
+Cách 2: MOSFET 2N7002 (cần chung GND với đèn)
+  GPIO27 ── Gate (+10k xuống GND) ; Drain ──[tụ]── Lò xo ; Source ── GND
+Cách 3 (test nhanh, không cần linh kiện, cần chung GND): GPIO27 ──[tụ]── Lò xo
+  đặt SIM_OPEN_DRAIN true trong config.h
+```
+
+**Cân chỉnh** bằng Serial Monitor (115200, chế độ "Newline"):
+- `{"cmd":"press","ms":150}`: chạm nhả một lần.
+- `{"cmd":"press","ms":5000}`: giữ 5 giây. Dùng để đo `SIM_HOLD_DETECT_MS` và `SIM_RAMP_FULL_MS`.
+- `{"cmd":"set","mode":"cool"}` và `{"cmd":"set","bright":30}`: thử lệnh thật.
+- `{"cmd":"assume","power":true,"bright":100,"mode":"warm","next_up":false}`: báo lại trạng thái thật khi bé đã tự chạm vào đèn.
+
+Trạng thái đèn là **ước tính** (`estimated: true`). Để biết chính xác, có thể gắn thêm cảm biến ánh sáng BH1750.

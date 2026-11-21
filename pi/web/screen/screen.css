@@ -1,0 +1,83 @@
+:root {
+  --bg: #0b1020;
+  --panel: #131a30;
+  --panel-2: #1b2442;
+  --text: #e8eeff;
+  --muted: #8d98bd;
+  --accent: #5ee7ff;
+  --ok: #4ade80;
+  --warn: #fbbf24;
+  --off: #64748b;
+  --danger: #f87171;
+  --radius: 14px;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+  font-family: "Noto Sans", "Segoe UI", system-ui, sans-serif; overflow: hidden; user-select: none; }
+body.kiosk, body.kiosk * { cursor: none !important; }
+.hidden { display: none !important; }
+button { font: inherit; color: inherit; background: var(--panel-2); border: 1px solid #2a355c;
+  border-radius: var(--radius); padding: 0 14px; height: 52px; min-width: 52px; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; touch-action: manipulation; }
+button:active { transform: scale(.96); }
+button.primary { background: #1d4ed8; border-color: #3b82f6; }
+button.on { background: #065f46; border-color: var(--ok); }
+button svg { width: 24px; height: 24px; }
+
+#app { display: flex; flex-direction: column; height: 100vh; }
+#topbar { display: flex; justify-content: space-between; align-items: center; padding: 6px 12px;
+  font-size: 15px; color: var(--muted); }
+#clock { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--text); }
+#chips { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px;
+  background: var(--panel); font-size: 12px; }
+.chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--off); }
+.chip.ok i { background: var(--ok); }
+.chip.warn i { background: var(--warn); }
+.chip.watch { background: #4c1d1d; color: #fecaca; }
+.chip.watch i { background: var(--danger); animation: pulse 1.6s infinite; }
+@keyframes pulse { 50% { opacity: .3; } }
+
+#stage { position: relative; flex: 1; min-height: 0; }
+#face { position: absolute; inset: 0; width: 100%; height: 100%; }
+#caption { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); max-width: 92%;
+  background: rgba(19, 26, 48, .92); border: 1px solid #2a355c; border-radius: 18px; padding: 10px 16px;
+  font-size: 20px; line-height: 1.35; text-align: center; }
+#caption.child { background: rgba(29, 78, 216, .85); }
+#study-badge { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); background: #065f46;
+  color: #d1fae5; padding: 4px 14px; border-radius: 999px; font-size: 15px; font-variant-numeric: tabular-nums; }
+#study-badge.calib { background: #92400e; color: #fef3c7; }
+#toast { position: absolute; top: 44px; left: 50%; transform: translateX(-50%); background: #7c2d12;
+  padding: 6px 14px; border-radius: 10px; font-size: 15px; }
+
+#controls { display: flex; flex-wrap: wrap; gap: 8px 14px; padding: 8px 10px 10px; background: var(--panel);
+  border-top: 1px solid #222c4d; justify-content: center; }
+.group { display: flex; align-items: center; gap: 8px; }
+.round { border-radius: 50%; width: 52px; padding: 0; font-size: 26px; }
+#bright { width: 150px; accent-color: var(--accent); height: 36px; }
+#bright-val { width: 44px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.mode { font-size: 15px; }
+.mode i { width: 16px; height: 16px; border-radius: 50%; display: inline-block; }
+.mode.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
+.wide { min-width: 132px; }
+
+#chat-modal { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: flex-start;
+  justify-content: center; padding-top: 6vh; z-index: 10; }
+.sheet { background: var(--panel); border: 1px solid #2a355c; border-radius: 18px; padding: 14px; width: min(760px, 94vw); }
+.quick { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.quick button { height: 44px; font-size: 15px; }
+#chat-form { display: flex; gap: 8px; }
+#chat-input { flex: 1; height: 52px; border-radius: var(--radius); border: 1px solid #2a355c; background: var(--bg);
+  color: var(--text); padding: 0 14px; font-size: 18px; }
+
+@media (max-height: 520px) {
+  button { height: 46px; min-width: 46px; }
+  .round { width: 46px; }
+  #controls { padding: 6px 8px 8px; gap: 6px 10px; }
+  #caption { font-size: 18px; }
+}
+@media (orientation: portrait) {
+  #controls { flex-direction: column; align-items: stretch; }
+  .group { justify-content: center; }
+  #bright { flex: 1; }
+}
