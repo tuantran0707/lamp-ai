@@ -1,0 +1,30 @@
+# Ghi chú biên soạn Phụ lục 3, 4, 6, 7 (không nộp kèm hồ sơ)
+
+Các phụ lục trong thư mục này được biên soạn lại ngày 29/11/2026 từ bản nháp `.docx` trong `docs/`, đối chiếu với mã nguồn và cấu hình thực tế. Tệp này liệt kê những gì đã thay đổi và những việc nhóm cần làm trước khi nộp.
+
+## 1. Thay đổi so với bản nháp
+
+| Bản nháp ghi | Hệ thống thực tế | Đã sửa ở |
+|---|---|---|
+| MediaPipe Pose/Face Landmarker (33 điểm), OpenCV | MoveNet Lightning (17 điểm) + EfficientDet-Lite0, chạy bằng LiteRT | PL3 §1.2, 2.1–2.3, 3.2; PL7 |
+| Xác nhận trạng thái khoảng 5 giây | Ghi nhớ tư thế 5 s; làm mượt τ = 3 s; duy trì 20 s (mặc định, chỉnh được); thử nghiệm đối chứng so sánh 0/5/20 s | PL3 §2.2, 2.4, 3.2, 3.3 |
+| Phát hiện gù lưng | Không đo trực tiếp (camera phía trước); dùng cúi đầu, ngồi quá gần thay thế | PL3 §2.3, 4.3 |
+| Push-to-Talk, nút nhấn vật lý | Từ đánh thức “Lu mi ơi” / “Đèn ơi” (Vosk) + nút nói trên màn hình cảm ứng | PL3 §2.2, 3.2 |
+| Màn hình OLED, LED RGB | Màn hình cảm ứng 5 inch, khuôn mặt 8 biểu cảm; LED báo “bố mẹ đang xem” trên ESP32 | PL3, PL4 |
+| Pomodoro | Chưa có; hiện có nhắc nghỉ sau 45 phút, khen sau 15 phút ngồi đúng | PL3 §1.4, 4.1; PL4 |
+| IoT, truyền dữ liệu IoT | Trang web trong mạng Wi-Fi gia đình, không dùng dịch vụ đám mây | PL3 §1.6, 2.3; PL4 |
+| Không truyền hình ảnh camera | Có video trực tiếp cho phụ huynh đã đăng nhập (không ghi hình), có chỉ báo người xem | PL3 §1.4, 3.2e; PL4 |
+| LED hai kênh PWM/MOSFET tự chế, 3000/4000/5000 K | Đèn Sunhouse APE-01LED điều khiển qua ESP32 + PC817 (phương án B); PWM là phương án dự phòng | PL3 §2.2, 2.3, 3.1 |
+| Vỏ 3D, Pi 4 RAM 4 GB | Chưa xác minh được từ mã nguồn | Đánh dấu [XÁC NHẬN] |
+| Trích dẫn [1]–[8] không có danh mục | Thêm danh mục tài liệu tham khảo; [1] và Fu (2026) cần xác minh | PL3 cuối |
+
+## 2. Việc cần làm trước khi nộp
+
+1. **Kiểm thử và điền số liệu** theo `docs/KE-HOACH-KIEM-THU.md`: các ô [CẬP NHẬT] trong PL3 (Bảng 3.2, 4.1) và các dòng chấm trong PL4. Không điền số ước đoán.
+2. **Xác minh trích dẫn**: tài liệu [1] (tiêu chuẩn chiếu sáng) và Fu và cộng sự (2026).
+3. **Xác nhận các mục [XÁC NHẬN]** trong PL3: RAM của Pi, model màn hình, vỏ/giá đỡ, đã thử trò chuyện Claude chưa, khuôn mặt Lumi đã chạy trên màn hình 5 inch chưa.
+4. **Lắp khối điều khiển đèn** (ESP32 + PC817) nếu muốn trình bày tự tăng sáng và điều khiển đèn bằng giọng nói trên đèn thật; trước khi nạp firmware, xóa ký tự thừa ở dòng 1 của `esp32/lamp_controller/lamp_controller.ino`.
+5. **PL6**: ghi nhật ký đúng ngày, đúng người; điền mục III.6 (người hỗ trợ lập trình, nếu có) và III.7 (hỗ trợ có trả phí) đúng thực tế.
+6. **PL7**: ghi người trực tiếp sử dụng Claude Code, phạm vi mã nguồn do AI tạo; bổ sung các yêu cầu trước ngày 29/11/2026; xuất nhật ký phiên và xóa mật khẩu, khóa API, email trước khi đính kèm.
+7. **Chèn ảnh** vào các vị trí [CHÈN ẢNH]; không chụp rõ mặt người thử nếu chưa có đồng ý.
+8. Khi chuyển sang Word: các sơ đồ PNG trong `docs/so-do/` chèn trực tiếp được; Sơ đồ 3.1 của PL3 là Hình 5.
