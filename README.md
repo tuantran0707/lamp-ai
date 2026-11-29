@@ -36,6 +36,7 @@ pi/                        chạy trên Raspberry Pi
   systemd/                 mediamtx, lamp-brain, lamp-camera
   tests/                   pytest
 esp32/lamp_controller/     firmware ESP32 (Arduino)
+3d/                        đế in 3D: mô hình build123d, kiểm tra, STL (xem 3d/README.md)
 ```
 
 ## Cài đặt trên Pi
