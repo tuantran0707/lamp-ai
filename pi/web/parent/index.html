@@ -3,142 +3,288 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lumi phụ huynh</title>
+<meta name="theme-color" content="#4f46e5">
+<title>Lumi · Phụ huynh</title>
+<script>try { const t = localStorage.getItem('lumi-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- web font is optional: loaded without blocking so the page still opens instantly when the home has no Internet -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%236366f1'/%3E%3Cstop offset='1' stop-color='%2322d3ee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/static/parent/parent.css">
 </head>
 <body>
-<header class="top">
-  <div class="brand"><span class="dot" id="conn-dot"></span><strong id="title">Lumi</strong><span class="muted">Bảng điều khiển phụ huynh</span></div>
-  <div class="chips" id="chips"></div>
-</header>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+    <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V17h5v-1.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-posture" viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="2"/><path d="M12 7v7l-3 7M12 14l3 7M7 10h10"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></symbol>
+    <symbol id="i-cam" viewBox="0 0 24 24"><path d="M23 7l-7 5 7 5zM1 5h15v14H1z"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></symbol>
+    <symbol id="i-shot" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+    <symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18" /><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  </defs>
+</svg>
 
-<nav class="tabs">
-  <button data-tab="overview" class="active">Tổng quan</button>
-  <button data-tab="stats">Thống kê</button>
-  <button data-tab="chat">Trò chuyện</button>
-  <button data-tab="profile">Hồ sơ &amp; ghi nhớ</button>
-  <button data-tab="settings">Cài đặt</button>
-</nav>
-
-<main>
-  <!-- OVERVIEW -->
-  <section id="tab-overview" class="tab">
-    <div class="grid2">
-      <div class="card">
-        <h3>Camera trực tiếp</h3>
-        <div class="video"><iframe id="video" allow="autoplay; fullscreen" title="Camera"></iframe></div>
-        <p class="hint">Trình duyệt có thể hỏi đăng nhập lần nữa cho video (cùng tài khoản phụ huynh).</p>
-      </div>
-      <div class="card">
-        <h3>AI đang thấy <span class="muted" id="ai-fps"></span></h3>
-        <div class="video"><canvas id="aiview" width="768" height="432"></canvas></div>
-        <p id="ai-status" class="hint">Đang chờ dữ liệu…</p>
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="logo" aria-hidden="true"><span></span></div>
+      <div>
+        <strong id="title">Lumi</strong>
+        <small>Bảng điều khiển phụ huynh</small>
       </div>
     </div>
+    <nav class="nav" aria-label="Điều hướng">
+      <button data-tab="overview" class="active"><svg><use href="#i-home"/></svg><span>Tổng quan</span></button>
+      <button data-tab="stats"><svg><use href="#i-chart"/></svg><span>Thống kê</span></button>
+      <button data-tab="chat"><svg><use href="#i-chat"/></svg><span>Trò chuyện</span></button>
+      <button data-tab="profile"><svg><use href="#i-user"/></svg><span>Hồ sơ của con</span></button>
+      <button data-tab="settings"><svg><use href="#i-gear"/></svg><span>Cài đặt</span></button>
+    </nav>
+    <div class="side-foot">
+      <div class="side-label">Thiết bị</div>
+      <ul class="devices" id="devices"></ul>
+      <div class="theme-seg" role="group" aria-label="Giao diện">
+        <button data-theme-set="auto" title="Theo hệ thống"><svg><use href="#i-auto"/></svg></button>
+        <button data-theme-set="light" title="Sáng"><svg><use href="#i-sun"/></svg></button>
+        <button data-theme-set="dark" title="Tối"><svg><use href="#i-moon"/></svg></button>
+      </div>
+      <div class="side-bottom">
+        <div class="conn"><span class="dot" id="conn-dot"></span><span id="conn-text">Đang kết nối…</span></div>
+        <button class="icon-btn" id="logout" title="Đăng xuất"><svg><use href="#i-logout"/></svg></button>
+      </div>
+    </div>
+  </aside>
 
-    <div class="cards4" id="today-cards"></div>
+  <div class="main">
+    <header class="page-head">
+      <div>
+        <h1 id="page-title">Tổng quan</h1>
+        <p id="page-sub" class="sub"></p>
+      </div>
+      <div class="head-right">
+        <span class="watch hidden" id="watchers"><svg><use href="#i-eye"/></svg><span></span></span>
+        <span class="date" id="today-date"></span>
+      </div>
+    </header>
 
-    <div class="grid2">
-      <div class="card">
-        <h3>Điều khiển</h3>
-        <div class="row">
-          <button id="p-power">Bật/tắt đèn</button>
-          <input id="p-bright" type="range" min="1" max="100">
-          <span id="p-bright-val" class="muted"></span>
+    <main>
+      <!-- OVERVIEW -->
+      <section id="tab-overview" class="tab">
+        <div class="hero card">
+          <div class="lumi-face" id="hero-face"><i></i><i></i></div>
+          <div class="hero-text">
+            <div class="hero-kicker" id="hero-kicker">Giờ học</div>
+            <h2 id="hero-title">Đang tải…</h2>
+            <div class="tags" id="hero-tags"></div>
+          </div>
+          <div class="hero-actions">
+            <button id="p-study" class="btn primary lg">Bắt đầu giờ học</button>
+            <button id="p-calib" class="btn lg"><svg><use href="#i-target"/></svg>Ghi nhớ tư thế</button>
+          </div>
         </div>
-        <div class="row">
-          <button class="p-mode" data-mode="warm">Vàng</button>
-          <button class="p-mode" data-mode="neutral">Trung tính</button>
-          <button class="p-mode" data-mode="cool">Trắng</button>
+
+        <div class="kpis" id="today-cards"></div>
+
+        <div class="grid g-main">
+          <div class="card video-card">
+            <div class="card-head">
+              <h2><svg><use href="#i-cam"/></svg>Camera trực tiếp</h2>
+              <span class="live" id="live-badge"><i></i><span>Đang kết nối</span></span>
+            </div>
+            <div class="player" id="player">
+              <video id="video" autoplay muted playsinline></video>
+              <div class="player-msg" id="player-msg">
+                <div class="spinner"></div>
+                <p>Đang kết nối camera…</p>
+                <button class="btn small hidden" id="player-retry"><svg><use href="#i-refresh"/></svg>Thử lại</button>
+              </div>
+              <div class="player-ctrl">
+                <button class="icon-btn glass" id="snap" title="Chụp ảnh"><svg><use href="#i-shot"/></svg></button>
+                <button class="icon-btn glass" id="fullscreen" title="Toàn màn hình"><svg><use href="#i-expand"/></svg></button>
+              </div>
+            </div>
+            <p class="hint"><svg class="inline"><use href="#i-lock"/></svg>Khi bạn xem, màn hình của Lumi hiện “Bố mẹ đang xem” để minh bạch với con. Video chỉ truyền trong mạng nhà bạn.</p>
+          </div>
+
+          <div class="stack-col">
+            <div class="card">
+              <div class="card-head">
+                <h2><svg><use href="#i-eye"/></svg>Lumi đang thấy</h2>
+                <span class="badge" id="ai-fps">—</span>
+              </div>
+              <div class="ai-view"><canvas id="aiview" width="768" height="432"></canvas><div class="ai-off hidden" id="ai-off">Camera AI chưa gửi dữ liệu</div></div>
+              <p id="ai-status" class="hint">Đang chờ dữ liệu…</p>
+            </div>
+            <div class="card">
+              <div class="card-head"><h2><svg><use href="#i-bulb"/></svg>Đèn học</h2>
+                <label class="switch" title="Bật/tắt đèn"><input type="checkbox" id="p-power"><span></span></label>
+              </div>
+              <div class="field">
+                <div class="field-row"><span>Độ sáng</span><b id="p-bright-val">—</b></div>
+                <input id="p-bright" type="range" min="1" max="100">
+              </div>
+              <div class="seg" role="group" aria-label="Màu ánh sáng">
+                <button class="p-mode" data-mode="warm"><i class="sw warm"></i>Vàng</button>
+                <button class="p-mode" data-mode="neutral"><i class="sw neutral"></i>Trung tính</button>
+                <button class="p-mode" data-mode="cool"><i class="sw cool"></i>Trắng</button>
+              </div>
+              <p class="hint" id="lamp-src"></p>
+            </div>
+          </div>
         </div>
-        <div class="row">
-          <button id="p-study" class="primary">Bắt đầu học</button>
-          <button id="p-calib">Ghi nhớ tư thế chuẩn</button>
+
+        <div class="grid g-msg">
+          <div class="card">
+            <div class="card-head"><h2><svg><use href="#i-send"/></svg>Nhắn cho con</h2></div>
+            <form id="say-form" class="stack">
+              <textarea id="say-text" rows="3" maxlength="300" placeholder="Lumi sẽ đọc tin nhắn lên loa, ví dụ: Con nhớ uống nước nhé!"></textarea>
+              <div class="quick" id="say-quick"></div>
+              <div class="form-foot"><span class="hint" id="say-count">0/300</span><button type="submit" class="btn primary"><svg><use href="#i-send"/></svg>Gửi</button></div>
+            </form>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <h2><svg><use href="#i-clock"/></svg>Hoạt động hôm nay</h2>
+              <div class="filters" id="ev-filters">
+                <button data-f="all" class="on">Tất cả</button><button data-f="alert">Nhắc nhở</button><button data-f="study">Học tập</button><button data-f="msg">Tin nhắn</button>
+              </div>
+            </div>
+            <ul id="events" class="timeline"></ul>
+          </div>
         </div>
-        <h3>Nhắn cho con (Lumi đọc lên)</h3>
-        <form id="say-form" class="row">
-          <input id="say-text" type="text" maxlength="300" placeholder="Ví dụ: Con nhớ uống nước nhé!">
-          <button type="submit" class="primary">Gửi</button>
-        </form>
-      </div>
-      <div class="card">
-        <h3>Sự kiện hôm nay</h3>
-        <ul id="events" class="events"></ul>
-      </div>
-    </div>
-  </section>
 
-  <!-- STATS -->
-  <section id="tab-stats" class="tab hidden">
-    <div class="card">
-      <h3>7 ngày gần nhất</h3>
-      <div id="stats-bars" class="bars"></div>
-      <table class="tbl" id="stats-table"></table>
-    </div>
-  </section>
+        <div class="card mobile-only">
+          <div class="card-head"><h2><svg><use href="#i-gear"/></svg>Thiết bị</h2></div>
+          <ul class="devices light" id="devices-m"></ul>
+        </div>
+      </section>
 
-  <!-- CHAT -->
-  <section id="tab-chat" class="tab hidden">
-    <div class="grid2">
-      <div class="card">
-        <h3>Nhật ký trò chuyện <select id="chat-date"></select></h3>
-        <div id="chat-log" class="chatlog"></div>
-      </div>
-      <div class="card">
-        <h3>Thử trò chuyện với Lumi</h3>
-        <p class="hint">Dùng để kiểm tra tính cách và giới hạn. Mặc định không phát ra loa.</p>
-        <form id="test-form" class="col">
-          <textarea id="test-text" rows="3" placeholder="Ví dụ: Lumi ơi, sao trời lại có màu xanh?"></textarea>
-          <label><input type="checkbox" id="test-speak"> Phát ra loa của đèn</label>
-          <button type="submit" class="primary">Gửi</button>
-        </form>
-        <div id="test-reply" class="reply hidden"></div>
-      </div>
-    </div>
-  </section>
+      <!-- STATS -->
+      <section id="tab-stats" class="tab hidden">
+        <div class="kpis" id="week-cards"></div>
+        <div class="card">
+          <div class="card-head"><h2><svg><use href="#i-chart"/></svg>Thời gian học 7 ngày gần nhất</h2><span class="muted">phút / ngày</span></div>
+          <div id="stats-bars" class="chart"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Chi tiết theo ngày</h2></div>
+          <div class="table-wrap"><table class="tbl" id="stats-table"></table></div>
+        </div>
+      </section>
 
-  <!-- PROFILE -->
-  <section id="tab-profile" class="tab hidden">
-    <div class="grid2">
-      <div class="card">
-        <h3>Hồ sơ của con</h3>
-        <p class="hint">Lumi dùng thông tin này để trò chuyện phù hợp với con. Không ghi địa chỉ, số điện thoại, tên trường.</p>
-        <form id="profile-form" class="col"></form>
-      </div>
-      <div class="card">
-        <h3>Ghi nhớ của Lumi về con</h3>
-        <p class="hint">Lumi tự ghi nhớ sau mỗi cuộc trò chuyện. Bạn có thể xóa hoặc thêm.</p>
-        <div id="mem-summary" class="reply hidden"></div>
-        <ul id="mem-list" class="memlist"></ul>
-        <form id="mem-form" class="row">
-          <input id="mem-text" type="text" maxlength="300" placeholder="Thêm ghi nhớ, ví dụ: Con thích khủng long">
-          <button type="submit">Thêm</button>
-        </form>
-        <button id="mem-clear" class="danger">Xóa toàn bộ ghi nhớ</button>
-      </div>
-    </div>
-    <div class="card">
-      <h3>Tính cách của Lumi (nâng cao)</h3>
-      <textarea id="persona" rows="16"></textarea>
-      <div class="row">
-        <button id="persona-save" class="primary">Lưu tính cách</button>
-        <button id="persona-reset">Khôi phục mặc định</button>
-      </div>
-    </div>
-  </section>
+      <!-- CHAT -->
+      <section id="tab-chat" class="tab hidden">
+        <div class="grid g-chat">
+          <div class="card">
+            <div class="card-head"><h2><svg><use href="#i-chat"/></svg>Nhật ký trò chuyện</h2><select id="chat-date" class="select"></select></div>
+            <div id="chat-log" class="chatlog"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>Thử trò chuyện với Lumi</h2></div>
+            <p class="hint">Kiểm tra tính cách và giới hạn của Lumi. Mặc định không phát ra loa.</p>
+            <form id="test-form" class="stack">
+              <textarea id="test-text" rows="4" placeholder="Ví dụ: Lumi ơi, sao trời lại có màu xanh?"></textarea>
+              <label class="check"><input type="checkbox" id="test-speak"><span>Phát ra loa của đèn</span></label>
+              <button type="submit" class="btn primary">Gửi</button>
+            </form>
+            <div id="test-reply" class="bubble lumi hidden"></div>
+          </div>
+        </div>
+      </section>
 
-  <!-- SETTINGS -->
-  <section id="tab-settings" class="tab hidden">
-    <div class="card">
-      <h3>Nhắc nhở &amp; nhận diện</h3>
-      <form id="settings-form" class="settings"></form>
-      <div class="row"><button id="settings-save" class="primary">Lưu cài đặt</button><span id="settings-msg" class="muted"></span></div>
-      <p class="hint" id="baseline"></p>
-    </div>
-  </section>
-</main>
+      <!-- PROFILE -->
+      <section id="tab-profile" class="tab hidden">
+        <div class="grid g-2">
+          <div class="card">
+            <div class="card-head"><h2><svg><use href="#i-user"/></svg>Hồ sơ của con</h2></div>
+            <p class="hint">Lumi dùng thông tin này để trò chuyện phù hợp với con. Không nhập địa chỉ, số điện thoại hay tên trường.</p>
+            <form id="profile-form" class="form-grid"></form>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2><svg><use href="#i-heart"/></svg>Lumi ghi nhớ về con</h2><span class="muted" id="mem-count"></span></div>
+            <p class="hint">Lumi tự ghi nhớ sau mỗi cuộc trò chuyện. Bạn có thể thêm hoặc xóa.</p>
+            <div id="mem-summary" class="note hidden"></div>
+            <ul id="mem-list" class="memlist"></ul>
+            <form id="mem-form" class="inline">
+              <input id="mem-text" type="text" maxlength="300" placeholder="Thêm ghi nhớ, ví dụ: Con thích khủng long">
+              <button type="submit" class="btn">Thêm</button>
+            </form>
+            <button id="mem-clear" class="btn ghost danger"><svg><use href="#i-trash"/></svg>Xóa toàn bộ ghi nhớ</button>
+          </div>
+        </div>
+        <details class="card advanced">
+          <summary><h2>Tính cách của Lumi <span class="muted">(nâng cao)</span></h2></summary>
+          <p class="hint">Hướng dẫn cách Lumi nói chuyện. Chỉ sửa khi bạn hiểu rõ thay đổi.</p>
+          <textarea id="persona" rows="16" class="mono"></textarea>
+          <div class="btns">
+            <button id="persona-save" class="btn primary">Lưu tính cách</button>
+            <button id="persona-reset" class="btn ghost">Khôi phục mặc định</button>
+          </div>
+        </details>
+      </section>
 
-<div id="toast" class="toast hidden"></div>
+      <!-- SETTINGS -->
+      <section id="tab-settings" class="tab hidden">
+        <div class="card">
+          <div class="card-head"><h2><svg><use href="#i-speaker"/></svg>Giọng nói &amp; âm thanh</h2><span class="badge" id="tts-badge">—</span></div>
+          <div class="sliders">
+            <div class="field">
+              <div class="field-row"><span>Âm lượng</span><b id="v-vol-val"></b></div>
+              <input type="range" id="v-vol" min="0" max="18" step="1">
+              <small class="hint">Vẫn nhỏ ở mức cao nhất? Dùng loa có nguồn riêng, hoặc cắm loa thụ động vào cổng loa (JST) của ReSpeaker.</small>
+            </div>
+            <div class="field">
+              <div class="field-row"><span>Tốc độ nói</span><b id="v-speed-val"></b></div>
+              <input type="range" id="v-speed" min="75" max="125" step="1">
+            </div>
+            <div class="field">
+              <div class="field-row"><span>Cao độ giọng</span><b id="v-pitch-val"></b></div>
+              <input type="range" id="v-pitch" min="90" max="125" step="1">
+              <small class="hint">Cao hơn: giọng trong và nhẹ nhàng hơn.</small>
+            </div>
+          </div>
+          <div class="btns">
+            <button id="v-test" class="btn"><svg><use href="#i-play"/></svg>Nghe thử</button>
+            <span class="hint" id="v-msg"></span>
+          </div>
+        </div>
+
+        <form id="settings-form" class="settings-groups"></form>
+
+        <div class="savebar">
+          <span class="hint" id="baseline"></span>
+          <span class="muted" id="settings-msg"></span>
+          <button id="settings-save" class="btn primary">Lưu cài đặt</button>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden" role="status"></div>
 <script type="module" src="/static/parent/parent.js"></script>
 </body>
 </html>

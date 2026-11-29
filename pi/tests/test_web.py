@@ -32,7 +32,8 @@ async def _run(tmp_path):
         r = await client.get("/screen/")
         assert r.status == 200 and "Lumi" in await r.text()
         assert (await client.get("/static/screen/face.js")).status == 200
-        assert (await client.get("/parent/")).status == 401
+        r = await client.get("/parent/", allow_redirects=False)
+        assert r.status == 302 and r.headers["Location"] == "/parent/login"
         assert (await client.get("/parent/", headers=AUTH)).status == 200
 
         ws = await client.ws_connect("/ws")
@@ -90,3 +91,53 @@ async def _run(tmp_path):
 
 def test_web_end_to_end(tmp_path):
     asyncio.run(_run(tmp_path))
+
+
+async def _run_login(tmp_path):
+    cfg = make_cfg(tmp_path)
+    cfg["web"]["stream_port"] = 9  # nothing listens there -> WHEP proxy must answer 502
+    brain = Brain(cfg)
+    client = TestClient(TestServer(make_app(brain, cfg)))
+    await client.start_server()
+    try:
+        r = await client.get("/parent", allow_redirects=False)
+        assert r.status == 302 and r.headers["Location"] == "/parent/login"
+        r = await client.get("/parent/login")
+        assert r.status == 200 and "Đăng nhập" in await r.text()
+        r = await client.get("/api/parent/overview")
+        assert r.status == 401 and (await r.json())["error"] == "login required"
+
+        r = await client.post("/api/login", json={"password": "wrong"})
+        assert r.status == 401 and not (await r.json())["ok"]
+        r = await client.post("/api/login", json={"password": "test-pass", "remember": True})
+        assert r.status == 200 and (await r.json())["ok"]
+        assert "lumi_session" in r.cookies and r.cookies["lumi_session"]["httponly"]
+        assert (await client.get("/parent/")).status == 200
+        assert (await client.get("/api/parent/overview")).status == 200
+        r = await client.get("/parent/login", allow_redirects=False)
+        assert r.status == 302 and r.headers["Location"] == "/parent/"
+
+        r = await client.post("/api/parent/whep", data="v=0\r\n", headers={"Content-Type": "application/sdp"})
+        assert r.status == 502
+        r = await client.post("/api/parent/whep", data="hello")
+        assert r.status == 400
+
+        r = await client.post("/api/parent/logout")
+        assert r.status == 200
+        assert (await client.get("/parent/", allow_redirects=False)).status == 302
+        forged = {"Cookie": "lumi_session=9999999999.0123456789abcdef0123456789abcdef01234567"}
+        assert (await client.get("/api/parent/overview", headers=forged)).status == 401
+
+        # five wrong passwords (the counter was reset by the good login above) lock this IP out,
+        # even for the right password
+        for _ in range(5):
+            assert (await client.post("/api/login", json={"password": "nope"})).status == 401
+        r = await client.post("/api/login", json={"password": "test-pass"})
+        assert r.status == 429 and "giây" in (await r.json())["error"]
+    finally:
+        await brain.shutdown()
+        await client.close()
+
+
+def test_parent_login(tmp_path):
+    asyncio.run(_run_login(tmp_path))

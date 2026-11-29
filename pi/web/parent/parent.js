@@ -2,12 +2,22 @@ const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 const el = (tag, props = {}, ...kids) => {
   const e = Object.assign(document.createElement(tag), props);
-  kids.forEach((k) => e.append(k));
+  kids.forEach((k) => k != null && e.append(k));
   return e;
 };
+const SVGNS = 'http://www.w3.org/2000/svg';
+const icon = (name) => {
+  const s = document.createElementNS(SVGNS, 'svg');
+  const u = document.createElementNS(SVGNS, 'use');
+  u.setAttribute('href', `#i-${name}`);
+  s.append(u);
+  return s;
+};
 
+const toLogin = () => { location.replace(`/parent/login${location.hash}`); return new Promise(() => {}); };
 async function api(path, opts = {}) {
   const r = await fetch(`/api/parent/${path}`, { headers: { 'Content-Type': 'application/json' }, ...opts });
+  if (r.status === 401) return toLogin();
   if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
   return r.json();
 }
@@ -21,97 +31,275 @@ const EVENT_VI = {
   calibrated: 'Đã ghi nhớ tư thế chuẩn', calibration_failed: 'Chưa ghi nhớ được tư thế',
   study_start: 'Bắt đầu học', study_end: 'Kết thúc học', parent_message: 'Tin nhắn của bố mẹ',
 };
-const POSTURE_VI = { too_close: 'cúi sát', head_down: 'cúi đầu', head_tilt: 'nghiêng đầu', shoulder_tilt: 'lệch vai', chin_rest: 'chống cằm' };
-const RULE_VI = {
-  posture_bad_seconds: ['Tư thế sai bao lâu thì nhắc (giây)', 1],
-  posture_cooldown_s: ['Nhắc lại cùng lỗi sau (giây)', 10],
-  alert_gap_s: ['Khoảng cách tối thiểu giữa 2 lần nhắc (giây)', 5],
-  too_close_ratio: ['Độ nhạy "cúi sát" (1.3 = mặt to hơn 30%)', 0.05],
-  head_down_ratio: ['Độ nhạy "cúi đầu" (nhỏ hơn = ít nhạy)', 0.05],
-  head_tilt_deg: ['Nghiêng đầu quá (độ)', 1],
-  shoulder_tilt_deg: ['Lệch vai quá (độ)', 1],
-  phone_seconds: ['Cầm điện thoại bao lâu thì nhắc (giây)', 1],
-  phone_cooldown_s: ['Nhắc điện thoại lại sau (giây)', 10],
-  absent_seconds: ['Rời bàn bao lâu thì tính là nghỉ (giây)', 5],
-  break_after_min: ['Nhắc nghỉ giải lao sau (phút học)', 5],
-  praise_after_min: ['Khen sau khi ngồi đúng (phút)', 1],
-  dark_luma: ['Ngưỡng bàn học tối (0-255)', 1],
+// kind -> [icon, colour, filter category]
+const EVENT_STYLE = {
+  posture: ['posture', 'warn', 'alert'], phone: ['phone', 'warn', 'alert'], break: ['clock', 'info', 'alert'],
+  dark: ['bulb', 'info', 'alert'], calibration_failed: ['target', 'warn', 'alert'],
+  praise: ['heart', 'ok', 'study'], calibrated: ['target', 'ok', 'study'], study_start: ['book', 'ok', 'study'],
+  study_end: ['book', '', 'study'], greet: ['heart', '', 'study'], left: ['user', '', 'study'], returned: ['user', 'ok', 'study'],
+  parent_message: ['send', 'info', 'msg'],
 };
+const POSTURE_VI = { too_close: 'cúi sát', head_down: 'cúi đầu', head_tilt: 'nghiêng đầu', shoulder_tilt: 'lệch vai', chin_rest: 'chống cằm' };
+const TTS_VI = { azure: ['Azure · tự nhiên', 'ok'], piper: ['Piper · offline', 'ok'], espeak: ['espeak · giọng máy', 'warn'] };
+const VOICE_VI = {
+  ready: ['Sẵn sàng', 'ok'], ready_no_wake: ['Không có từ đánh thức', 'warn'], no_mic: ['Chưa có micro', 'bad'],
+  disabled: ['Đang tắt', 'warn'], starting: ['Đang khởi động', 'warn'],
+};
+const PAGES = {
+  overview: ['Tổng quan', 'Hôm nay con học thế nào'],
+  stats: ['Thống kê', 'Thói quen học tập trong 7 ngày gần nhất'],
+  chat: ['Trò chuyện', 'Con đã nói chuyện gì với Lumi'],
+  profile: ['Hồ sơ của con', 'Giúp Lumi hiểu con hơn'],
+  settings: ['Cài đặt', 'Giọng nói, nhắc nhở và nhận diện'],
+};
+// [key, label, description, step]
+const SETTING_GROUPS = [
+  ['posture', 'Tư thế ngồi', [
+    ['rules.posture_bad_seconds', 'Nhắc sau khi ngồi sai', 'giây liên tục', 1],
+    ['rules.posture_cooldown_s', 'Nhắc lại cùng lỗi sau', 'giây', 10],
+    ['rules.too_close_ratio', 'Độ nhạy "cúi sát"', '1.3 = mặt to hơn 30% so với tư thế chuẩn', 0.05],
+    ['rules.head_down_ratio', 'Độ nhạy "cúi đầu"', 'nhỏ hơn = ít nhạy hơn', 0.05],
+    ['rules.head_tilt_deg', 'Nghiêng đầu quá', 'độ', 1],
+    ['rules.shoulder_tilt_deg', 'Lệch vai quá', 'độ', 1],
+    ['rules.calibrate_on_study_start', 'Ghi nhớ tư thế khi bắt đầu học', 'Lumi nhắc con ngồi thẳng vài giây', 'bool'],
+  ]],
+  ['phone', 'Điện thoại', [
+    ['rules.phone_seconds', 'Nhắc sau khi cầm điện thoại', 'giây trong giờ học', 1],
+    ['rules.phone_cooldown_s', 'Nhắc lại sau', 'giây', 10],
+  ]],
+  ['book', 'Giờ học & nghỉ ngơi', [
+    ['rules.break_after_min', 'Nhắc nghỉ giải lao sau', 'phút học liên tục', 5],
+    ['rules.praise_after_min', 'Khen khi ngồi đúng liên tục', 'phút', 1],
+    ['rules.absent_seconds', 'Rời bàn bao lâu thì tính là nghỉ', 'giây', 5],
+    ['rules.alert_gap_s', 'Khoảng cách tối thiểu giữa 2 lần nhắc', 'giây', 5],
+  ]],
+  ['bulb', 'Ánh sáng & trò chuyện AI', [
+    ['lamp.auto_light', 'Tự tăng sáng khi bàn học tối', 'dựa vào độ sáng camera', 'bool'],
+    ['rules.dark_luma', 'Ngưỡng "bàn học tối"', '0–255, cao hơn = tăng sáng sớm hơn', 1],
+    ['llm.daily_turn_limit', 'Số lượt trò chuyện tối đa mỗi ngày', 'giới hạn thời gian nói chuyện', 5],
+    ['llm.model', 'Mô hình AI', 'Claude', 'readonly'],
+  ]],
+];
+const QUICK_MSG = ['Con nhớ uống nước nhé!', 'Nghỉ tay 5 phút đi con.', 'Bố mẹ yêu con!', 'Học xong xuống ăn cơm nhé.'];
 const EDGES = [[0, 1], [0, 2], [1, 3], [2, 4], [5, 6], [5, 7], [7, 9], [6, 8], [8, 10], [5, 11], [6, 12], [11, 12]];
 const fmtTime = (t) => new Date(t * 1000).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+const fmtDur = (sec) => {
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  return h ? `${h} giờ ${String(m).padStart(2, '0')} phút` : `${m} phút`;
+};
+const DOW = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 let state = null;
 let ws = null;
+let currentTab = 'overview';
+let yesterday = null;
+let events = [];
+let evFilter = 'all';
+let lastVision = 0;
 
 function toast(text) {
   const t = $('#toast');
   t.textContent = text;
   t.classList.remove('hidden');
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => t.classList.add('hidden'), 3000);
+  toast.timer = setTimeout(() => t.classList.add('hidden'), 3200);
+}
+const guard = (fn) => (...a) => Promise.resolve(fn(...a)).catch((e) => toast(`Lỗi: ${e.message}`));
+
+// cmp: [text, 'up' | 'down' | '']
+function kpi(iconName, value, unit, label, level = '', cmp = null) {
+  return el('div', { className: `kpi ${level}` },
+    el('div', { className: 'kpi-top' }, el('span', { textContent: label }), el('div', { className: 'ic' }, icon(iconName))),
+    el('b', {}, String(value), unit ? el('small', { textContent: unit }) : null),
+    cmp ? el('div', { className: `cmp ${cmp[1]}`, textContent: cmp[0] }) : null);
+}
+// Compare today with yesterday. lowerIsBetter flips the colour.
+function vsYesterday(today, prev, unit, lowerIsBetter = false) {
+  if (prev == null) return null;
+  const d = Math.round((today - prev) * 10) / 10;
+  if (!d) return [`Hôm qua: ${prev} ${unit}`, ''];
+  const good = lowerIsBetter ? d < 0 : d > 0;
+  return [`${d > 0 ? '▲' : '▼'} ${Math.abs(d)} ${unit} so với hôm qua`, good ? 'up' : 'down'];
 }
 
-// ---------- tabs ----------
-const loaders = { overview: loadOverview, stats: loadStats, chat: loadChat, profile: loadProfile, settings: loadSettings };
-$$('.tabs button').forEach((b) => {
-  b.onclick = () => {
-    $$('.tabs button').forEach((x) => x.classList.toggle('active', x === b));
-    $$('.tab').forEach((s) => s.classList.toggle('hidden', s.id !== `tab-${b.dataset.tab}`));
-    loaders[b.dataset.tab]().catch((e) => toast(`Lỗi: ${e.message}`));
-  };
-});
+// ---------- theme ----------
+function setTheme(t) {
+  if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+  else delete document.documentElement.dataset.theme;
+  try { if (t === 'light' || t === 'dark') localStorage.setItem('lumi-theme', t); else localStorage.removeItem('lumi-theme'); } catch (e) { /* private mode */ }
+  $$('[data-theme-set]').forEach((b) => b.classList.toggle('on', b.dataset.themeSet === (t || 'auto')));
+}
+$$('[data-theme-set]').forEach((b) => { b.onclick = () => setTheme(b.dataset.themeSet); });
+setTheme(document.documentElement.dataset.theme || 'auto');
+
+$('#logout').onclick = async () => {
+  try { await fetch('/api/parent/logout', { method: 'POST' }); } catch (e) { /* ignore */ }
+  location.replace('/parent/login');
+};
+$('#today-date').textContent = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric' });
+
+// ---------- navigation ----------
+const loaders = { overview: loadOverview, stats: loadStats, chat: () => loadChat(), profile: loadProfile, settings: loadSettings };
+function showTab(tab) {
+  currentTab = tab;
+  $$('.nav button').forEach((x) => x.classList.toggle('active', x.dataset.tab === tab));
+  $$('.tab').forEach((s) => s.classList.toggle('hidden', s.id !== `tab-${tab}`));
+  const [title, sub] = PAGES[tab];
+  $('#page-title').textContent = title;
+  $('#page-sub').textContent = sub;
+  if (location.hash !== `#${tab}`) history.replaceState(null, '', `#${tab}`);
+  guard(loaders[tab])();
+  updateVideoWanted();
+}
+$$('.nav button').forEach((b) => { b.onclick = () => showTab(b.dataset.tab); });
 
 // ---------- websocket ----------
 function connect() {
   ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?role=parent`);
-  ws.onopen = () => $('#conn-dot').classList.add('ok');
-  ws.onclose = () => { $('#conn-dot').classList.remove('ok'); setTimeout(connect, 3000); };
+  ws.onopen = () => { $('#conn-dot').classList.add('ok'); $('#conn-text').textContent = 'Đã kết nối với đèn'; };
+  ws.onclose = async () => {
+    $('#conn-dot').classList.remove('ok');
+    $('#conn-text').textContent = 'Mất kết nối, đang thử lại…';
+    try { if ((await fetch('/api/parent/overview')).status === 401) return toLogin(); } catch (e) { /* offline */ }
+    setTimeout(connect, 3000);
+  };
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
     if (m.type === 'state') applyState(m.state);
     else if (m.type === 'vision') drawVision(m);
-    else if (m.type === 'event') addEvent({ t: m.t, kind: m.kind, data: m.data }, true);
+    else if (m.type === 'event') addEvent({ t: m.t, kind: m.kind, data: m.data });
   };
 }
 const send = (o) => ws && ws.readyState === 1 && ws.send(JSON.stringify(o));
+const tag = (text, level = '', ic = null) => el('span', { className: `tag ${level}` }, ic ? icon(ic) : null, text);
 
-function chip(text, level) { return el('span', { className: `chip ${level}`, textContent: text }); }
+function renderDevices(s) {
+  const v = VOICE_VI[s.voice] || [s.voice || '—', 'warn'];
+  const [tts, ttsLvl] = TTS_VI[s.tts] || ['Không có', 'bad'];
+  const rows = [
+    ['Camera AI', s.vision.online ? `${s.vision.fps || 0} FPS` : 'Ngoại tuyến', s.vision.online ? 'ok' : 'bad'],
+    ['Micro', ...v],
+    ['Giọng nói', tts.split(' · ')[0], ttsLvl],
+    ['Đèn', s.lamp.connected ? (s.lamp.estimated ? 'ESP32 · ước tính' : 'ESP32') : 'Giả lập', s.lamp.connected ? 'ok' : 'warn'],
+    ['Trò chuyện AI', s.llm ? 'Sẵn sàng' : 'Chưa có khóa', s.llm ? 'ok' : 'warn'],
+  ];
+  const make = () => rows.map(([name, val, lvl]) => el('li', {},
+    el('span', {}, el('i', { className: `st ${lvl}` }), name), el('b', { textContent: val })));
+  $('#devices').replaceChildren(...make());
+  $('#devices-m').replaceChildren(...make());
+}
+
+function renderHero(s) {
+  const who = s.child || 'Con';
+  const v = s.vision;
+  const now = Date.now() / 1000;
+  const flags = v.flags || [];
+  let title;
+  const studied = s.study_since ? Math.max(0, now - s.study_since) : 0;
+  if (s.study) title = studied >= 60 ? `${who} đã học ${fmtDur(studied)}` : `${who} vừa bắt đầu học`;
+  else if (!v.online) title = 'Camera AI chưa hoạt động';
+  else title = v.present ? `${who} đang ở bàn học` : `${who} chưa ngồi vào bàn học`;
+  $('#hero-title').textContent = title;
+  $('#hero-kicker').textContent = s.study ? 'Đang trong giờ học' : 'Ngoài giờ học';
+
+  const tags = [];
+  if (v.online && v.present) {
+    if (v.calibrating) tags.push(tag('Đang ghi nhớ tư thế…', '', 'target'));
+    else if (flags.length) tags.push(tag(`Tư thế: ${flags.map((f) => POSTURE_VI[f] || f).join(', ')}`, 'bad', 'posture'));
+    else if (v.has_baseline) tags.push(tag('Ngồi đúng tư thế', 'ok', 'check'));
+    else tags.push(tag('Chưa ghi nhớ tư thế chuẩn', 'warn', 'target'));
+    if (v.phone) tags.push(tag('Đang cầm điện thoại', 'bad', 'phone'));
+  } else if (s.study && v.online) {
+    tags.push(tag('Đang rời bàn', 'warn', 'user'));
+  }
+  if (s.speaking) tags.push(tag('Lumi đang nói', '', 'speaker'));
+  else if (s.listening) tags.push(tag('Lumi đang nghe', '', 'chat'));
+  tags.push(tag(s.lamp.power ? `Đèn ${s.lamp.brightness}%` : 'Đèn tắt', '', 'bulb'));
+  $('#hero-tags').replaceChildren(...tags);
+
+  let mood = '';
+  if (s.study && (flags.length || v.phone)) mood = 'concerned';
+  else if (s.face === 'happy') mood = 'happy';
+  else if (s.face === 'sleepy' && !s.study) mood = 'sleepy';
+  $('#hero-face').className = `lumi-face ${mood}`;
+
+  const b = $('#p-study');
+  b.replaceChildren(icon(s.study ? 'clock' : 'book'), s.study ? 'Kết thúc giờ học' : 'Bắt đầu giờ học');
+  b.classList.toggle('primary', !s.study);
+}
+
+function renderToday(s) {
+  const t = s.today;
+  const y = yesterday;
+  const yPosture = y ? Object.entries(y.alerts || {}).filter(([k]) => k !== 'phone' && k !== 'break').reduce((a, [, n]) => a + n, 0) : null;
+  $('#today-cards').replaceChildren(
+    kpi('book', t.study_min, 'phút', 'Thời gian học', 'ok', vsYesterday(t.study_min, y ? Math.round(y.study_s / 60) : null, 'phút')),
+    kpi('posture', t.posture_alerts, 'lần', 'Nhắc tư thế', t.posture_alerts > 5 ? 'warn' : '', vsYesterday(t.posture_alerts, yPosture, 'lần', true)),
+    kpi('phone', t.phone_min, 'phút', 'Cầm điện thoại khi học', t.phone_min > 5 ? 'bad' : t.phone_min > 0 ? 'warn' : 'ok',
+      vsYesterday(t.phone_min, y ? Math.round((y.phone_s / 60) * 10) / 10 : null, 'phút', true)),
+    kpi('chat', t.chat_turns, 'lượt', 'Trò chuyện với Lumi', '', y ? [`Hôm qua: ${y.chat_turns || 0} lượt`, ''] : null),
+  );
+}
 
 function applyState(s) {
   state = s;
   $('#title').textContent = s.child ? `${s.name} & ${s.child}` : s.name;
-  const voice = { ready: ['Micro sẵn sàng', 'ok'], ready_no_wake: ['Micro (không có từ đánh thức)', 'warn'], no_mic: ['Chưa có micro', 'bad'], disabled: ['Micro tắt', 'warn'], starting: ['Micro…', 'warn'] }[s.voice] || [s.voice, 'warn'];
-  $('#chips').replaceChildren(
-    chip(s.vision.online ? `Camera AI ${s.vision.fps || ''} fps` : 'Camera AI offline', s.vision.online ? 'ok' : 'bad'),
-    chip(...voice),
-    chip(s.lamp.connected ? 'Đèn: ESP32' : 'Đèn: giả lập', s.lamp.connected ? 'ok' : 'warn'),
-    chip(s.llm ? 'Trò chuyện AI: bật' : 'Trò chuyện AI: chưa có API key', s.llm ? 'ok' : 'warn'),
-    chip(`Giọng nói: ${s.tts || 'không có'}`, s.tts === 'azure' ? 'ok' : 'warn'),
-    chip(s.study ? 'Đang trong giờ học' : 'Ngoài giờ học', s.study ? 'ok' : ''),
-  );
-  $('#p-power').textContent = s.lamp.power ? 'Tắt đèn' : 'Bật đèn';
-  $('#p-bright').value = s.lamp.brightness;
+  renderDevices(s);
+  renderHero(s);
+  renderToday(s);
+
+  const w = $('#watchers');
+  w.classList.toggle('hidden', !s.watchers);
+  w.querySelector('span').textContent = `${s.watchers} đang xem camera`;
+
+  $('#p-power').checked = !!s.lamp.power;
+  if (document.activeElement !== $('#p-bright')) $('#p-bright').value = s.lamp.brightness;
   $('#p-bright-val').textContent = `${s.lamp.brightness}%`;
   $$('.p-mode').forEach((b) => b.classList.toggle('active', b.dataset.mode === s.lamp.mode));
-  $('#p-study').textContent = s.study ? 'Kết thúc giờ học' : 'Bắt đầu giờ học';
-  const t = s.today;
-  $('#today-cards').replaceChildren(
-    ...[[t.study_min, 'phút học hôm nay'], [t.posture_alerts, 'lần nhắc tư thế'], [t.phone_min, 'phút cầm điện thoại khi học'], [t.chat_turns, 'lượt trò chuyện']]
-      .map(([v, l]) => el('div', { className: 'stat' }, el('b', { textContent: v }), el('span', { textContent: l }))),
-  );
+  $('#lamp-src').textContent = s.lamp.connected
+    ? (s.lamp.estimated ? 'Trạng thái đèn được ước tính (đèn cảm ứng gốc).' : '')
+    : 'Chưa nối ESP32: điều khiển đang chạy chế độ giả lập.';
+  updateAiOff();
 }
+setInterval(() => { if (state && state.study) renderHero(state); }, 20000);
 
 // ---------- AI view ----------
+function paintAiBackground(ctx, W, H) {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#0f172a');
+  g.addColorStop(1, '#1e1b4b');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(148,163,184,.08)';
+  ctx.lineWidth = 1;
+  for (let x = 0; x < W; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = 0; y < H; y += 48) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+}
+function updateAiOff() {
+  const stale = Date.now() - lastVision > 5000;
+  $('#ai-off').classList.toggle('hidden', !stale);
+  if (stale) {
+    $('#ai-off').textContent = state && !state.vision.online ? 'Camera AI chưa gửi dữ liệu' : 'Đang chờ dữ liệu…';
+    $('#ai-fps').textContent = '—';
+  }
+}
+setInterval(updateAiOff, 2000);
+paintAiBackground($('#aiview').getContext('2d'), $('#aiview').width, $('#aiview').height);
+
 function drawVision(v) {
+  lastVision = Date.now();
   const c = $('#aiview');
+  if (!c.offsetParent) return;
+  $('#ai-off').classList.add('hidden');
   const ctx = c.getContext('2d');
   const W = c.width, H = c.height;
-  ctx.fillStyle = '#0b1020';
-  ctx.fillRect(0, 0, W, H);
-  $('#ai-fps').textContent = v.fps ? `${v.fps} fps` : '';
+  paintAiBackground(ctx, W, H);
+  $('#ai-fps').textContent = v.fps ? `${v.fps} FPS` : '—';
   const kp = v.kp || [];
   const bad = (v.flags || []).length > 0;
-  ctx.lineWidth = 4;
-  ctx.strokeStyle = bad ? '#f87171' : '#4ade80';
+  ctx.lineWidth = 5;
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = bad ? '#f87171' : '#34d399';
   for (const [a, b] of EDGES) {
     if (kp[a] && kp[b] && kp[a][2] > 0.3 && kp[b][2] > 0.3) {
       ctx.beginPath();
@@ -120,74 +308,239 @@ function drawVision(v) {
       ctx.stroke();
     }
   }
-  ctx.fillStyle = '#5ee7ff';
+  ctx.fillStyle = '#e0e7ff';
   kp.forEach(([x, y, s]) => { if (s > 0.3) { ctx.beginPath(); ctx.arc(x * W, y * H, 5, 0, 7); ctx.fill(); } });
+  ctx.lineWidth = 3;
   ctx.strokeStyle = '#fb923c';
-  ctx.fillStyle = '#fb923c';
-  ctx.font = '16px sans-serif';
+  ctx.font = '600 16px "Be Vietnam Pro", Segoe UI, sans-serif';
   (v.phones || []).forEach(({ box, score }) => {
-    ctx.strokeRect(box[0] * W, box[1] * H, (box[2] - box[0]) * W, (box[3] - box[1]) * H);
-    ctx.fillText(`điện thoại ${Math.round(score * 100)}%`, box[0] * W + 4, box[1] * H + 18);
+    const [x0, y0, x1, y1] = [box[0] * W, box[1] * H, box[2] * W, box[3] * H];
+    ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+    const label = `Điện thoại ${Math.round(score * 100)}%`;
+    ctx.fillStyle = '#fb923c';
+    ctx.fillRect(x0, y0 - 24, ctx.measureText(label).width + 12, 24);
+    ctx.fillStyle = '#111827';
+    ctx.fillText(label, x0 + 6, y0 - 7);
   });
-  const parts = [];
-  parts.push(v.present ? 'Có người ngồi học' : 'Không thấy ai');
+  const parts = [v.present ? 'Có người ngồi học' : 'Không thấy ai'];
   if (v.calibrating) parts.push('đang ghi nhớ tư thế chuẩn');
-  if (bad) parts.push(`Tư thế: ${(v.flags || []).map((f) => POSTURE_VI[f] || f).join(', ')}`);
+  if (bad) parts.push(`tư thế: ${(v.flags || []).map((f) => POSTURE_VI[f] || f).join(', ')}`);
   if (v.phone) parts.push('đang cầm điện thoại');
-  if (v.luma != null) parts.push(`độ sáng ảnh ${Math.round(v.luma)}`);
   if (!v.has_baseline) parts.push('chưa ghi nhớ tư thế chuẩn');
   $('#ai-status').textContent = parts.join(' · ');
 }
 
+// ---------- live video (WebRTC / WHEP via /api/parent/whep) ----------
+const player = { pc: null, want: false, retry: 0, retryTimer: null, stopTimer: null, watchdog: null };
+function setLive(kind, text) {
+  $('#live-badge').className = `live ${kind}`;
+  $('#live-badge span').textContent = text;
+}
+function playerMsg(text, { spin = false, retry = false } = {}) {
+  $('#player-msg').classList.toggle('hidden', !text);
+  $('#player-msg .spinner').classList.toggle('hidden', !spin);
+  $('#player-msg p').textContent = text || '';
+  $('#player-retry').classList.toggle('hidden', !retry);
+}
+function closePc() {
+  clearTimeout(player.watchdog);
+  if (player.pc) { player.pc.ontrack = null; player.pc.onconnectionstatechange = null; player.pc.close(); }
+  player.pc = null;
+  $('#video').srcObject = null;
+}
+function iceGathered(pc, ms) {
+  if (pc.iceGatheringState === 'complete') return Promise.resolve();
+  return new Promise((res) => {
+    const done = () => { pc.removeEventListener('icegatheringstatechange', check); clearTimeout(t); res(); };
+    const check = () => pc.iceGatheringState === 'complete' && done();
+    const t = setTimeout(done, ms);
+    pc.addEventListener('icegatheringstatechange', check);
+  });
+}
+function videoFailed(msg) {
+  closePc();
+  if (!player.want) return;
+  setLive('off', 'Mất tín hiệu');
+  playerMsg(msg, { retry: true });
+  const wait = Math.min(15, 2 ** player.retry) * 1000;
+  player.retry += 1;
+  clearTimeout(player.retryTimer);
+  player.retryTimer = setTimeout(startVideo, wait);
+}
+async function startVideo() {
+  clearTimeout(player.retryTimer);
+  if (player.pc || !player.want) return;
+  if (!window.RTCPeerConnection) { setLive('off', 'Không hỗ trợ'); playerMsg('Trình duyệt này không phát được video WebRTC.'); return; }
+  setLive('', 'Đang kết nối');
+  playerMsg('Đang kết nối camera…', { spin: true });
+  const pc = new RTCPeerConnection();
+  player.pc = pc;
+  pc.addTransceiver('video', { direction: 'recvonly' });
+  pc.ontrack = (e) => {
+    const v = $('#video');
+    v.srcObject = e.streams[0] || new MediaStream([e.track]);
+    v.play().catch(() => {});
+  };
+  pc.onconnectionstatechange = () => {
+    if (pc !== player.pc) return;
+    if (['failed', 'disconnected', 'closed'].includes(pc.connectionState)) videoFailed('Mất kết nối với camera.');
+  };
+  try {
+    await pc.setLocalDescription(await pc.createOffer());
+    await iceGathered(pc, 1500);
+    if (pc !== player.pc) return;
+    const r = await fetch('/api/parent/whep', { method: 'POST', headers: { 'Content-Type': 'application/sdp' }, body: pc.localDescription.sdp });
+    if (r.status === 401) { toLogin(); return; }
+    if (r.status !== 201) throw new Error(r.status === 502 ? 'Camera chưa phát hình. Dịch vụ camera có thể đang khởi động.' : `Lỗi máy chủ ${r.status}.`);
+    const sdp = await r.text();
+    if (pc !== player.pc) return;
+    await pc.setRemoteDescription({ type: 'answer', sdp });
+    player.watchdog = setTimeout(() => { if (pc === player.pc && !$('#video').videoWidth) videoFailed('Không nhận được hình từ camera.'); }, 12000);
+  } catch (e) {
+    if (pc === player.pc) videoFailed(e instanceof TypeError ? 'Không kết nối được với đèn.' : e.message);
+  }
+}
+$('#video').addEventListener('playing', () => {
+  player.retry = 0;
+  clearTimeout(player.watchdog);
+  setLive('on', 'TRỰC TIẾP');
+  playerMsg(null);
+});
+function updateVideoWanted() {
+  const want = currentTab === 'overview' && document.visibilityState === 'visible';
+  clearTimeout(player.stopTimer);
+  if (want) {
+    player.want = true;
+    if (!player.pc) startVideo();
+  } else if (player.want) {
+    // short grace period so quick tab switches don't reconnect
+    player.stopTimer = setTimeout(() => {
+      player.want = false;
+      clearTimeout(player.retryTimer);
+      closePc();
+      setLive('', 'Tạm dừng');
+      playerMsg('Video tạm dừng khi bạn không xem.');
+    }, 8000);
+  }
+}
+document.addEventListener('visibilitychange', updateVideoWanted);
+$('#player-retry').onclick = () => { player.retry = 0; closePc(); startVideo(); };
+$('#snap').onclick = () => {
+  const v = $('#video');
+  if (!v.videoWidth) { toast('Chưa có hình để chụp'); return; }
+  const c = el('canvas', { width: v.videoWidth, height: v.videoHeight });
+  c.getContext('2d').drawImage(v, 0, 0);
+  const d = new Date();
+  const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
+  c.toBlob((blob) => {
+    const a = el('a', { href: URL.createObjectURL(blob), download: `lumi-${stamp}.png` });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    toast('Đã lưu ảnh chụp');
+  }, 'image/png');
+};
+const toggleFullscreen = () => {
+  const p = $('#player'), v = $('#video');
+  if (document.fullscreenElement) document.exitFullscreen();
+  else if (p.requestFullscreen) p.requestFullscreen();
+  else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen();
+};
+$('#fullscreen').onclick = toggleFullscreen;
+$('#video').ondblclick = toggleFullscreen;
+
 // ---------- overview ----------
-function addEvent(ev, prepend = false) {
+function eventLabel(ev) {
   let label = EVENT_VI[ev.kind] || ev.kind;
   if (ev.kind === 'posture' && ev.data && ev.data.type) label += `: ${POSTURE_VI[ev.data.type] || ev.data.type}`;
   if (ev.kind === 'study_end' && ev.data) label += ` (${ev.data.minutes} phút)`;
-  if (ev.kind === 'parent_message' && ev.data) label += `: ${ev.data.text}`;
-  const li = el('li', {}, el('time', { textContent: fmtTime(ev.t) }), el('span', { textContent: label }));
-  const list = $('#events');
-  if (prepend) list.prepend(li); else list.append(li);
+  if (ev.kind === 'parent_message' && ev.data) label += `: “${ev.data.text}”`;
+  return label;
 }
+function renderEvents() {
+  const shown = events.filter((e) => evFilter === 'all' || (EVENT_STYLE[e.kind] || [])[2] === evFilter);
+  $('#events').replaceChildren(...(shown.length ? shown.map((ev) => {
+    const [ic, lvl] = EVENT_STYLE[ev.kind] || ['clock', ''];
+    return el('li', {}, el('span', { className: `ev ${lvl}` }, icon(ic)), el('span', { textContent: eventLabel(ev) }), el('time', { textContent: fmtTime(ev.t) }));
+  }) : [el('li', { className: 'empty', textContent: evFilter === 'all' ? 'Chưa có hoạt động nào hôm nay.' : 'Không có hoạt động nào thuộc loại này.' })]));
+}
+function addEvent(ev) {
+  events.unshift(ev);
+  events = events.slice(0, 120);
+  renderEvents();
+}
+$$('#ev-filters button').forEach((b) => {
+  b.onclick = () => {
+    evFilter = b.dataset.f;
+    $$('#ev-filters button').forEach((x) => x.classList.toggle('on', x === b));
+    renderEvents();
+  };
+});
 
 async function loadOverview() {
-  const o = await api('overview');
+  const [o, rows] = await Promise.all([api('overview'), api('stats?days=2').catch(() => null)]);
+  yesterday = rows && rows.length > 1 ? (rows[0].stats || { study_s: 0, phone_s: 0, alerts: {}, chat_turns: 0 }) : null;
   applyState(o.state);
-  const src = `${location.protocol}//${location.hostname}:${o.stream.port}/${o.stream.path}`;
-  if ($('#video').src !== src) $('#video').src = src;
-  $('#events').replaceChildren();
-  o.events.slice().reverse().forEach((e) => addEvent(e));
+  const today = new Date().toDateString();
+  events = o.events.filter((e) => new Date(e.t * 1000).toDateString() === today).reverse();
+  renderEvents();
 }
 
-$('#p-power').onclick = () => state && send({ type: 'lamp', power: !state.lamp.power });
+$('#p-power').onchange = (e) => send({ type: 'lamp', power: e.target.checked });
+$('#p-bright').oninput = (e) => { $('#p-bright-val').textContent = `${e.target.value}%`; };
 $('#p-bright').onchange = (e) => send({ type: 'lamp', brightness: Number(e.target.value) });
 $$('.p-mode').forEach((b) => { b.onclick = () => send({ type: 'lamp', mode: b.dataset.mode }); });
 $('#p-study').onclick = () => state && send({ type: 'study', on: !state.study });
 $('#p-calib').onclick = () => { send({ type: 'calibrate' }); toast('Lumi sẽ nhắc con ngồi thẳng để ghi nhớ tư thế'); };
-$('#say-form').onsubmit = async (e) => {
+const sayCount = () => { $('#say-count').textContent = `${$('#say-text').value.length}/300`; };
+$('#say-text').oninput = sayCount;
+$('#say-quick').replaceChildren(...QUICK_MSG.map((m) => {
+  const b = el('button', { type: 'button', textContent: m });
+  b.onclick = () => { $('#say-text').value = m; sayCount(); $('#say-text').focus(); };
+  return b;
+}));
+$('#say-form').onsubmit = guard(async (e) => {
   e.preventDefault();
   const text = $('#say-text').value.trim();
   if (!text) return;
   await post('say', { text });
   $('#say-text').value = '';
+  sayCount();
   toast('Đã gửi, Lumi sẽ đọc cho con nghe');
-};
+});
 
 // ---------- stats ----------
 async function loadStats() {
   const rows = await api('stats?days=7');
-  const max = Math.max(30, ...rows.map((r) => (r.stats ? r.stats.study_s / 60 : 0)));
-  $('#stats-bars').replaceChildren(...rows.map((r) => {
-    const m = r.stats ? Math.round(r.stats.study_s / 60) : 0;
-    const bar = el('div');
-    bar.style.height = `${(m / max) * 120}px`;
-    return el('div', { className: 'bar' }, el('span', { textContent: `${m}'` }), bar, el('span', { textContent: r.date.slice(5) }));
+  const mins = rows.map((r) => (r.stats ? Math.round(r.stats.study_s / 60) : 0));
+  const max = Math.max(30, ...mins);
+  const todayStr = rows.length ? rows[rows.length - 1].date : '';
+  $('#stats-bars').replaceChildren(...rows.map((r, i) => {
+    const col = el('div', { className: 'col' });
+    col.style.height = `${(mins[i] / max) * 85}%`;
+    return el('div', { className: `bar ${r.date === todayStr ? 'today' : ''}`, title: `${r.date}: ${mins[i]} phút` }, el('span', { className: 'v', textContent: mins[i] }), col);
   }));
-  const head = el('tr', {}, ...['Ngày', 'Phút học', 'Nhắc tư thế', 'Cầm điện thoại (phút)', 'Khen', 'Trò chuyện'].map((h) => el('th', { textContent: h })));
+  let x = $('#stats-bars').nextElementSibling;
+  if (!x || !x.classList.contains('chart-x')) { x = el('div', { className: 'chart-x' }); $('#stats-bars').after(x); }
+  x.replaceChildren(...rows.map((r) => {
+    const d = new Date(`${r.date}T00:00:00`);
+    return el('span', { textContent: r.date === todayStr ? 'Hôm nay' : `${DOW[d.getDay()]} ${r.date.slice(8)}/${r.date.slice(5, 7)}` });
+  }));
+
+  const sum = (f) => rows.reduce((a, r) => a + (r.stats ? f(r.stats) : 0), 0);
+  const postureOf = (s) => Object.entries(s.alerts || {}).filter(([k]) => k !== 'phone' && k !== 'break').reduce((a, [, v]) => a + v, 0);
+  const total = sum((s) => s.study_s / 60);
+  const days = rows.filter((r) => r.stats && r.stats.study_s > 0).length;
+  $('#week-cards').replaceChildren(
+    kpi('book', Math.round(total), 'phút', 'Tổng thời gian học', 'ok', [`${days} ngày có học`, '']),
+    kpi('clock', days ? Math.round(total / days) : 0, 'phút', 'Trung bình mỗi ngày học'),
+    kpi('posture', sum(postureOf), 'lần', 'Nhắc tư thế'),
+    kpi('phone', sum((s) => s.phone_s / 60).toFixed(1), 'phút', 'Cầm điện thoại khi học'),
+  );
+
+  const head = el('tr', {}, ...['Ngày', 'Phút học', 'Nhắc tư thế', 'Điện thoại (phút)', 'Khen', 'Trò chuyện'].map((h) => el('th', { textContent: h })));
   const body = rows.slice().reverse().map((r) => {
     const s = r.stats || { study_s: 0, phone_s: 0, alerts: {}, praise: 0, chat_turns: 0 };
-    const posture = Object.entries(s.alerts || {}).filter(([k]) => k !== 'phone' && k !== 'break').reduce((a, [, v]) => a + v, 0);
-    return el('tr', {}, ...[r.date, Math.round(s.study_s / 60), posture, (s.phone_s / 60).toFixed(1), s.praise || 0, s.chat_turns || 0].map((v) => el('td', { textContent: v })));
+    return el('tr', {}, ...[r.date, Math.round(s.study_s / 60), postureOf(s), (s.phone_s / 60).toFixed(1), s.praise || 0, s.chat_turns || 0].map((v) => el('td', { textContent: v })));
   });
   $('#stats-table').replaceChildren(head, ...body);
 }
@@ -199,10 +552,13 @@ async function loadChat(date) {
   if (!date) {
     sel.replaceChildren(...(res.dates.length ? res.dates : [new Date().toISOString().slice(0, 10)]).map((d) => el('option', { value: d, textContent: d })));
   }
-  $('#chat-log').replaceChildren(...(res.items.length ? res.items.map((m) => el('div', { className: `msg ${m.role}` }, el('time', { textContent: fmtTime(m.t) }), m.text))
-    : [el('p', { className: 'hint', textContent: 'Chưa có cuộc trò chuyện nào.' })]));
+  const log = $('#chat-log');
+  log.replaceChildren(...(res.items.length
+    ? res.items.map((m) => el('div', { className: `bubble ${m.role}` }, el('time', { textContent: `${m.role === 'child' ? 'Con' : 'Lumi'} · ${fmtTime(m.t)}` }), m.text))
+    : [el('p', { className: 'empty', textContent: 'Chưa có cuộc trò chuyện nào trong ngày này.' })]));
+  log.scrollTop = log.scrollHeight;
 }
-$('#chat-date').onchange = (e) => loadChat(e.target.value);
+$('#chat-date').onchange = (e) => guard(loadChat)(e.target.value);
 $('#test-form').onsubmit = async (e) => {
   e.preventDefault();
   const text = $('#test-text').value.trim();
@@ -223,13 +579,13 @@ async function loadProfile() {
   const form = $('#profile-form');
   form.replaceChildren(...Object.keys(labels).map((k) => {
     const input = LONG.has(k) ? el('textarea', { name: k, rows: 2, value: profile[k] || '' }) : el('input', { type: 'text', name: k, value: profile[k] || '' });
-    return el('label', { textContent: labels[k] }, input);
-  }), el('button', { type: 'submit', className: 'primary', textContent: 'Lưu hồ sơ' }));
-  form.onsubmit = async (e) => {
+    return el('label', { className: LONG.has(k) ? 'wide' : '' }, labels[k], input);
+  }), el('button', { type: 'submit', className: 'btn primary', textContent: 'Lưu hồ sơ' }));
+  form.onsubmit = guard(async (e) => {
     e.preventDefault();
     await put('profile', Object.fromEntries(new FormData(form)));
     toast('Đã lưu hồ sơ');
-  };
+  });
   renderMemories(await api('memories'));
   $('#persona').value = (await api('persona')).text;
 }
@@ -237,54 +593,81 @@ function renderMemories(mem) {
   const s = $('#mem-summary');
   s.classList.toggle('hidden', !mem.summary);
   s.textContent = mem.summary ? `Tóm tắt: ${mem.summary}` : '';
+  $('#mem-count').textContent = mem.notes.length ? `${mem.notes.length} ghi nhớ` : '';
   $('#mem-list').replaceChildren(...(mem.notes.length ? mem.notes.map((n, i) => {
-    const b = el('button', { textContent: 'Xóa' });
-    b.onclick = async () => renderMemories(await del(`memories/${i}`));
-    return el('li', {}, el('span', { textContent: `${n.date}: ${n.text}` }), b);
-  }) : [el('li', { className: 'hint', textContent: 'Chưa có ghi nhớ nào.' })]));
+    const b = el('button', { className: 'x', title: 'Xóa ghi nhớ này' }, icon('trash'));
+    b.onclick = guard(async () => renderMemories(await del(`memories/${i}`)));
+    return el('li', {}, el('div', {}, el('small', { textContent: n.date }), n.text), b);
+  }) : [el('li', { className: 'empty', textContent: 'Lumi chưa ghi nhớ điều gì.' })]));
 }
-$('#mem-form').onsubmit = async (e) => {
+$('#mem-form').onsubmit = guard(async (e) => {
   e.preventDefault();
   const text = $('#mem-text').value.trim();
   if (!text) return;
   renderMemories(await post('memories', { text }));
   $('#mem-text').value = '';
-};
-$('#mem-clear').onclick = async () => {
+});
+$('#mem-clear').onclick = guard(async () => {
   if (confirm('Xóa toàn bộ ghi nhớ của Lumi về con?')) renderMemories(await del('memories'));
-};
-$('#persona-save').onclick = async () => { await put('persona', { text: $('#persona').value }); toast('Đã lưu tính cách'); };
-$('#persona-reset').onclick = async () => {
+});
+$('#persona-save').onclick = guard(async () => { await put('persona', { text: $('#persona').value }); toast('Đã lưu tính cách'); });
+$('#persona-reset').onclick = guard(async () => {
   if (!confirm('Khôi phục tính cách mặc định?')) return;
   $('#persona').value = (await put('persona', { reset: true })).text;
   toast('Đã khôi phục');
-};
+});
 
 // ---------- settings ----------
+const getPath = (obj, path) => path.split('.').reduce((o, k) => (o == null ? o : o[k]), obj);
+function voiceLabels() {
+  $('#v-vol-val').textContent = `Mức ${$('#v-vol').value}/18`;
+  $('#v-speed-val').textContent = `${$('#v-speed').value}%`;
+  $('#v-pitch-val').textContent = `${$('#v-pitch').value}%`;
+}
+['#v-vol', '#v-speed', '#v-pitch'].forEach((s) => { $(s).oninput = voiceLabels; });
+const voiceBody = () => ({ volume_boost_db: Number($('#v-vol').value), speed: Number($('#v-speed').value), pitch: Number($('#v-pitch').value) });
+
 async function loadSettings() {
   const s = await api('settings');
-  const form = $('#settings-form');
-  const fields = Object.entries(RULE_VI).map(([k, [label, step]]) =>
-    el('label', { textContent: label }, el('input', { type: 'number', name: `rules.${k}`, step, value: s.rules[k] })));
-  fields.push(
-    el('label', { textContent: 'Tự ghi nhớ tư thế khi bắt đầu học' }, el('input', { type: 'checkbox', name: 'rules.calibrate_on_study_start', checked: !!s.rules.calibrate_on_study_start })),
-    el('label', { textContent: 'Tự tăng sáng khi bàn học tối' }, el('input', { type: 'checkbox', name: 'lamp.auto_light', checked: !!s.lamp.auto_light })),
-    el('label', { textContent: 'Số lượt trò chuyện tối đa mỗi ngày' }, el('input', { type: 'number', name: 'llm.daily_turn_limit', step: 5, value: s.llm.daily_turn_limit })),
-    el('label', { textContent: 'Mô hình AI' }, el('input', { type: 'text', value: s.llm.model, disabled: true })),
-  );
-  form.replaceChildren(...fields);
-  $('#baseline').textContent = s.baseline ? `Tư thế chuẩn đã ghi nhớ: ${JSON.stringify(s.baseline)}` : 'Chưa ghi nhớ tư thế chuẩn: bấm "Ghi nhớ tư thế chuẩn" khi con ngồi thẳng.';
+  const v = s.voice || {};
+  $('#v-vol').value = v.volume_boost_db ?? 12;
+  $('#v-speed').value = v.speed ?? 100;
+  $('#v-pitch').value = v.pitch ?? 100;
+  voiceLabels();
+  const [tl, lvl] = TTS_VI[v.provider] || ['Không có giọng', 'warn'];
+  $('#tts-badge').textContent = tl;
+  $('#tts-badge').className = `badge ${lvl}`;
+
+  $('#settings-form').replaceChildren(...SETTING_GROUPS.map(([ic, title, items]) => el('div', { className: 'card' },
+    el('div', { className: 'card-head' }, el('h2', {}, icon(ic), title)),
+    ...items.map(([key, label, desc, step]) => {
+      const val = getPath(s, key);
+      let input;
+      if (step === 'bool') input = el('label', { className: 'switch' }, el('input', { type: 'checkbox', name: key, checked: !!val }), el('span'));
+      else if (step === 'readonly') input = el('input', { type: 'text', value: val ?? '', disabled: true });
+      else input = el('input', { type: 'number', name: key, step, value: val ?? '' });
+      return el('div', { className: 'set-row' }, el('div', {}, el('div', { className: 't', textContent: label }), el('div', { className: 'd', textContent: desc })), input);
+    }))));
+  $('#baseline').textContent = s.baseline ? '✓ Đã ghi nhớ tư thế chuẩn của con.' : 'Chưa ghi nhớ tư thế chuẩn: bấm "Ghi nhớ tư thế" ở Tổng quan khi con ngồi thẳng.';
 }
-$('#settings-save').onclick = async () => {
-  const body = { rules: {}, lamp: {}, llm: {} };
+$('#settings-save').onclick = guard(async () => {
+  const body = { rules: {}, lamp: {}, llm: {}, voice: voiceBody() };
   $$('#settings-form input[name]').forEach((i) => {
     const [grp, key] = i.name.split('.');
     body[grp][key] = i.type === 'checkbox' ? i.checked : Number(i.value);
   });
   await put('settings', body);
-  $('#settings-msg').textContent = 'Đã lưu';
+  $('#settings-msg').textContent = 'Đã lưu ✓';
   setTimeout(() => { $('#settings-msg').textContent = ''; }, 2500);
-};
+});
+$('#v-test').onclick = guard(async () => {
+  await put('settings', { voice: voiceBody() });
+  await post('say', { text: 'Chào cậu, mình là Lu mi nè. Giọng của mình nghe như thế này, cậu thấy dễ chịu không?', test: true });
+  $('#v-msg').textContent = 'Lumi đang đọc thử. Với giọng offline có thể mất vài giây.';
+  setTimeout(() => { $('#v-msg').textContent = ''; }, 8000);
+});
 
+const tabFromHash = () => (PAGES[location.hash.slice(1)] ? location.hash.slice(1) : 'overview');
+window.addEventListener('hashchange', () => showTab(tabFromHash()));
 connect();
-loadOverview().catch((e) => toast(`Lỗi: ${e.message}`));
+showTab(tabFromHash());

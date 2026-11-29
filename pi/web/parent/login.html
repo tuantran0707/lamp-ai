@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#4f46e5">
+<title>Đăng nhập · Lumi</title>
+<script>try { const t = localStorage.getItem('lumi-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- web font is optional: loaded without blocking so the page still opens instantly when the home has no Internet -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%236366f1'/%3E%3Cstop offset='1' stop-color='%2322d3ee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/parent/parent.css">
+</head>
+<body class="login-body">
+<main class="login">
+  <section class="login-art" aria-hidden="true">
+    <div class="art-inner">
+      <div class="lumi-face big"><i></i><i></i></div>
+      <h2>Đồng hành cùng con<br>mỗi giờ học</h2>
+      <ul>
+        <li>Theo dõi tư thế và thói quen học tập</li>
+        <li>Xem camera trực tiếp, minh bạch với con</li>
+        <li>Trò chuyện tích cực, an toàn với Lumi</li>
+      </ul>
+    </div>
+  </section>
+  <section class="login-panel">
+    <form id="login-form" class="login-card" autocomplete="on">
+      <div class="brand-row">
+        <div class="logo"><span></span></div>
+        <div><strong>Lumi</strong><small>Đèn học thông minh</small></div>
+      </div>
+      <h1>Đăng nhập phụ huynh</h1>
+      <p class="sub">Nhập mật khẩu phụ huynh để xem và quản lý đèn học của con.</p>
+      <input type="text" name="username" value="parent" autocomplete="username" hidden>
+      <label class="fld">
+        <span>Mật khẩu</span>
+        <div class="pw">
+          <input id="password" name="password" type="password" autocomplete="current-password" required autofocus>
+          <button type="button" id="pw-toggle" class="pw-toggle" aria-label="Hiện mật khẩu">Hiện</button>
+        </div>
+      </label>
+      <label class="check"><input type="checkbox" id="remember" checked><span>Ghi nhớ đăng nhập trên thiết bị này (30 ngày)</span></label>
+      <p id="login-error" class="form-error" role="alert" hidden></p>
+      <button type="submit" class="btn primary block" id="login-btn">Đăng nhập</button>
+      <p class="hint center">Quên mật khẩu? Trên Raspberry Pi chạy<br><code>sudo grep PARENT_PASSWORD /etc/lamp-ai/secrets.env</code></p>
+    </form>
+  </section>
+</main>
+<script>
+const form = document.getElementById('login-form');
+const err = document.getElementById('login-error');
+const btn = document.getElementById('login-btn');
+document.getElementById('pw-toggle').onclick = (e) => {
+  const i = document.getElementById('password');
+  const show = i.type === 'password';
+  i.type = show ? 'text' : 'password';
+  e.target.textContent = show ? 'Ẩn' : 'Hiện';
+};
+form.onsubmit = async (e) => {
+  e.preventDefault();
+  err.hidden = true;
+  btn.disabled = true;
+  btn.textContent = 'Đang đăng nhập…';
+  try {
+    const r = await fetch('/api/login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: document.getElementById('password').value, remember: document.getElementById('remember').checked }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (r.ok && d.ok) { location.replace('/parent/' + (location.hash || '')); return; }
+    err.textContent = d.error || 'Không đăng nhập được.';
+  } catch (ex) {
+    err.textContent = 'Không kết nối được với đèn. Kiểm tra mạng Wi-Fi.';
+  }
+  err.hidden = false;
+  btn.disabled = false;
+  btn.textContent = 'Đăng nhập';
+  document.getElementById('password').select();
+};
+</script>
+</body>
+</html>
