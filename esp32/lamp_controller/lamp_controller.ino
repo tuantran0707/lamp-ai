@@ -1,4 +1,4 @@
-kiê// Lamp-AI ESP32 lamp controller
+// Lamp-AI ESP32 lamp controller
 // Board: ESP32 Dev Module (Arduino-ESP32 core 3.x).  Library: ArduinoJson 7.x
 // Protocol: newline-delimited JSON with the Raspberry Pi (see pi/lamp_ai/lamp.py)
 #include <Arduino.h>
