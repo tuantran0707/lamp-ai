@@ -1,0 +1,253 @@
+# Kế hoạch kiểm thử LUMI LAMPS 2.0
+
+Tài liệu hướng dẫn nhóm đo các chỉ số cần điền vào Phụ lục 3 (Bảng 3.2, Bảng 4.1) và Phụ lục 4. Mỗi thử nghiệm có: mục đích, cách làm, phiếu ghi và công thức tính. Phiếu ghi mẫu (CSV, mở bằng Excel) nằm trong `docs/kiem-thu/`; chương trình `docs/kiem-thu/tinh_chi_so.py` tính chỉ số từ phiếu.
+
+## Nguyên tắc
+
+1. **Trung thực.** Chỉ ghi điều quan sát được. Không sửa, không bỏ dòng “xấu”. Lượt nào làm hỏng (ví dụ quên bắt đầu giờ học) thì ghi lại và đánh dấu trong cột `ghi_chu`, không xóa.
+2. **Ghi ngay.** Ghi phiếu trong lúc thử, ghi rõ ngày và người thực hiện. Lưu bản gốc (ảnh chụp phiếu giấy hoặc tệp CSV gốc) làm minh chứng cho Phụ lục 6.
+3. **Lượt độc lập.** Mỗi lượt là một lần người thử vào tư thế, giữ, rồi trở lại bình thường. Các khung hình liên tiếp trong cùng một lần không phải là các lượt khác nhau.
+4. **Người thử và quyền riêng tư.** Chỉ mời người thử tự nguyện, có đồng ý của phụ huynh. Ghi mã (HS01, HS02…), không ghi họ tên vào phiếu. Không chụp ảnh, quay video khuôn mặt người thử nếu chưa được đồng ý; khi cần đo thời gian bằng video, quay màn hình Lumi và loa thay vì quay người thử.
+5. **Ghi điều kiện.** Ánh sáng phòng, vị trí và góc camera, khoảng cách ngồi, phiên bản phần mềm (mã commit `git log -1 --format=%h`).
+
+## Chuẩn bị chung
+
+- Đèn đặt cố định trên bàn, camera nhìn thấy đầu và hai vai người thử. Đánh dấu vị trí đèn và ghế trên bàn bằng băng dính để các lượt giống nhau.
+- Mở trang phụ huynh trên một máy khác (thẻ **Tổng quan** → ô “Lumi đang thấy” hiện có người, các lỗi tư thế đang bật, điện thoại).
+- Đồng hồ bấm giây (điện thoại). Bấm khi người thử bắt đầu tình huống, dừng khi Lumi bắt đầu nói.
+- **Cài đặt khi thử** (trang phụ huynh → Cài đặt) để không phải chờ lâu giữa các lượt: “Khoảng cách tối thiểu giữa 2 lần nhắc” = 10 s; “Nhắc lại cùng lỗi sau” = 10 s; “Nhắc lại sau” (điện thoại) = 10 s. Ghi các giá trị đã đổi vào phiếu. **Đổi lại giá trị mặc định (60 s, 300 s, 180 s) sau khi thử xong.**
+- Mỗi người thử: nói “Lu mi ơi, bắt đầu học”, ngồi thẳng 5 giây cho Lumi ghi nhớ tư thế chuẩn.
+
+## Điều kiện thử
+
+| Mã | Điều kiện | Cách tạo |
+|---|---|---|
+| `sang` | Phòng sáng | Đèn trần + đèn học bật |
+| `vua` | Sáng vừa | Chỉ đèn học |
+| `toi` | Tối | Tắt đèn trần, đèn học mức thấp (luma gần 50) |
+| `thang` | Camera chính diện | Camera đối diện người thử |
+| `lech` | Camera lệch khoảng 30° | Xoay đèn sang một bên |
+
+Đề xuất tối thiểu: 2 điều kiện ánh sáng × 2 góc camera, mỗi người thử làm đủ các tình huống ở mỗi điều kiện.
+
+---
+
+## TN1. Nhận diện tư thế
+
+**Mục đích.** Đo độ chính xác nhận diện các loại tư thế và thời gian từ lúc ngồi sai đến lúc được nhắc.
+
+**Tình huống** (ghi vào cột `tinh_huong` đúng mã):
+
+| Mã | Tình huống | Cách làm |
+|---|---|---|
+| `dung` | Ngồi đúng | Ngồi thẳng như lúc ghi nhớ tư thế, đọc sách bình thường |
+| `qua_gan` | Ngồi quá gần | Cúi sát xuống bàn, mặt gần camera hơn |
+| `cui_dau` | Cúi đầu | Cúi gập đầu nhìn xuống vở, lưng giữ nguyên |
+| `nghieng_dau` | Nghiêng đầu | Nghiêng đầu sang trái hoặc phải rõ rệt |
+| `lech_vai` | Lệch vai | Tì một khuỷu tay, một vai thấp hẳn |
+| `chong_cam` | Chống cằm | Tay chống cằm hoặc má |
+| `roi_ban` | Rời bàn | Đứng dậy ra khỏi khung hình |
+
+**Cách làm mỗi lượt.**
+
+1. Người thử ngồi đúng 10 giây.
+2. Người điều khiển hô “bắt đầu” và bấm đồng hồ; người thử vào tư thế, giữ 40 giây (riêng `rời bàn` giữ 70 giây).
+3. Ghi `co_nhac` = 1 nếu Lumi nhắc trong lúc giữ, kèm `thoi_gian_nhac_s` (số giây trên đồng hồ khi Lumi bắt đầu nói).
+4. Ghi `he_thong` = loại Lumi nhắc (nghe câu nhắc). Nếu Lumi không nhắc, ghi loại đang hiện trong ô “Lumi đang thấy” ở giây thứ 30; không có lỗi nào thì ghi `dung`. Với `rời bàn`, ghi `roi_ban` nếu ô “Lumi đang thấy” báo không có người.
+5. Người thử về tư thế đúng, nghỉ ít nhất 15 giây trước lượt sau.
+
+**Số lượt.** Mục tiêu theo đề cương: tối thiểu 50 lượt độc lập cho mỗi tình huống, chia cho các người thử và điều kiện. Nếu chưa đủ thời gian, ghi rõ số lượt thực tế trong báo cáo.
+
+**Phiếu.** `docs/kiem-thu/phieu-tu-the.csv`
+
+| luot | ngay | nguoi_thu | dieu_kien_sang | goc_camera | tinh_huong | he_thong | co_nhac | thoi_gian_nhac_s | ghi_chu |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | | HS01 | sang | thang | | | | | |
+
+**Tính chỉ số.**
+
+```bash
+python docs/kiem-thu/tinh_chi_so.py nhan-dien docs/kiem-thu/phieu-tu-the.csv --theo dieu_kien_sang
+```
+
+---
+
+## TN2. Đối chứng bộ lọc thời gian
+
+**Mục đích.** Trả lời câu hỏi: bộ lọc thời gian có giảm cảnh báo sai khi học sinh chỉ cử động ngắn không, và phải đổi lại bao nhiêu giây chậm hơn?
+
+**Cấu hình so sánh** (đổi “Nhắc sau khi ngồi sai” trong trang phụ huynh, ghi vào cột `cau_hinh`):
+
+| `cau_hinh` | Ý nghĩa |
+|---|---|
+| `0` | Gần như tức thời: nhắc ngay khi cờ sai tư thế bật (chỉ còn bước làm mượt khoảng 3 s) |
+| `5` | Lọc 5 giây (giá trị trong đề cương ban đầu) |
+| `20` | Lọc 20 giây (giá trị mặc định hiện tại) |
+
+Lưu ý: bước làm mượt τ = 3 s luôn chạy, không tắt được từ trang phụ huynh; vì vậy cấu hình `0` không hoàn toàn là “tức thời”. Ghi rõ điều này trong báo cáo.
+
+**Kịch bản.**
+
+| `kich_ban` | `hanh_dong` (gợi ý) | Thời gian |
+|---|---|---|
+| `ngan` | Cúi nhặt bút, lật trang, quay sang nói chuyện, vươn vai, uống nước, gãi đầu | 2–8 giây rồi về tư thế đúng |
+| `keo_dai` | Cúi đầu hoặc ngồi quá gần | Giữ 40 giây |
+
+Mỗi cấu hình làm cùng một bộ kịch bản (ví dụ 20 lượt `ngan` và 10 lượt `keo_dai`), đổi thứ tự cấu hình giữa các người thử để công bằng.
+
+**Ghi.** `co_nhac` = 1 nếu Lumi nhắc tư thế trong vòng 20 giây sau hành động ngắn (với `ngan`) hoặc trong lúc giữ (với `keo_dai`); `thoi_gian_nhac_s` cho `keo_dai`.
+
+**Phiếu.** `docs/kiem-thu/phieu-bo-loc.csv`
+
+**Tính chỉ số.**
+
+```bash
+python docs/kiem-thu/tinh_chi_so.py loc docs/kiem-thu/phieu-bo-loc.csv
+```
+
+Kết quả là bảng: tỉ lệ cảnh báo sai (lượt `ngan` có nhắc), tỉ lệ bỏ sót (lượt `keo_dai` không nhắc), độ trễ trung bình, cho từng cấu hình. Có thể vẽ biểu đồ cột cho Biểu đồ 3.1 của Phụ lục 3 từ bảng này.
+
+**Dự đoán theo lý thuyết** (để so sánh với thực đo, không phải kết quả): thời gian tối thiểu đến lúc nhắc ≈ 2,75 s + `cau_hinh` (xem `TAI-LIEU-HE-THONG.md`, mục 7.4).
+
+---
+
+## TN3. Phát hiện sử dụng điện thoại
+
+**Tình huống.**
+
+| Mã | Tình huống |
+|---|---|
+| `dung_tay` | Cầm điện thoại trên tay, nhìn màn hình |
+| `gan_mat` | Giơ điện thoại lên gần mặt |
+| `de_ban` | Điện thoại để trên bàn, không chạm vào (không phải đang dùng) |
+| `vat_khac` | Cầm vật khác giống điện thoại: máy tính bỏ túi, thước, hộp bút |
+| `khong_co` | Không có điện thoại, học bình thường |
+
+Mỗi lượt giữ 30 giây (phải bắt đầu giờ học trước). `he_thong` = `dien_thoai` nếu Lumi nhắc điện thoại hoặc ô “Lumi đang thấy” báo điện thoại; ngược lại `khong`. Khi tính chỉ số, nhãn thật của `dung_tay`, `gan_mat` là `dien_thoai`, các tình huống khác là `khong`: ghi cột `tinh_huong` bằng `dien_thoai` hoặc `khong`, còn mã chi tiết (`de_ban`, `vat_khac`…) ghi ở cột `vi_tri`.
+
+Thay đổi: tay trái/tay phải, điện thoại màu sáng/tối, có ốp/không ốp, ánh sáng sáng/tối.
+
+**Phiếu.** `docs/kiem-thu/phieu-dien-thoai.csv`. **Tính:** `python docs/kiem-thu/tinh_chi_so.py nhan-dien docs/kiem-thu/phieu-dien-thoai.csv --theo vi_tri`
+
+---
+
+## TN4. Có mặt, rời bàn, nghỉ giải lao
+
+| Kiểm tra | Cách làm | Kết quả mong đợi theo thiết kế |
+|---|---|---|
+| Rời bàn | Đang học, rời khỏi khung hình 70 giây | Sau khoảng 60 s, nhật ký có sự kiện rời bàn, mặt Lumi buồn ngủ |
+| Quay lại | Quay lại bàn | Lumi chào mừng quay lại |
+| Nghỉ giải lao | Đặt “Nhắc nghỉ giải lao sau” = 5 phút, học liên tục 5 phút | Lumi nhắc nghỉ |
+| Khen | Đặt “Khen khi ngồi đúng liên tục” = 2 phút, ngồi đúng 2 phút | Lumi khen |
+
+Ghi: đạt / không đạt, thời gian thực tế. Đổi lại giá trị mặc định sau khi thử.
+
+---
+
+## TN5. Ánh sáng
+
+**Dụng cụ.** Máy đo độ rọi (lux kế). Nếu chỉ có ứng dụng đo ánh sáng trên điện thoại, ghi rõ tên ứng dụng và lưu ý sai số lớn.
+
+**Cách làm.** Tắt đèn trần, kéo rèm. Đo tại 5 điểm trên mặt bàn (giữa vùng đọc sách và 4 góc của một tờ A4 đặt trước đèn) cho mỗi chế độ màu (vàng, trung tính, trắng) ở độ sáng 100% và khoảng 50%.
+
+| Chế độ | Độ sáng | Điểm giữa (lx) | Góc 1 | Góc 2 | Góc 3 | Góc 4 | Trung bình | Độ đồng đều (nhỏ nhất ÷ trung bình) |
+|---|---|---|---|---|---|---|---|---|
+| Vàng | 100% | | | | | | | |
+| Trung tính | 100% | | | | | | | |
+| Trắng | 100% | | | | | | | |
+
+So sánh với mức tham khảo trong TCVN 7114-1:2008 (ISO 8995-1) cho lớp học và cho công việc đọc, viết (nhóm kiểm tra lại giá trị trong văn bản tiêu chuẩn trước khi trích dẫn).
+
+**Tự tăng sáng.** Đang ngồi trước đèn, giảm ánh sáng phòng cho đến khi bàn tối. Bấm đồng hồ, ghi thời gian đến lúc đèn tự tăng sáng (theo thiết kế khoảng 24 s) và độ rọi trước/sau. Lặp 10 lần. Phần này cần khối điều khiển đèn (ESP32) đã lắp; trước đó chỉ kiểm tra được trên trạng thái đèn giả lập trong trang phụ huynh.
+
+---
+
+## TN6. Giọng nói
+
+**Cách làm.** Mỗi lệnh trong bảng 13 lệnh (`TAI-LIEU-HE-THONG.md`, mục 7.7) nói “Lu mi ơi, <lệnh>” 10 lần ở mỗi điều kiện:
+
+| Khoảng cách | Tiếng ồn |
+|---|---|
+| 0,5 m | `yen_tinh` |
+| 1,5 m | `yen_tinh` |
+| 0,5 m | `co_on` (quạt bật số lớn hoặc ti vi âm lượng vừa) |
+
+Ghi `thuc_hien_dung` = 1 nếu Lumi làm đúng lệnh; `thoi_gian_phan_hoi_s` = từ lúc nói xong đến lúc Lumi phản hồi (đèn đổi hoặc Lumi bắt đầu nói). Có thể quay video màn hình Lumi rồi đếm thời gian trên video để chính xác hơn.
+
+**Đánh thức nhầm.** Để Lumi chạy 30 phút cạnh ti vi hoặc khi mọi người nói chuyện bình thường (không gọi Lumi); đếm số lần Lumi tự “bíp” lắng nghe.
+
+**Trò chuyện (nếu đã có khóa API).** Hỏi 20 câu, đo thời gian từ lúc nói xong đến lúc Lumi bắt đầu trả lời.
+
+**Phiếu.** `docs/kiem-thu/phieu-giong-noi.csv`. **Tính:** `python docs/kiem-thu/tinh_chi_so.py giong-noi docs/kiem-thu/phieu-giong-noi.csv`
+
+---
+
+## TN7. Trang phụ huynh và hoạt động khi mất Internet
+
+Hệ thống không dùng dịch vụ đám mây cho dữ liệu học tập: thống kê, nhật ký và video được truyền trong mạng Wi-Fi của gia đình. Thử nghiệm này thay cho chỉ số “độ ổn định truyền dữ liệu IoT” trong đề cương.
+
+| Kiểm tra | Cách làm | Chỉ số |
+|---|---|---|
+| Cập nhật sự kiện | Tạo 20 sự kiện (nhắc tư thế, rời bàn…), kiểm tra từng sự kiện có hiện trên trang phụ huynh | Số sự kiện hiện đúng / 20 |
+| Mở video | Mở video trực tiếp 10 lần | Số lần thành công; thời gian đến khi thấy hình |
+| Chỉ báo người xem | Mỗi lần mở video, kiểm tra màn hình Lumi hiện “Bố mẹ đang xem” | Số lần đúng / 10 |
+| Mất Internet | Rút dây Internet của router (Wi-Fi vẫn bật); thử lệnh nói, nhắc tư thế, trang phụ huynh | Chức năng nào còn chạy |
+| Bảo mật | Mở trang phụ huynh và địa chỉ video khi chưa đăng nhập | Phải bị yêu cầu đăng nhập |
+
+---
+
+## TN8. Vận hành liên tục
+
+Chạy liên tục 2 giờ ở chế độ học (có người ngồi hoặc không), trong đó có 30 phút mở video trên trang phụ huynh. Mỗi 10 phút ghi nhiệt độ CPU:
+
+```bash
+vcgencmd measure_temp
+```
+
+Sau khi chạy, đếm số lần dịch vụ camera tự phục hồi:
+
+```bash
+journalctl -u lamp-camera --since "2 hours ago" | grep -ci "restart"
+```
+
+Ghi: nhiệt độ cao nhất, số lần tự phục hồi, số lần mất hình người xem nhận thấy, các lỗi khác.
+
+---
+
+## TN9. Khảo sát người dùng (nếu thực hiện)
+
+Sau khi học sinh dùng thử ít nhất 3 buổi, phát phiếu thang điểm 1–5 (1 = rất không đồng ý, 5 = rất đồng ý):
+
+1. Lumi nhắc đúng lúc em ngồi sai.
+2. Lumi nhắc không quá nhiều, không gây phiền.
+3. Em hiểu Lumi nói gì.
+4. Lumi giúp em ngồi đúng tư thế hơn.
+5. Em muốn tiếp tục dùng Lumi.
+
+Phụ huynh (nếu có): trang phụ huynh dễ dùng; thống kê hữu ích; yên tâm về quyền riêng tư.
+
+Báo cáo: số người tham gia, điểm trung bình từng câu, ý kiến góp ý. Phiếu khảo sát không ghi họ tên.
+
+---
+
+## Công thức tính chỉ số
+
+Với một loại tình huống X (ví dụ “cúi đầu”):
+
+| Ký hiệu | Ý nghĩa |
+|---|---|
+| TP | Thật là X, hệ thống báo X (đúng) |
+| FP | Thật không phải X, hệ thống báo X (báo nhầm) |
+| FN | Thật là X, hệ thống không báo X (bỏ sót) |
+
+| Chỉ số | Công thức | Ý nghĩa dễ hiểu |
+|---|---|---|
+| Accuracy | Số lượt đúng ÷ tổng số lượt | Tỉ lệ đoán đúng chung |
+| Precision | TP ÷ (TP + FP) | Khi Lumi báo X, bao nhiêu phần đúng là X |
+| Recall | TP ÷ (TP + FN) | Trong các lần thật sự là X, Lumi phát hiện được bao nhiêu phần |
+| F1 | 2 × Precision × Recall ÷ (Precision + Recall) | Cân bằng giữa báo nhầm và bỏ sót |
+| F1 trung bình | Trung bình cộng F1 của các loại | Chỉ số chung, dùng cho Bảng 3.2 |
+| Tỉ lệ cảnh báo sai | Số lượt `ngan` có nhắc ÷ số lượt `ngan` | Dùng cho TN2 |
+| Độ trễ trung bình | Trung bình `thoi_gian_nhac_s` các lượt nhận diện đúng | Thời gian phản hồi cảnh báo |
+
+Khi báo cáo, ghi kèm số lượt (n) và điều kiện thử; nếu số lượt ít (dưới 20 mỗi loại), nêu rõ kết quả chỉ mang tính sơ bộ.
