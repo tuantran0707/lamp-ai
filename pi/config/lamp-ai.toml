@@ -85,9 +85,14 @@ command_min_conf = 0.75
 listen_timeout_s = 6
 max_utterance_s = 12
 stt = "auto"                      # auto (Azure if key, else Vosk offline) | azure | vosk
-tts = "auto"                      # auto (Azure if key, else espeak-ng offline) | azure | espeak
+tts = "auto"                      # auto: Azure if key > Piper (offline neural) > espeak-ng | azure | piper | espeak
 azure_voice = "vi-VN-HoaiMyNeural"
-speech_rate = "+0%"
+piper_model = "/opt/lamp-ai/models/piper/vi_VN-vais1000-medium.onnx"
+# defaults below can be changed from the parent page (Cài đặt > Giọng nói)
+volume_boost_db = 12              # software loudness (ReSpeaker Lite has no volume knob); 0 = off, max 18
+speed = 94                        # speaking speed, % (70-140)
+pitch = 114                       # voice pitch, % (90-125): higher = brighter, gentler
+expressive = 0.9                  # Piper intonation variation (0.3 flat - 1.5 lively)
 
 # ---------------- chat (Claude) ----------------
 [llm]

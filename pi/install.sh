@@ -42,7 +42,7 @@ chmod 755 "$APP/hooks/viewer_hook.py" "$APP/electron/start.sh"
 
 step "Python venv + thư viện"
 [ -x "$APP/venv/bin/python" ] || python3 -m venv --system-site-packages "$APP/venv"
-"$APP/venv/bin/pip" install -q --disable-pip-version-check --upgrade aiohttp anthropic pyserial vosk ai-edge-litert
+"$APP/venv/bin/pip" install -q --disable-pip-version-check --upgrade aiohttp anthropic pyserial vosk ai-edge-litert piper-tts
 
 step "Model AI (tư thế, điện thoại, giọng nói tiếng Việt)"
 for f in movenet_lightning_int8.tflite efficientdet_lite0_int8.tflite; do
@@ -56,6 +56,12 @@ if [ ! -d "$MODELS/vosk-model-small-vn-0.4" ]; then
   dl "https://alphacephei.com/vosk/models/vosk-model-small-vn-0.4.zip" "$MODELS/vosk-vn.zip"
   unzip -q -o "$MODELS/vosk-vn.zip" -d "$MODELS" && rm -f "$MODELS/vosk-vn.zip"
 fi
+
+# Piper neural Vietnamese voice (offline TTS, used when there is no Azure key)
+install -d "$MODELS/piper"
+PV=https://huggingface.co/rhasspy/piper-voices/resolve/main/vi/vi_VN/vais1000/medium/vi_VN-vais1000-medium
+dl "$PV.onnx" "$MODELS/piper/vi_VN-vais1000-medium.onnx" || echo "!! Không tải được giọng Piper, sẽ dùng espeak"
+dl "$PV.onnx.json" "$MODELS/piper/vi_VN-vais1000-medium.onnx.json" || true
 
 step "MediaMTX $MEDIAMTX_VERSION"
 if [ "$("$MTX/mediamtx" --version 2>/dev/null || true)" != "$MEDIAMTX_VERSION" ]; then

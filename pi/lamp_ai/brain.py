@@ -46,8 +46,9 @@ class Brain:
         self.engine.stats = merge_stats(self.store.stats(self.today))
         self.lamp_cfg = {**section(cfg, "lamp"), **settings.get("lamp", {})}
         self.lamp = LampBridge(self.lamp_cfg, self._on_lamp_change)
-        vcfg = section(cfg, "voice")
+        vcfg = {**section(cfg, "voice"), **settings.get("voice", {})}
         self.tts = TTS(vcfg, self.store.dir / "tts_cache")
+        self._interrupted = False
         self.player = Player(vcfg)
         self.voice = VoiceService(vcfg, self)
         self.stt = STT(vcfg, lambda: self.voice.model)
@@ -71,11 +72,13 @@ class Brain:
         await self.lamp.start()
         await self.voice.start()
         self._tasks.append(asyncio.create_task(self._housekeeping()))
+        self.restart_prewarm()
         log.info("brain started (llm=%s, tts=%s, stt=%s)", self.agent.available, self.tts.provider, self.stt.provider)
 
     async def shutdown(self) -> None:
-        for t in self._tasks:
-            t.cancel()
+        for t in [*self._tasks, getattr(self, "_prewarm_task", None)]:
+            if t:
+                t.cancel()
         self.store.save_stats(self.engine.stats, self.today)
         await self.agent.end_session()
         self.lamp.stop()
@@ -234,22 +237,72 @@ class Brain:
             self.face = expr
             await self.broadcast({"type": "caption", "who": "lumi", "text": text})
             await self.broadcast_state()
+            self._interrupted = False
+            pending: asyncio.Task | None = None
             try:
-                wav = await self.tts.synth(text)
-                if wav and self.player.available:
-                    await self.player.play(wav)
-                else:
-                    await asyncio.sleep(min(8.0, 1.0 + len(text) * 0.05))
+                parts = self.tts.split(text) or [text]
+                # pipeline: synthesise sentence i+1 while sentence i is playing
+                pending = asyncio.create_task(self.tts.synth(parts[0]))
+                for i in range(len(parts)):
+                    wav = await pending
+                    pending = asyncio.create_task(self.tts.synth(parts[i + 1])) if i + 1 < len(parts) else None
+                    if self._interrupted:
+                        break
+                    if wav and self.player.available:
+                        await self.player.play(wav)
+                    else:
+                        await asyncio.sleep(min(8.0, 1.0 + len(parts[i]) * 0.05))
+                    if self._interrupted:
+                        break
             except Exception:
                 log.exception("say failed")
             finally:
+                if pending and not pending.done():
+                    pending.cancel()
                 self.speaking = self.voice.speaking = False
                 away = self.engine.study and self.vision_online() and not self.engine.snapshot["present"]
                 self.face = "sleepy" if away else after
                 await self.broadcast_state()
 
     def stop_speaking(self) -> None:
+        self._interrupted = True
         self.player.stop()
+
+    def restart_prewarm(self) -> None:
+        old = getattr(self, "_prewarm_task", None)
+        if old and not old.done():
+            old.cancel()
+        self._prewarm_task = asyncio.create_task(self._prewarm_tts())
+
+    async def _prewarm_tts(self) -> None:
+        """Load the neural voice, then pre-render every fixed phrase in the background so
+        reminders play instantly (each sentence takes several seconds to synthesise on a Pi 4)."""
+        try:
+            await self.tts.warmup()
+            if self.tts.provider != "piper":
+                return
+            await asyncio.sleep(3)  # let a "Nghe thử" right after a settings change go first
+            name = self.store.profile().get("name") or "bạn"
+            todo: list[str] = []
+            for key, options in phrases.PHRASES.items():
+                for opt in options:
+                    if "{" in opt.replace("{name}", ""):
+                        continue  # contains a number/text filled in at run time
+                    for part in self.tts.split(opt.replace("{name}", name)):
+                        if part not in todo and not self.tts.cached(part):
+                            todo.append(part)
+            if todo:
+                log.info("pre-rendering %d phrases with %s", len(todo), self.tts.provider)
+            for part in todo:
+                while self.speaking:
+                    await asyncio.sleep(1)
+                await self.tts.synth(part)
+            if todo:
+                log.info("phrase pre-rendering done")
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            log.exception("tts prewarm failed")
 
     # ---- utterances & commands ----------------------------------------------
     async def on_heard(self, text: str | None) -> None:
@@ -378,8 +431,13 @@ class Brain:
             await self.set_face("idle")
 
     # ---- parent features -------------------------------------------------------
-    def apply_settings(self, rules: dict | None = None, lamp: dict | None = None, llm: dict | None = None) -> dict:
-        s = self.store.update_settings(**{k: v for k, v in (("rules", rules), ("lamp", lamp), ("llm", llm)) if v})
+    def apply_settings(self, rules: dict | None = None, lamp: dict | None = None, llm: dict | None = None,
+                       voice: dict | None = None) -> dict:
+        s = self.store.update_settings(**{k: v for k, v in (("rules", rules), ("lamp", lamp), ("llm", llm),
+                                                              ("voice", voice)) if v})
+        if voice:
+            self.tts.update(**voice)
+            self.restart_prewarm()  # re-render cached phrases with the new voice settings
         if rules:
             self.engine.update_config(rules)
         if lamp:
