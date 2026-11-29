@@ -57,3 +57,8 @@ static const float MODE_MIX[3][2] = {{1.0f, 0.0f}, {0.6f, 0.6f}, {0.0f, 1.0f}};
 #define SIM_FIRST_HOLD_UP true     // first hold after power-on increases brightness
 #define SIM_MODES_INCLUDE_OFF false // true if tapping the original lamp cycles ... -> off
 #define SIM_BOOT_BRIGHT 50
+// Touch pad on top of the 3D-printed base: a TTP223 module under the dimple (VCC 3V3, GND, OUT -> PIN_PAD).
+// The ESP32 passes the finger through to the lamp, so taps by hand keep the estimated state right.
+// -1 disables it. Unconnected is safe: the pin is pulled to the released level.
+#define PIN_PAD 32
+#define PAD_ACTIVE_HIGH true       // TTP223 default: OUT goes HIGH while touched

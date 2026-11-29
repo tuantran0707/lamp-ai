@@ -206,6 +206,9 @@ static void driverBegin() {
   pinMode(PIN_SIM, OUTPUT);
 #endif
   simPress(false);
+#if PIN_PAD >= 0
+  pinMode(PIN_PAD, PAD_ACTIVE_HIGH ? INPUT_PULLDOWN : INPUT_PULLUP);
+#endif
   st.bright = SIM_BOOT_BRIGHT;
   st.estimated = true;
 }
@@ -245,8 +248,51 @@ static void driverApply(int power, int bright, int mode, const char* src) {
   markChanged(src);
 }
 
+#if PIN_PAD >= 0
+// Touch pad on the base: while the queue is idle, the finger goes straight through to the lamp
+// (press while touched), then the estimate follows the lamp's rules: a short touch is a tap (next
+// mode), a long one a brightness ramp. Touches during a queued Pi command are ignored.
+static bool padDown = false, padPassing = false;
+static uint32_t padAt = 0;
+
+static void padLoop() {
+  uint32_t now = millis();
+  bool raw = digitalRead(PIN_PAD) == (PAD_ACTIVE_HIGH ? HIGH : LOW);
+  if (raw && !padDown) {
+    padDown = true;
+    padAt = now;
+    padPassing = !pressing && qLen == 0;
+    if (padPassing) simPress(true);
+  } else if (!raw && padDown) {
+    padDown = false;
+    if (!padPassing) return;
+    simPress(false);
+    padPassing = false;
+    stepT = now + SIM_RELEASE_MS;  // a queued press waits as after any release
+    uint32_t held = now - padAt;
+    if (held < 40) return;         // glitch, not a touch
+    if (held < SIM_HOLD_DETECT_MS) {
+      const int n = SIM_MODES_INCLUDE_OFF ? 4 : 3;
+      int cur = (st.power || !SIM_MODES_INCLUDE_OFF) ? st.mode : 3;
+      int nxt = (cur + 1) % n;
+      st.power = nxt != 3;
+      if (nxt != 3) st.mode = nxt;
+    } else {
+      int d = (int)((held - SIM_HOLD_DETECT_MS) * (99.0f / SIM_RAMP_FULL_MS));
+      st.bright = constrain(st.bright + (nextUp ? d : -d), 1, 100);
+      nextUp = !nextUp;
+    }
+    markChanged("touch");
+  }
+}
+#endif
+
 static void driverLoop() {
   uint32_t now = millis();
+#if PIN_PAD >= 0
+  padLoop();
+  if (padPassing) return;  // the user's finger owns the opto until released
+#endif
   if (!pressing && qLen > 0 && (int32_t)(now - stepT) >= 0) {
     simPress(true);
     pressing = true;

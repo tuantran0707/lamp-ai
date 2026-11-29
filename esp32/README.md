@@ -71,4 +71,12 @@ Cách 3 (test nhanh, không cần linh kiện, cần chung GND): GPIO27 ──[t
 - `{"cmd":"set","mode":"cool"}` và `{"cmd":"set","bright":30}`: thử lệnh thật.
 - `{"cmd":"assume","power":true,"bright":100,"mode":"warm","next_up":false}`: báo lại trạng thái thật khi bé đã tự chạm vào đèn.
 
+**Điểm chạm trên đế in 3D** (`PIN_PAD`, mặc định GPIO32): trong đế 3D, bo mạch đèn nằm bên trong nên lò xo gốc bị che. Dán mô-đun TTP223 dưới lõm chạm trên nóc đế:
+
+```
+TTP223: VCC ── 3V3 ESP32 ;  GND ── GND ESP32 ;  OUT ── GPIO32
+```
+
+Khi hàng đợi lệnh rảnh, ESP32 đóng PC817 suốt lúc ngón tay chạm, đèn phản ứng như được chạm trực tiếp. Khi nhả tay, ESP32 cập nhật trạng thái ước tính (chạm ngắn hơn `SIM_HOLD_DETECT_MS`: màu kế tiếp; giữ lâu hơn: đổi độ sáng) và gửi trạng thái với `"src":"touch"`. Chạm trong lúc đang chạy lệnh từ Pi bị bỏ qua. Mô-đun kích mức thấp thì đặt `PAD_ACTIVE_HIGH false`; không dùng thì đặt `PIN_PAD -1`.
+
 Trạng thái đèn là **ước tính** (`estimated: true`). Để biết chính xác, có thể gắn thêm cảm biến ánh sáng BH1750.
