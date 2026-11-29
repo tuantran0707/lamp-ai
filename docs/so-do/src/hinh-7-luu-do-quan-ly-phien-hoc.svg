@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1240" viewBox="0 0 1000 1240" font-family="'Segoe UI', 'Be Vietnam Pro', 'Noto Sans', Arial, sans-serif" fill="#1f2937"><rect width="100%" height="100%" fill="#fff"/><defs><marker id="ah" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker></defs>
+<polyline points="360.0,74.0 360.0,108.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="120.0,140.0 188.0,140.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="360.0,172.0 360.0,225.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="520.0,285.0 595.0,285.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="360.0,345.0 360.0,405.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="760.0,347.0 760.0,385.0 360.0,385.0 360.0,405.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="530.0,470.0 610.0,470.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="360.0,535.0 360.0,580.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="760.0,502.0 760.0,560.0 360.0,560.0 360.0,580.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="550.0,655.0 618.0,655.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="360.0,730.0 360.0,775.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="760.0,681.0 760.0,755.0 360.0,755.0 360.0,775.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="550.0,845.0 618.0,845.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="360.0,915.0 360.0,960.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="760.0,871.0 760.0,940.0 360.0,940.0 360.0,960.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="560.0,1040.0 610.0,1040.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="360.0,1120.0 360.0,1175.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="760.0,1072.0 760.0,1150.0 360.0,1150.0 360.0,1175.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="260.0" y="26.0" width="200" height="48" rx="24.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="360" y="55.25" text-anchor="middle" font-size="15" font-weight="700">BẮT ĐẦU</text>
+<polygon points="196.0,108.0 540.0,108.0 524.0,172.0 180.0,172.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="360" y="135.25" text-anchor="middle" font-size="15">Nhận mẫu; cập nhật cờ có mặt</text>
+<text x="360" y="155.25" text-anchor="middle" font-size="15">(làm mượt τ = 1,5 s)</text>
+<circle cx="100" cy="140" r="20.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="100" y="145.25" text-anchor="middle" font-size="15" font-weight="700">A</text>
+<polygon points="360.0,225.0 520.0,285.0 360.0,345.0 200.0,285.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="360" y="280.25" text-anchor="middle" font-size="15">Bé vừa quay</text>
+<text x="360" y="300.25" text-anchor="middle" font-size="15">lại bàn?</text>
+<rect x="595.0" y="223.0" width="330" height="124" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="760" y="250.25" text-anchor="middle" font-size="15">Đang học, đã báo rời bàn:</text>
+<text x="760" y="270.25" text-anchor="middle" font-size="15">chào mừng quay lại</text>
+<text x="760" y="290.25" text-anchor="middle" font-size="15">Không học, vắng ≥ 10 phút: chào</text>
+<text x="760" y="310.25" text-anchor="middle" font-size="15">Vắng ≥ 3 phút: đặt lại thời</text>
+<text x="760" y="330.25" text-anchor="middle" font-size="15">gian học liên tục</text>
+<polygon points="360.0,405.0 530.0,470.0 360.0,535.0 190.0,470.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="360" y="465.25" text-anchor="middle" font-size="15">Đang học và vắng</text>
+<text x="360" y="485.25" text-anchor="middle" font-size="15">≥ 60 s (chưa báo)?</text>
+<rect x="610.0" y="438.0" width="300" height="64" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="760" y="465.25" text-anchor="middle" font-size="15">Ghi “rời bàn”;</text>
+<text x="760" y="485.25" text-anchor="middle" font-size="15">biểu cảm buồn ngủ</text>
+<polygon points="360.0,580.0 550.0,655.0 360.0,730.0 170.0,655.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="360" y="640.25" text-anchor="middle" font-size="15">Đang học, có mặt, học</text>
+<text x="360" y="660.25" text-anchor="middle" font-size="15">liên tục ≥ 45 phút, cách</text>
+<text x="360" y="680.25" text-anchor="middle" font-size="15">lần nhắc nghỉ ≥ 10 phút?</text>
+<polygon points="626.0,629.0 910.0,629.0 894.0,681.0 610.0,681.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="760" y="660.25" text-anchor="middle" font-size="15">Nhắc nghỉ giải lao</text>
+<polygon points="360.0,775.0 550.0,845.0 360.0,915.0 170.0,845.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="360" y="830.25" text-anchor="middle" font-size="15">Ngồi đúng liên tục</text>
+<text x="360" y="850.25" text-anchor="middle" font-size="15">≥ 15 phút, cách lần</text>
+<text x="360" y="870.25" text-anchor="middle" font-size="15">khen ≥ 20 phút?</text>
+<polygon points="626.0,819.0 910.0,819.0 894.0,871.0 610.0,871.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="760" y="850.25" text-anchor="middle" font-size="15">Khen ngợi</text>
+<polygon points="360.0,960.0 560.0,1040.0 360.0,1120.0 160.0,1040.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="360" y="1015.25" text-anchor="middle" font-size="15">Có mặt, ảnh tối</text>
+<text x="360" y="1035.25" text-anchor="middle" font-size="15">(luma &lt; 50) kéo dài</text>
+<text x="360" y="1055.25" text-anchor="middle" font-size="15">≥ 20 s, cách lần trước</text>
+<text x="360" y="1075.25" text-anchor="middle" font-size="15">≥ 10 phút?</text>
+<rect x="610.0" y="1008.0" width="300" height="64" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="760" y="1035.25" text-anchor="middle" font-size="15">Tăng sáng đèn (ít nhất 70%)</text>
+<text x="760" y="1055.25" text-anchor="middle" font-size="15">và thông báo</text>
+<circle cx="360" cy="1195" r="20.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="360" y="1200.25" text-anchor="middle" font-size="15" font-weight="700">A</text>
+<text x="528.0" y="277.4" text-anchor="start" font-size="14" font-weight="700">Đ</text>
+<text x="369" y="363.4" text-anchor="start" font-size="14" font-weight="700">S</text>
+<text x="538.0" y="462.4" text-anchor="start" font-size="14" font-weight="700">Đ</text>
+<text x="369" y="553.4" text-anchor="start" font-size="14" font-weight="700">S</text>
+<text x="558.0" y="647.4" text-anchor="start" font-size="14" font-weight="700">Đ</text>
+<text x="369" y="748.4" text-anchor="start" font-size="14" font-weight="700">S</text>
+<text x="558.0" y="837.4" text-anchor="start" font-size="14" font-weight="700">Đ</text>
+<text x="369" y="933.4" text-anchor="start" font-size="14" font-weight="700">S</text>
+<text x="568.0" y="1032.4" text-anchor="start" font-size="14" font-weight="700">Đ</text>
+<text x="369" y="1138.4" text-anchor="start" font-size="14" font-weight="700">S</text>
+</svg>

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="1340" viewBox="0 0 1060 1340" font-family="'Segoe UI', 'Be Vietnam Pro', 'Noto Sans', Arial, sans-serif" fill="#1f2937"><rect width="100%" height="100%" fill="#fff"/><defs><marker id="ah" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker></defs>
+<polyline points="420.0,74.0 420.0,105.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="420.0,185.0 420.0,225.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="420.0,285.0 420.0,330.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="130.0,390.0 260.0,390.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="420.0,450.0 420.0,495.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="580.0,390.0 1015.0,390.0 1015.0,1065.0 590.0,1065.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="570.0,550.0 660.0,550.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="980.0,550.0 1015.0,550.0" fill="none" stroke="#1f2937" stroke-width="1.6"/>
+<polyline points="420.0,605.0 420.0,668.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="420.0,732.0 420.0,775.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="420.0,855.0 420.0,895.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="420.0,955.0 420.0,1000.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="250.0,1065.0 130.0,1065.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="420.0,1130.0 420.0,1178.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="420.0,1242.0 420.0,1280.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="320.0" y="26.0" width="200" height="48" rx="24.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="420" y="55.25" text-anchor="middle" font-size="15" font-weight="700">BẮT ĐẦU</text>
+<rect x="220.0" y="105.0" width="400" height="80" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="420" y="130.25" text-anchor="middle" font-size="15">Khởi tạo cổng nối tiếp 115200,</text>
+<text x="420" y="150.25" text-anchor="middle" font-size="15">chân PC817 (GPIO27), LED quyền</text>
+<text x="420" y="170.25" text-anchor="middle" font-size="15">riêng tư (GPIO2)</text>
+<polygon points="246.0,225.0 610.0,225.0 594.0,285.0 230.0,285.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="420" y="250.25" text-anchor="middle" font-size="15">Gửi {&quot;evt&quot;:&quot;hello&quot;} và</text>
+<text x="420" y="270.25" text-anchor="middle" font-size="15">trạng thái ban đầu</text>
+<polygon points="420.0,330.0 580.0,390.0 420.0,450.0 260.0,390.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="420" y="385.25" text-anchor="middle" font-size="15">Nhận đủ một dòng</text>
+<text x="420" y="405.25" text-anchor="middle" font-size="15">JSON từ Pi?</text>
+<circle cx="110" cy="390" r="20.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="110" y="395.25" text-anchor="middle" font-size="15" font-weight="700">A</text>
+<polygon points="420.0,495.0 570.0,550.0 420.0,605.0 270.0,550.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="420" y="555.25" text-anchor="middle" font-size="15">Lệnh “set”?</text>
+<rect x="660.0" y="498.0" width="320" height="104" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="820" y="525.25" text-anchor="middle" font-size="15">ping → trả “pong”</text>
+<text x="820" y="545.25" text-anchor="middle" font-size="15">get → gửi trạng thái</text>
+<text x="820" y="565.25" text-anchor="middle" font-size="15">indicator → bật/tắt LED</text>
+<text x="820" y="585.25" text-anchor="middle" font-size="15">press, assume → cân chỉnh</text>
+<rect x="220.0" y="668.0" width="400" height="64" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="420" y="695.25" text-anchor="middle" font-size="15">Đổi màu: thêm (đích − hiện tại)</text>
+<text x="420" y="715.25" text-anchor="middle" font-size="15">mod 3 lần chạm nhả 150 ms</text>
+<rect x="220.0" y="775.0" width="400" height="80" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="420" y="800.25" text-anchor="middle" font-size="15">Đổi độ sáng: thêm một lần giữ</text>
+<text x="420" y="820.25" text-anchor="middle" font-size="15">0,5 s + |Δ| × 3 s / 99 (đi hết một</text>
+<text x="420" y="840.25" text-anchor="middle" font-size="15">chiều trước nếu ngược chiều)</text>
+<polygon points="246.0,895.0 610.0,895.0 594.0,955.0 230.0,955.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="420" y="920.25" text-anchor="middle" font-size="15">Gửi trạng thái ước tính</text>
+<text x="420" y="940.25" text-anchor="middle" font-size="15">(estimated = true)</text>
+<polygon points="420.0,1000.0 590.0,1065.0 420.0,1130.0 250.0,1065.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="420" y="1060.25" text-anchor="middle" font-size="15">Hàng đợi có bước</text>
+<text x="420" y="1080.25" text-anchor="middle" font-size="15">và đã đến giờ?</text>
+<circle cx="110" cy="1065" r="20.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="110" y="1070.25" text-anchor="middle" font-size="15" font-weight="700">A</text>
+<rect x="220.0" y="1178.0" width="400" height="64" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="420" y="1205.25" text-anchor="middle" font-size="15">Đóng hoặc nhả PC817 theo thời</text>
+<text x="420" y="1225.25" text-anchor="middle" font-size="15">gian của bước (chạm hộ)</text>
+<circle cx="420" cy="1300" r="20.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="420" y="1305.25" text-anchor="middle" font-size="15" font-weight="700">A</text>
+<text x="429" y="468.4" text-anchor="start" font-size="14" font-weight="700">Đ</text>
+<text x="588.0" y="382.4" text-anchor="start" font-size="14" font-weight="700">S</text>
+<text x="578.0" y="542.4" text-anchor="start" font-size="14" font-weight="700">S</text>
+<text x="429" y="623.4" text-anchor="start" font-size="14" font-weight="700">Đ</text>
+<text x="242.0" y="1057.4" text-anchor="end" font-size="14" font-weight="700">S</text>
+<text x="429" y="1148.4" text-anchor="start" font-size="14" font-weight="700">Đ</text>
+</svg>

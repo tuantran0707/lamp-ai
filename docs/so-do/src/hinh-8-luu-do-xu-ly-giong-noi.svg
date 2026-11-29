@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1260" height="1170" viewBox="0 0 1260 1170" font-family="'Segoe UI', 'Be Vietnam Pro', 'Noto Sans', Arial, sans-serif" fill="#1f2937"><rect width="100%" height="100%" fill="#fff"/><defs><marker id="ah" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker></defs>
+<polyline points="420.0,74.0 420.0,108.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="130.0,140.0 248.0,140.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="420.0,172.0 420.0,220.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="420.0,330.0 420.0,365.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="560.0,275.0 860.0,275.0 860.0,398.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="240.0,430.0 130.0,430.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="420.0,495.0 420.0,543.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="420.0,607.0 420.0,650.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="240.0,720.0 130.0,720.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="420.0,790.0 420.0,830.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="280.0,890.0 240.0,890.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="140.0,916.0 140.0,955.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="420.0,950.0 420.0,998.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="420.0,1062.0 420.0,1100.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="860.0,462.0 860.0,515.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="1050.0,590.0 1130.0,590.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="860.0,665.0 860.0,705.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="1030.0,775.0 1070.0,775.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="1150.0,801.0 1150.0,840.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="860.0,845.0 860.0,903.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="860.0,967.0 860.0,1005.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="860.0,1065.0 860.0,1105.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="320.0" y="26.0" width="200" height="48" rx="24.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="420" y="55.25" text-anchor="middle" font-size="15" font-weight="700">BẮT ĐẦU</text>
+<polygon points="256.0,108.0 600.0,108.0 584.0,172.0 240.0,172.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="420" y="135.25" text-anchor="middle" font-size="15">Đọc khung âm thanh 30 ms</text>
+<text x="420" y="155.25" text-anchor="middle" font-size="15">(16 kHz) từ micro</text>
+<circle cx="110" cy="140" r="20.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="110" y="145.25" text-anchor="middle" font-size="15" font-weight="700">A</text>
+<polygon points="420.0,220.0 560.0,275.0 420.0,330.0 280.0,275.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="420" y="270.25" text-anchor="middle" font-size="15">Trạng thái</text>
+<text x="420" y="290.25" text-anchor="middle" font-size="15">= chờ?</text>
+<polygon points="420.0,365.0 600.0,430.0 420.0,495.0 240.0,430.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="420" y="425.25" text-anchor="middle" font-size="15">Lumi đang nói và không</text>
+<text x="420" y="445.25" text-anchor="middle" font-size="15">có khử vọng phần cứng?</text>
+<circle cx="110" cy="430" r="20.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="110" y="435.25" text-anchor="middle" font-size="15" font-weight="700">A</text>
+<rect x="250.0" y="543.0" width="340" height="64" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="420" y="570.25" text-anchor="middle" font-size="15">Vosk nhận dạng với ngữ pháp</text>
+<text x="420" y="590.25" text-anchor="middle" font-size="15">nhỏ: từ đánh thức + lệnh</text>
+<polygon points="420.0,650.0 600.0,720.0 420.0,790.0 240.0,720.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="420" y="705.25" text-anchor="middle" font-size="15">Nghe “Lu mi ơi” /</text>
+<text x="420" y="725.25" text-anchor="middle" font-size="15">“Đèn ơi”, độ tin</text>
+<text x="420" y="745.25" text-anchor="middle" font-size="15">cậy ≥ 0,6?</text>
+<circle cx="110" cy="720" r="20.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="110" y="725.25" text-anchor="middle" font-size="15" font-weight="700">A</text>
+<polygon points="420.0,830.0 560.0,890.0 420.0,950.0 280.0,890.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="420" y="875.25" text-anchor="middle" font-size="15">Có lệnh ngay</text>
+<text x="420" y="895.25" text-anchor="middle" font-size="15">sau từ đánh</text>
+<text x="420" y="915.25" text-anchor="middle" font-size="15">thức?</text>
+<rect x="40.0" y="864.0" width="200" height="52" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="140" y="895.25" text-anchor="middle" font-size="15">Thực hiện lệnh</text>
+<circle cx="140" cy="975" r="20.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="140" y="980.25" text-anchor="middle" font-size="15" font-weight="700">A</text>
+<rect x="250.0" y="998.0" width="340" height="64" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="420" y="1025.25" text-anchor="middle" font-size="15">Chuyển sang nghe: phát tiếng bíp,</text>
+<text x="420" y="1045.25" text-anchor="middle" font-size="15">biểu cảm lắng nghe</text>
+<circle cx="420" cy="1120" r="20.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="420" y="1125.25" text-anchor="middle" font-size="15" font-weight="700">A</text>
+<rect x="700.0" y="398.0" width="320" height="64" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="860" y="425.25" text-anchor="middle" font-size="15">Ghi âm; so năng lượng</text>
+<text x="860" y="445.25" text-anchor="middle" font-size="15">với nhiễu nền</text>
+<polygon points="860.0,515.0 1050.0,590.0 860.0,665.0 670.0,590.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="860" y="575.25" text-anchor="middle" font-size="15">Im lặng 0,9 s sau khi nói,</text>
+<text x="860" y="595.25" text-anchor="middle" font-size="15">quá 12 s, hoặc 6 s</text>
+<text x="860" y="615.25" text-anchor="middle" font-size="15">không nói?</text>
+<circle cx="1150" cy="590" r="20.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="1150" y="595.25" text-anchor="middle" font-size="15" font-weight="700">A</text>
+<polygon points="860.0,705.0 1030.0,775.0 860.0,845.0 690.0,775.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="860" y="760.25" text-anchor="middle" font-size="15">Vosk nhận ra lệnh</text>
+<text x="860" y="780.25" text-anchor="middle" font-size="15">offline (độ tin</text>
+<text x="860" y="800.25" text-anchor="middle" font-size="15">cậy ≥ 0,75)?</text>
+<rect x="1070.0" y="749.0" width="160" height="52" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="1150" y="780.25" text-anchor="middle" font-size="15">Thực hiện lệnh</text>
+<circle cx="1150" cy="860" r="20.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="1150" y="865.25" text-anchor="middle" font-size="15" font-weight="700">A</text>
+<rect x="680.0" y="903.0" width="360" height="64" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="860" y="930.25" text-anchor="middle" font-size="15">Chuyển giọng nói thành chữ (Azure</text>
+<text x="860" y="950.25" text-anchor="middle" font-size="15">nếu có khóa, nếu không dùng Vosk)</text>
+<polygon points="706.0,1005.0 1030.0,1005.0 1014.0,1065.0 690.0,1065.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="860" y="1030.25" text-anchor="middle" font-size="15">Gửi câu nói cho bộ</text>
+<text x="860" y="1050.25" text-anchor="middle" font-size="15">trò chuyện (Hình 9)</text>
+<circle cx="860" cy="1125" r="20.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="860" y="1130.25" text-anchor="middle" font-size="15" font-weight="700">A</text>
+<text x="429" y="348.4" text-anchor="start" font-size="14" font-weight="700">Đ</text>
+<text x="568.0" y="267.4" text-anchor="start" font-size="14" font-weight="700">S</text>
+<text x="232.0" y="422.4" text-anchor="end" font-size="14" font-weight="700">Đ</text>
+<text x="429" y="513.4" text-anchor="start" font-size="14" font-weight="700">S</text>
+<text x="232.0" y="712.4" text-anchor="end" font-size="14" font-weight="700">S</text>
+<text x="429" y="808.4" text-anchor="start" font-size="14" font-weight="700">Đ</text>
+<text x="272.0" y="882.4" text-anchor="end" font-size="14" font-weight="700">Đ</text>
+<text x="429" y="968.4" text-anchor="start" font-size="14" font-weight="700">S</text>
+<text x="1058.0" y="582.4" text-anchor="start" font-size="14" font-weight="700">S</text>
+<text x="869" y="683.4" text-anchor="start" font-size="14" font-weight="700">Đ</text>
+<text x="1038.0" y="767.4" text-anchor="start" font-size="14" font-weight="700">Đ</text>
+<text x="869" y="863.4" text-anchor="start" font-size="14" font-weight="700">S</text>
+</svg>

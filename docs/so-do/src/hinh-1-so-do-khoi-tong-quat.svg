@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="900" viewBox="0 0 1040 900" font-family="'Segoe UI', 'Be Vietnam Pro', 'Noto Sans', Arial, sans-serif" fill="#1f2937"><rect width="100%" height="100%" fill="#fff"/><defs><marker id="ah" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker></defs>
+<rect x="690" y="40" width="330" height="230" fill="#f4f5f7" stroke="#6b7280" stroke-width="1.3" stroke-dasharray="7 5"/>
+<text x="706" y="66" font-size="15" font-weight="700">KHỐI ÂM THANH</text>
+<rect x="30" y="520" width="530" height="360" fill="#f4f5f7" stroke="#6b7280" stroke-width="1.3" stroke-dasharray="7 5"/>
+<text x="46" y="546" font-size="15" font-weight="700">KHỐI ĐIỀU KHIỂN ĐÈN</text>
+<polyline points="460.0,232.0 460.0,355.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="630.0,355.0 630.0,215.0 715.0,215.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)" marker-start="url(#ah)"/>
+<polyline points="855.0,185.0 855.0,131.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="275.0,372.0 380.0,372.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="380.0,432.0 275.0,432.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="660.0,385.0 780.0,385.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="780.0,420.0 660.0,420.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="630.0,445.0 630.0,528.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)" marker-start="url(#ah)"/>
+<polyline points="700.0,592.0 700.0,650.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)" marker-start="url(#ah)"/>
+<polyline points="800.0,560.0 850.0,560.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)" marker-start="url(#ah)" stroke-dasharray="7 5"/>
+<polyline points="420.0,445.0 420.0,562.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)" marker-start="url(#ah)"/>
+<polyline points="310.0,590.0 260.0,590.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="420.0,618.0 420.0,670.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="420.0,730.0 420.0,785.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="260.0,815.0 310.0,815.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="340.0" y="168.0" width="240" height="64" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="460" y="195.25" text-anchor="middle" font-size="15" font-weight="700">KHỐI THU HÌNH</text>
+<text x="460" y="215.25" text-anchor="middle" font-size="15">Camera Pi v2 (IMX219)</text>
+<rect x="715.0" y="79.0" width="280" height="52" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="855" y="110.25" text-anchor="middle" font-size="15">Loa (jack 3,5 mm)</text>
+<rect x="715.0" y="185.0" width="280" height="60" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="855" y="210.25" text-anchor="middle" font-size="15">ReSpeaker Lite</text>
+<text x="855" y="230.25" text-anchor="middle" font-size="15">2 micro, khử tiếng vọng</text>
+<rect x="380.0" y="355.0" width="280" height="90" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="520" y="395.25" text-anchor="middle" font-size="15" font-weight="700">KHỐI XỬ LÝ TRUNG TÂM</text>
+<text x="520" y="415.25" text-anchor="middle" font-size="15">Raspberry Pi 4 Model B</text>
+<rect x="45.0" y="346.0" width="230" height="52" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="160" y="367.25" text-anchor="middle" font-size="15" font-weight="700">KHỐI NGUỒN</text>
+<text x="160" y="387.25" text-anchor="middle" font-size="15">Adapter 5 V – 3 A</text>
+<rect x="45.0" y="406.0" width="230" height="52" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="160" y="427.25" text-anchor="middle" font-size="15" font-weight="700">TẢN NHIỆT</text>
+<text x="160" y="447.25" text-anchor="middle" font-size="15">Quạt 5 V</text>
+<rect x="780.0" y="365.0" width="240" height="70" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="900" y="395.25" text-anchor="middle" font-size="15" font-weight="700">KHỐI HIỂN THỊ</text>
+<text x="900" y="415.25" text-anchor="middle" font-size="15">Màn hình cảm ứng 5 inch</text>
+<rect x="600.0" y="528.0" width="200" height="64" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="700" y="555.25" text-anchor="middle" font-size="15" font-weight="700">KHỐI TRUYỀN THÔNG</text>
+<text x="700" y="575.25" text-anchor="middle" font-size="15">Router Wi-Fi</text>
+<rect x="570.0" y="650.0" width="260" height="60" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="700" y="675.25" text-anchor="middle" font-size="15">Điện thoại / máy tính</text>
+<text x="700" y="695.25" text-anchor="middle" font-size="15">của phụ huynh</text>
+<rect x="850.0" y="528.0" width="170" height="64" fill="#fff" stroke="#1f2937" stroke-width="1.6" stroke-dasharray="7 5"/>
+<text x="935" y="555.25" text-anchor="middle" font-size="15">Internet (tùy chọn)</text>
+<text x="935" y="575.25" text-anchor="middle" font-size="15">Claude API, Azure</text>
+<rect x="310.0" y="562.0" width="220" height="56" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="420" y="595.25" text-anchor="middle" font-size="15">Vi điều khiển ESP32</text>
+<rect x="60.0" y="562.0" width="200" height="56" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="160" y="585.25" text-anchor="middle" font-size="15">LED báo</text>
+<text x="160" y="605.25" text-anchor="middle" font-size="15">“bố mẹ đang xem”</text>
+<rect x="310.0" y="670.0" width="220" height="60" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="420" y="695.25" text-anchor="middle" font-size="15">Opto PC817 (chạm hộ)</text>
+<text x="420" y="715.25" text-anchor="middle" font-size="15">hoặc MOSFET (PWM)</text>
+<rect x="310.0" y="785.0" width="220" height="60" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="420" y="810.25" text-anchor="middle" font-size="15">Đèn Sunhouse APE-01LED</text>
+<text x="420" y="830.25" text-anchor="middle" font-size="15">(vùng cảm ứng + LED)</text>
+<rect x="60.0" y="789.0" width="200" height="52" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="160" y="820.25" text-anchor="middle" font-size="15">Adapter 12 V của đèn</text>
+<rect x="443.24" y="279.7" width="33.52" height="21.0" fill="#fff"/>
+<text x="460" y="294.4" text-anchor="middle" font-size="14" font-weight="700">CSI</text>
+<rect x="613.24" y="276.7" width="33.52" height="21.0" fill="#fff"/>
+<text x="630" y="291.4" text-anchor="middle" font-size="14" font-weight="700">USB</text>
+<rect x="802.96" y="144.7" width="104.08000000000001" height="21.0" fill="#fff"/>
+<text x="855" y="159.4" text-anchor="middle" font-size="14" font-weight="700">Audio 3,5 mm</text>
+<text x="720" y="373.4" text-anchor="middle" font-size="14" font-weight="700">HDMI</text>
+<text x="720" y="441.4" text-anchor="middle" font-size="14" font-weight="700">USB (cảm ứng)</text>
+<rect x="605.4" y="474.7" width="49.2" height="21.0" fill="#fff"/>
+<text x="630" y="489.4" text-anchor="middle" font-size="14" font-weight="700">Wi-Fi</text>
+<rect x="651.88" y="607.7" width="96.24000000000001" height="21.0" fill="#fff"/>
+<text x="700" y="622.4" text-anchor="middle" font-size="14" font-weight="700">Wi-Fi / LAN</text>
+<rect x="348.36" y="483.7" width="143.28" height="21.0" fill="#fff"/>
+<text x="420" y="498.4" text-anchor="middle" font-size="14" font-weight="700">USB serial (JSON)</text>
+</svg>

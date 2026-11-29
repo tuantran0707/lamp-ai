@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1120" viewBox="0 0 1000 1120" font-family="'Segoe UI', 'Be Vietnam Pro', 'Noto Sans', Arial, sans-serif" fill="#1f2937"><rect width="100%" height="100%" fill="#fff"/><defs><marker id="ah" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker></defs>
+<polyline points="420.0,74.0 420.0,114.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="130.0,140.0 300.0,140.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="420.0,166.0 420.0,210.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="600.0,275.0 680.0,275.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="420.0,340.0 420.0,410.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="800.0,303.0 800.0,375.0 420.0,375.0 420.0,410.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="600.0,475.0 668.0,475.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="800.0,507.0 800.0,553.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="800.0,617.0 800.0,661.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="420.0,540.0 420.0,595.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="250.0,655.0 130.0,655.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="420.0,715.0 420.0,765.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="420.0,845.0 420.0,890.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="600.0,955.0 680.0,955.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="800.0,983.0 800.0,1020.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="420.0,1020.0 420.0,1055.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="320.0" y="26.0" width="200" height="48" rx="24.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="420" y="55.25" text-anchor="middle" font-size="15" font-weight="700">BẮT ĐẦU</text>
+<rect x="300.0" y="114.0" width="240" height="52" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="420" y="145.25" text-anchor="middle" font-size="15">Chờ 1 giây</text>
+<circle cx="110" cy="140" r="20.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="110" y="145.25" text-anchor="middle" font-size="15" font-weight="700">A</text>
+<polygon points="420.0,210.0 600.0,275.0 420.0,340.0 240.0,275.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="420" y="260.25" text-anchor="middle" font-size="15">Một lần ghi vào</text>
+<text x="420" y="280.25" text-anchor="middle" font-size="15">ffmpeg bị kẹt</text>
+<text x="420" y="300.25" text-anchor="middle" font-size="15">&gt; 10 s?</text>
+<rect x="680.0" y="247.0" width="240" height="56" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="800" y="280.25" text-anchor="middle" font-size="15">Khởi động lại ffmpeg</text>
+<polygon points="420.0,410.0 600.0,475.0 420.0,540.0 240.0,475.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="420" y="460.25" text-anchor="middle" font-size="15">Bộ mã hóa không có</text>
+<text x="420" y="480.25" text-anchor="middle" font-size="15">khung hình mới</text>
+<text x="420" y="500.25" text-anchor="middle" font-size="15">&gt; 20 s?</text>
+<polygon points="676.0,443.0 940.0,443.0 924.0,507.0 660.0,507.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="800" y="470.25" text-anchor="middle" font-size="15">Ghi ngăn xếp các luồng</text>
+<text x="800" y="490.25" text-anchor="middle" font-size="15">vào nhật ký</text>
+<rect x="660.0" y="553.0" width="280" height="64" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="800" y="580.25" text-anchor="middle" font-size="15">Thoát; systemd khởi động</text>
+<text x="800" y="600.25" text-anchor="middle" font-size="15">lại dịch vụ sau 3 s</text>
+<rect x="700.0" y="661.0" width="200" height="48" rx="24.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="800" y="690.25" text-anchor="middle" font-size="15" font-weight="700">KẾT THÚC</text>
+<polygon points="420.0,595.0 590.0,655.0 420.0,715.0 250.0,655.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="420" y="650.25" text-anchor="middle" font-size="15">Đã 5 s từ lần hỏi</text>
+<text x="420" y="670.25" text-anchor="middle" font-size="15">MediaMTX trước?</text>
+<circle cx="110" cy="655" r="20.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="110" y="660.25" text-anchor="middle" font-size="15" font-weight="700">A</text>
+<polygon points="236.0,765.0 620.0,765.0 604.0,845.0 220.0,845.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="420" y="790.25" text-anchor="middle" font-size="15">Hỏi API MediaMTX: luồng sẵn</text>
+<text x="420" y="810.25" text-anchor="middle" font-size="15">sàng? số byte nhận được có</text>
+<text x="420" y="830.25" text-anchor="middle" font-size="15">tăng?</text>
+<polygon points="420.0,890.0 600.0,955.0 420.0,1020.0 240.0,955.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="420" y="940.25" text-anchor="middle" font-size="15">MediaMTX không nhận</text>
+<text x="420" y="960.25" text-anchor="middle" font-size="15">được dữ liệu</text>
+<text x="420" y="980.25" text-anchor="middle" font-size="15">&gt; 30 s?</text>
+<rect x="680.0" y="927.0" width="240" height="56" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="800" y="960.25" text-anchor="middle" font-size="15">Khởi động lại ffmpeg</text>
+<circle cx="800" cy="1040" r="20.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="800" y="1045.25" text-anchor="middle" font-size="15" font-weight="700">A</text>
+<circle cx="420" cy="1075" r="20.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="420" y="1080.25" text-anchor="middle" font-size="15" font-weight="700">A</text>
+<text x="608.0" y="267.4" text-anchor="start" font-size="14" font-weight="700">Đ</text>
+<text x="429" y="358.4" text-anchor="start" font-size="14" font-weight="700">S</text>
+<text x="608.0" y="467.4" text-anchor="start" font-size="14" font-weight="700">Đ</text>
+<text x="429" y="558.4" text-anchor="start" font-size="14" font-weight="700">S</text>
+<text x="242.0" y="647.4" text-anchor="end" font-size="14" font-weight="700">S</text>
+<text x="429" y="733.4" text-anchor="start" font-size="14" font-weight="700">Đ</text>
+<text x="608.0" y="947.4" text-anchor="start" font-size="14" font-weight="700">Đ</text>
+<text x="429" y="1038.4" text-anchor="start" font-size="14" font-weight="700">S</text>
+</svg>

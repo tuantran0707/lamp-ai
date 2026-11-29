@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="1460" viewBox="0 0 980 1460" font-family="'Segoe UI', 'Be Vietnam Pro', 'Noto Sans', Arial, sans-serif" fill="#1f2937"><rect width="100%" height="100%" fill="#fff"/><defs><marker id="ah" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker></defs>
+<polyline points="400.0,74.0 400.0,108.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="130.0,140.0 218.0,140.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="400.0,172.0 400.0,220.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="600.0,295.0 770.0,295.0 770.0,459.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="400.0,370.0 400.0,415.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="590.0,485.0 680.0,485.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="400.0,555.0 400.0,599.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="400.0,651.0 400.0,703.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="770.0,511.0 770.0,690.0 400.0,690.0 400.0,703.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="400.0,767.0 400.0,815.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="560.0,875.0 750.0,875.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="400.0,935.0 400.0,977.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="400.0,1033.0 400.0,1080.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="610.0,1165.0 750.0,1165.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="400.0,1250.0 400.0,1293.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="400.0,1357.0 400.0,1395.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="300.0" y="26.0" width="200" height="48" rx="24.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="400" y="55.25" text-anchor="middle" font-size="15" font-weight="700">BẮT ĐẦU</text>
+<polygon points="226.0,108.0 590.0,108.0 574.0,172.0 210.0,172.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="400" y="135.25" text-anchor="middle" font-size="15">Nhận mẫu: 17 điểm mốc</text>
+<text x="400" y="155.25" text-anchor="middle" font-size="15">và các khung điện thoại</text>
+<circle cx="110" cy="140" r="20.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="110" y="145.25" text-anchor="middle" font-size="15" font-weight="700">A</text>
+<polygon points="400.0,220.0 600.0,295.0 400.0,370.0 200.0,295.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="400" y="280.25" text-anchor="middle" font-size="15">Dữ liệu điện thoại còn mới</text>
+<text x="400" y="300.25" text-anchor="middle" font-size="15">(≤ 3 s), có người và</text>
+<text x="400" y="320.25" text-anchor="middle" font-size="15">có khung điện thoại?</text>
+<polygon points="400.0,415.0 590.0,485.0 400.0,555.0 210.0,485.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="400" y="470.25" text-anchor="middle" font-size="15">Tâm khung điện thoại</text>
+<text x="400" y="490.25" text-anchor="middle" font-size="15">gần cổ tay hoặc</text>
+<text x="400" y="510.25" text-anchor="middle" font-size="15">gần mũi?</text>
+<rect x="680.0" y="459.0" width="180" height="52" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="770" y="490.25" text-anchor="middle" font-size="15">x = 0</text>
+<rect x="310.0" y="599.0" width="180" height="52" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="400" y="630.25" text-anchor="middle" font-size="15">x = 1</text>
+<rect x="200.0" y="703.0" width="400" height="64" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="400" y="730.25" text-anchor="middle" font-size="15">Làm mượt (τ = 2 s): cờ bật khi</text>
+<text x="400" y="750.25" text-anchor="middle" font-size="15">v ≥ 0,6, tắt khi v ≤ 0,4</text>
+<polygon points="400.0,815.0 560.0,875.0 400.0,935.0 240.0,875.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="400" y="870.25" text-anchor="middle" font-size="15">Đang giờ học</text>
+<text x="400" y="890.25" text-anchor="middle" font-size="15">và cờ bật?</text>
+<circle cx="770" cy="875" r="20.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="770" y="880.25" text-anchor="middle" font-size="15" font-weight="700">A</text>
+<rect x="230.0" y="977.0" width="340" height="56" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="400" y="1010.25" text-anchor="middle" font-size="15">Cộng thời gian dùng điện thoại</text>
+<polygon points="400.0,1080.0 610.0,1165.0 400.0,1250.0 190.0,1165.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="400" y="1140.25" text-anchor="middle" font-size="15">Cờ bật liên tục ≥ 10 s,</text>
+<text x="400" y="1160.25" text-anchor="middle" font-size="15">cách lần nhắc bất kỳ ≥ 60 s</text>
+<text x="400" y="1180.25" text-anchor="middle" font-size="15">và lần nhắc điện thoại</text>
+<text x="400" y="1200.25" text-anchor="middle" font-size="15">≥ 180 s?</text>
+<circle cx="770" cy="1165" r="20.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="770" y="1170.25" text-anchor="middle" font-size="15" font-weight="700">A</text>
+<polygon points="216.0,1293.0 600.0,1293.0 584.0,1357.0 200.0,1357.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="400" y="1320.25" text-anchor="middle" font-size="15">Nhắc cất điện thoại; ghi sự kiện,</text>
+<text x="400" y="1340.25" text-anchor="middle" font-size="15">cộng số lần nhắc</text>
+<circle cx="400" cy="1415" r="20.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="400" y="1420.25" text-anchor="middle" font-size="15" font-weight="700">A</text>
+<text x="608.0" y="287.4" text-anchor="start" font-size="14" font-weight="700">S</text>
+<text x="409" y="388.4" text-anchor="start" font-size="14" font-weight="700">Đ</text>
+<text x="598.0" y="477.4" text-anchor="start" font-size="14" font-weight="700">S</text>
+<text x="409" y="573.4" text-anchor="start" font-size="14" font-weight="700">Đ</text>
+<text x="568.0" y="867.4" text-anchor="start" font-size="14" font-weight="700">S</text>
+<text x="409" y="953.4" text-anchor="start" font-size="14" font-weight="700">Đ</text>
+<text x="618.0" y="1157.4" text-anchor="start" font-size="14" font-weight="700">S</text>
+<text x="409" y="1268.4" text-anchor="start" font-size="14" font-weight="700">Đ</text>
+</svg>

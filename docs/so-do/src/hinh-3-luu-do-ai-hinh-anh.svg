@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="980" viewBox="0 0 900 980" font-family="'Segoe UI', 'Be Vietnam Pro', 'Noto Sans', Arial, sans-serif" fill="#1f2937"><rect width="100%" height="100%" fill="#fff"/><defs><marker id="ah" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker></defs>
+<polyline points="380.0,74.0 380.0,108.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="380.0,172.0 380.0,210.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="130.0,240.0 218.0,240.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="380.0,270.0 380.0,305.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="380.0,365.0 380.0,405.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="380.0,485.0 380.0,520.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="540.0,580.0 590.0,580.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="380.0,640.0 380.0,695.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="720.0,630.0 720.0,675.0 380.0,675.0 380.0,695.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="380.0,775.0 380.0,817.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="380.0,873.0 380.0,915.0" fill="none" stroke="#1f2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="280.0" y="26.0" width="200" height="48" rx="24.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="380" y="55.25" text-anchor="middle" font-size="15" font-weight="700">BẮT ĐẦU</text>
+<rect x="210.0" y="108.0" width="340" height="64" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="380" y="135.25" text-anchor="middle" font-size="15">Nạp mô hình MoveNet Lightning</text>
+<text x="380" y="155.25" text-anchor="middle" font-size="15">và EfficientDet-Lite0 (LiteRT)</text>
+<polygon points="226.0,210.0 550.0,210.0 534.0,270.0 210.0,270.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="380" y="235.25" text-anchor="middle" font-size="15">Lấy khung ảnh luồng phụ</text>
+<text x="380" y="255.25" text-anchor="middle" font-size="15">384×216 (YUV420)</text>
+<circle cx="110" cy="240" r="20.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="110" y="245.25" text-anchor="middle" font-size="15" font-weight="700">A</text>
+<rect x="210.0" y="305.0" width="340" height="60" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="380" y="330.25" text-anchor="middle" font-size="15">Tính độ sáng trung bình (luma)</text>
+<text x="380" y="350.25" text-anchor="middle" font-size="15">Đổi YUV → RGB</text>
+<rect x="210.0" y="405.0" width="340" height="80" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="380" y="430.25" text-anchor="middle" font-size="15">Thu nhỏ giữ tỉ lệ về 192×192</text>
+<text x="380" y="450.25" text-anchor="middle" font-size="15">MoveNet → 17 điểm mốc</text>
+<text x="380" y="470.25" text-anchor="middle" font-size="15">(x, y, độ tin cậy)</text>
+<polygon points="380.0,520.0 540.0,580.0 380.0,640.0 220.0,580.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="380" y="575.25" text-anchor="middle" font-size="15">Đã ≥ 1 s từ lần</text>
+<text x="380" y="595.25" text-anchor="middle" font-size="15">dò điện thoại trước?</text>
+<rect x="590.0" y="530.0" width="260" height="100" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="720" y="565.25" text-anchor="middle" font-size="15">EfficientDet-Lite0 (320×320):</text>
+<text x="720" y="585.25" text-anchor="middle" font-size="15">giữ khung lớp “cell phone”</text>
+<text x="720" y="605.25" text-anchor="middle" font-size="15">có điểm ≥ 0,40</text>
+<polygon points="206.0,695.0 570.0,695.0 554.0,775.0 190.0,775.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="380" y="720.25" text-anchor="middle" font-size="15">Gửi cho bộ não (HTTP nội bộ):</text>
+<text x="380" y="740.25" text-anchor="middle" font-size="15">điểm mốc, khung điện thoại,</text>
+<text x="380" y="760.25" text-anchor="middle" font-size="15">luma, fps; không gửi ảnh</text>
+<rect x="230.0" y="817.0" width="300" height="56" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="380" y="850.25" text-anchor="middle" font-size="15">Chờ cho đủ chu kỳ 1/8 s</text>
+<circle cx="380" cy="935" r="20.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
+<text x="380" y="940.25" text-anchor="middle" font-size="15" font-weight="700">A</text>
+<text x="548.0" y="572.4" text-anchor="start" font-size="14" font-weight="700">Đ</text>
+<text x="389" y="658.4" text-anchor="start" font-size="14" font-weight="700">S</text>
+</svg>
