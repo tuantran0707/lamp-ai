@@ -230,6 +230,81 @@ Báo cáo: số người tham gia, điểm trung bình từng câu, ý kiến g�
 
 ---
 
+## Kết quả kiểm thử trên máy tính (30/11/2026)
+
+Ba phép kiểm thử dưới đây chạy trên máy tính, không cần Raspberry Pi và không có người thử, dùng đúng mã nguồn của sản phẩm (phiên bản tại commit `1d3a989`). Kết quả này **không thay thế** các thử nghiệm với người thật TN1–TN9: nó kiểm tra phần thuật toán, còn TN1–TN9 kiểm tra cả camera, mô hình AI, micro và người dùng thật. Chạy lại được bất cứ lúc nào bằng các lệnh ghi dưới mỗi mục.
+
+### KT-A. Kiểm thử tự động
+
+```bash
+cd pi && python -m pytest -q
+```
+
+**Kết quả:** 16/16 bài đạt (thời gian chạy 12,9 s). Các bài kiểm tra lệnh nói, bộ luật nhắc nhở với đồng hồ giả lập, bộ trò chuyện (không gọi mạng) và các API web.
+
+### KT-B. Mô phỏng bộ lọc thời gian (bổ trợ cho TN2)
+
+```bash
+python docs/kiem-thu/mo_phong_bo_loc.py --luot 200 --seed 2026
+```
+
+**Cách làm.** Chương trình tạo chuỗi 17 điểm mốc cơ thể của một người ngồi trước camera (8 khung hình/giây, có rung nhẹ), gồm hai dáng: ngồi đúng và cúi đầu. Chuỗi được đưa vào đúng bộ luật nhắc nhở của Lumi (`pi/lamp_ai/rules.py`, `posture.py`) với tư thế chuẩn đã ghi nhớ. Để mô phỏng lỗi của mô hình AI, mỗi khung hình có xác suất *p* bị nhận diện nhầm (đúng thành sai hoặc ngược lại); thử với *p* = 0,05 và *p* = 0,15. Mỗi ô trong bảng là 200 lượt độc lập.
+
+Các kịch bản:
+
+- **Cúi ngắn d giây:** ngồi đúng 10 s, cúi d giây (1, 2, 3, 5, 8 s), rồi ngồi đúng 30 s. Có nhắc là **cảnh báo sai**.
+- **Ngồi đúng 5 phút:** có nhắc là **báo nhầm**.
+- **Ngồi sai kéo dài:** ngồi đúng 10 s rồi cúi 40 s. Không nhắc là **bỏ sót**; **độ trễ** là thời gian từ lúc bắt đầu cúi đến lúc nhắc.
+
+**Bảng KT-B1.** *p* = 0,05 (mô hình nhận diện nhầm 5% số khung hình)
+
+| T_sai (s) | Cúi 1 s | Cúi 2 s | Cúi 3 s | Cúi 5 s | Cúi 8 s | Báo nhầm khi ngồi đúng 5 phút | Bỏ sót | Độ trễ TB ± ĐLC (s) |
+|---|---|---|---|---|---|---|---|---|
+| 0 | 5,5% | 1,5% | 87,0% | 100% | 100% | 4,0% | 4,5% | 2,8 ± 0,3 |
+| 5 | 0% | 0% | 0% | 4,0% | 100% | 0% | 0% | 7,9 ± 0,2 |
+| 20 | 0% | 0% | 0% | 0% | 0% | 0% | 0% | 22,8 ± 0,2 |
+
+**Bảng KT-B2.** *p* = 0,15 (mô hình nhận diện nhầm 15% số khung hình)
+
+| T_sai (s) | Cúi 1 s | Cúi 2 s | Cúi 3 s | Cúi 5 s | Cúi 8 s | Báo nhầm khi ngồi đúng 5 phút | Bỏ sót | Độ trễ TB ± ĐLC (s) |
+|---|---|---|---|---|---|---|---|---|
+| 0 | 17,5% | 14,5% | 60,0% | 99,5% | 100% | 14,0% | 15,5% | 3,0 ± 0,5 |
+| 5 | 1,0% | 0% | 0% | 22,0% | 99,5% | 0,5% | 0,5% | 8,1 ± 0,6 |
+| 20 | 0% | 0% | 0% | 0% | 0% | 0% | 0% | 23,2 ± 0,6 |
+
+*Các cột “Cúi d s” là tỉ lệ cảnh báo sai. T_sai là thời gian duy trì “Nhắc sau khi ngồi sai” (`posture_bad_seconds`).*
+
+**Nhận xét.**
+
+1. Không lọc (T_sai = 0), chỉ một lần cúi 3 giây đã bị nhắc ở 60–87% số lượt; khi mô hình nhận diện nhầm nhiều hơn (*p* = 0,15), Lumi báo nhầm cả khi học sinh ngồi đúng (14%).
+2. Lọc 5 giây loại được các cử động dưới 3 giây nhưng vẫn nhắc khi cúi 8 giây (gần 100%).
+3. Lọc 20 giây (mặc định) không có cảnh báo sai và không bỏ sót trong mọi kịch bản; đổi lại, độ trễ khoảng 23 giây.
+4. Độ trễ đo được khớp với công thức lý thuyết: τ·ln 2,5 + T_sai ≈ 2,75 + T_sai (mục 7.4 của tài liệu hệ thống).
+5. Ở T_sai = 0, “bỏ sót” không do thuật toán không thấy tư thế sai: một lần báo nhầm trước đó đã kích hoạt thời gian chờ giữa hai lần nhắc, nên lần nhắc đúng bị chặn.
+
+### KT-C. Kiểm thử phần hiểu lệnh tiếng Việt trên văn bản (bổ trợ cho TN6)
+
+```bash
+python docs/kiem-thu/kiem_thu_lenh_van_ban.py
+```
+
+**Cách làm.** Mỗi câu thử đi qua đúng hai hàm của sản phẩm: bỏ câu gọi (“lu mi ơi”, “đèn ơi”) và nhận ra lệnh hay chuyển sang trò chuyện (`pi/lamp_ai/commands.py`). Bộ câu thử gồm 58 câu: 38 câu theo mẫu lệnh của 13 nhóm lệnh, 10 câu nói tự nhiên khác mẫu, 10 câu trò chuyện (không được hiểu nhầm thành lệnh). Phép thử không đo nhận dạng giọng nói (micro, khoảng cách, tiếng ồn); phần đó thuộc TN6.
+
+**Bảng KT-C1.** Kết quả
+
+| Nhóm câu | Số câu | Đúng | Tỉ lệ |
+|---|---|---|---|
+| Câu lệnh theo mẫu | 38 | 38 | 100% |
+| Câu lệnh nói tự nhiên, khác mẫu | 10 | 2 | 20% |
+| Câu trò chuyện không bị hiểu nhầm thành lệnh | 10 | 10 | 100% |
+| **Tổng** | **58** | **50** | **86,2%** |
+
+Các câu chưa được nhận là lệnh: “Lumi ơi bật đèn lên giúp mình với”, “bật cái đèn lên”, “tăng độ sáng lên một chút nữa đi”, “tối quá lu mi ơi”, “đèn chói quá giảm sáng xuống giúp mình”, “tắt cái đèn đi”, “thôi lu mi im lặng đi”, “đổi sang đèn vàng cho dịu mắt”.
+
+**Nhận xét.** Lệnh nói đúng mẫu được hiểu chính xác và câu trò chuyện không bị nhầm thành lệnh. Câu nói tự nhiên dài hoặc chen thêm từ (“cái”, “lên”, “giúp mình với”) được chuyển sang trò chuyện. Khi có Internet, bộ trò chuyện Claude vẫn điều khiển được đèn qua công cụ `set_lamp`; khi mất Internet, các câu này chưa được thực hiện. Hướng cải tiến: bỏ các từ đệm thường gặp trước khi so khớp, nới giới hạn độ dài câu, thêm mẫu câu.
+
+---
+
 ## Công thức tính chỉ số
 
 Với một loại tình huống X (ví dụ “cúi đầu”):
