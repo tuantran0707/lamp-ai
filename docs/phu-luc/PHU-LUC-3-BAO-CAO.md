@@ -105,7 +105,7 @@ Việc lựa chọn Raspberry Pi 4 không đồng nghĩa với việc thiết b�
 
 Hệ thống gồm bốn phân hệ liên kết với bộ xử lý trung tâm Raspberry Pi 4 (Hình 1).
 
-**Phân hệ chiếu sáng:** Đèn LED Sunhouse APE-01LED (nguồn 12 V riêng) có ba chế độ màu (vàng, trung tính, trắng) và điều chỉnh độ sáng bằng cảm ứng. Vi điều khiển ESP32 nhận lệnh từ Raspberry Pi qua cáp USB và đóng mạch opto PC817 nối song song với vùng cảm ứng của đèn: đóng 150 ms tương đương một lần chạm (đổi màu), đóng lâu hơn tương đương chạm giữ (đổi độ sáng). Nhiệt độ màu và độ rọi thực tế của từng chế độ cần được đo để kiểm chứng **[CẬP NHẬT SỐ LIỆU]**.
+**Phân hệ chiếu sáng:** Đèn LED Sunhouse APE-01LED (12 V) có ba chế độ màu (vàng, trung tính, trắng) và điều chỉnh độ sáng bằng cảm ứng. Vi điều khiển ESP32 nhận lệnh từ Raspberry Pi qua cáp USB và đóng mạch opto PC817 nối song song với vùng cảm ứng của đèn: đóng 150 ms tương đương một lần chạm (đổi màu), đóng lâu hơn tương đương chạm giữ (đổi độ sáng). Học sinh vẫn chạm tay được vào điểm chạm trên nóc đế: ESP32 nhận biết lần chạm (mô-đun cảm ứng TTP223) và chạm hộ vào đèn, nhờ vậy luôn biết đèn đang ở chế độ nào. Nhiệt độ màu và độ rọi thực tế của từng chế độ cần được đo để kiểm chứng **[CẬP NHẬT SỐ LIỆU]**.
 
 **Phân hệ nhận diện:** Camera Pi v2 cho hai luồng ảnh: luồng 1280×720 để phát video, luồng 384×216 cho AI. MoveNet chạy khoảng 8 lần/giây; EfficientDet-Lite0 chạy 1 lần/giây. Hệ thống phân biệt: ngồi đúng, ngồi quá gần, cúi đầu, nghiêng đầu, lệch vai, chống cằm, rời bàn và đang dùng điện thoại. Do camera đặt phía trước, độ cong lưng (gù lưng) không đo trực tiếp được; dấu hiệu đi kèm của gù lưng là cúi đầu và ngồi sát bàn được dùng thay thế.
 
@@ -113,7 +113,9 @@ Hệ thống gồm bốn phân hệ liên kết với bộ xử lý trung tâm R
 
 **Phân hệ kết nối phụ huynh:** Trang web trên Raspberry Pi, truy cập trong mạng Wi-Fi gia đình, có đăng nhập. Phụ huynh xem thống kê 7 ngày (phút học, phút dùng điện thoại, số lần nhắc theo loại), nhật ký, điều khiển đèn, nhắn lời cho con và xem video trực tiếp. Khi có người xem video, màn hình hiện “Bố mẹ đang xem” và một đèn LED trên ESP32 sáng.
 
-Nguồn: Raspberry Pi dùng adapter 5 V – 3 A, có quạt 5 V tản nhiệt; đèn dùng adapter 12 V riêng, cách ly với mạch điều khiển nhờ opto. **[XÁC NHẬN: vỏ/giá đỡ cho Pi, camera, màn hình (in 3D hay hộp có sẵn)]**.
+**Nguồn:** một adapter 12 V – 3 A cắm vào jack sau đế. Đèn dùng thẳng 12 V; mạch hạ áp 12 V → 5 V (5 A) cấp cho Raspberry Pi, các bộ phận khác lấy điện qua Pi. Quạt 5 V tản nhiệt cho Pi; mạch điều khiển cách ly với mạch đèn nhờ opto.
+
+**Vỏ (đế in 3D):** Toàn bộ linh kiện đặt trong một đế in 3D bằng nhựa PETG trắng, kích thước 290 × 149 × 152 mm, thay cho đế gốc của đèn và giữ lại cổ ngỗng, chao đèn. Mặt trước nghiêng ra sau 18° để màn hình hướng lên mắt học sinh; camera giấu sau mép trên mặt trước, chỉ lộ lỗ ống kính (cao 12,75 cm so với mặt bàn); 2 lỗ micro phía trên màn hình; 2 loa 40 mm hai bên; 2 ống cắm bút ở hai đầu; khe thông gió ở mặt sau và tấm đáy. Mô hình được viết bằng mã lệnh (thư viện build123d), nên mọi kích thước là tham số sửa được; mô hình được kiểm tra bằng chương trình về độ khớp màn hình, đường âm thanh tới micro, góc nhìn camera và khả năng in (Mục 3.1).
 
 ![Hình 1. Sơ đồ khối tổng quát LUMI LAMPS 2.0](../so-do/hinh-1-so-do-khoi-tong-quat.png)
 
@@ -175,21 +177,57 @@ Quá trình phát triển theo quy trình thiết kế kỹ thuật: lắp ráp 
 
 | Khối | Linh kiện | Kết nối |
 |---|---|---|
-| Xử lý trung tâm | Raspberry Pi 4 Model B (4 GB RAM), thẻ nhớ, quạt 5 V | Nguồn adapter 5 V – 3 A |
+| Xử lý trung tâm | Raspberry Pi 4 Model B (4 GB RAM) trong vỏ nhôm, thẻ nhớ, quạt 5 V | Nguồn 5 V từ mạch hạ áp |
 | Thu hình | Camera Pi v2 (IMX219) | Cáp CSI |
-| Âm thanh | ReSpeaker Lite (2 micro), loa | USB; loa cắm jack 3,5 mm của ReSpeaker |
-| Hiển thị | Màn hình cảm ứng 5 inch, 800×480 | HDMI + USB |
-| Điều khiển đèn | ESP32, mô-đun opto PC817, đèn Sunhouse APE-01LED, adapter 12 V | USB đến Pi; PC817 nối song song vùng cảm ứng của đèn |
+| Âm thanh | ReSpeaker Lite (2 micro), 2 loa 40 mm 3 W | USB; loa nối cổng loa của ReSpeaker |
+| Hiển thị | Màn hình cảm ứng 5 inch, 800×480 | HDMI + micro USB (đầu cắm bẻ góc 90°) |
+| Điều khiển đèn | ESP32, mô-đun opto PC817, mô-đun chạm TTP223, đèn Sunhouse APE-01LED | USB đến Pi; PC817 nối song song vùng cảm ứng trên bo mạch đèn; TTP223 vào GPIO32 |
+| Nguồn | Adapter 12 V – 3 A, jack DC trên đế, mạch hạ áp 12 V → 5 V (5 A) | 12 V cho đèn, 5 V cho Pi |
+| Vỏ | Đế in 3D PETG trắng (thân đế và tấm đáy, 4 vít M3) | Các trụ, gờ, ray giữ từng linh kiện |
 
 Trong quá trình hoàn thiện nguyên mẫu, màn hình cảm ứng 5 inch được chọn thay hoàn toàn màn hình OLED nhỏ của phương án ban đầu. Thay đổi này cho phép hiển thị khuôn mặt biểu cảm, phụ đề và thao tác chạm, đồng thời đặt ra yêu cầu về bố trí cơ khí, nguồn cấp và tải xử lý giao diện.
 
 Phương án chiếu sáng tự chế (LED hai kênh điều khiển PWM qua MOSFET, mục tiêu 3000/4000/5000 K) trong đề cương được chuyển sang dùng đèn LED thương mại có sẵn ba chế độ màu, điều khiển từ bên ngoài, để không phải can thiệp mạch điện 12 V và bảo đảm an toàn cho nguyên mẫu. Firmware vẫn giữ phương án PWM làm dự phòng.
 
-**[CHÈN ẢNH 3.1: Ảnh ghép các giai đoạn: bố trí linh kiện, đấu nối, nguyên mẫu hoàn thiện có màn hình cảm ứng 5 inch.]**
+**[CHÈN ẢNH 3.1: Ảnh ghép các giai đoạn: bố trí linh kiện, đấu nối, đế in 3D, nguyên mẫu hoàn thiện có màn hình cảm ứng 5 inch.]**
 
 **[BỔ SUNG MINH CHỨNG: Ảnh đấu nối thực tế PC817 với vùng cảm ứng của đèn khi khối điều khiển đèn được lắp.]**
 
-**b) Xây dựng phần mềm**
+**b) Thiết kế đế in 3D**
+
+Đế được thiết kế trên máy tính bằng mã lệnh, qua 8 phiên bản từ ngày 19/11 đến 23/11/2026: phiên bản đầu là hộp bo tròn giữ cổ ngỗng của đèn; các phiên bản sau làm lại dáng đế theo ảnh tham khảo, nghiêng mặt trước 18°, đưa cổ đèn vào giữa, giấu camera sau mép trên mặt trước, khoét 2 lỗ micro và đặt micro ReSpeaker Lite áp sát mặt trước. Ở mỗi bước, các chương trình kiểm tra được chạy lại để bảo đảm màn hình còn vừa và không linh kiện nào bị che (Hình 3.4).
+
+![Hình 3.1. Mô hình 3D tổng thể](../so-do/hinh-13-mo-hinh-3d-tong-the.png)
+
+*Hình 3.1 (Hình 13 trong tài liệu hệ thống). Mô hình 3D tổng thể: đế in 3D, cổ ngỗng và chao đèn*
+
+![Hình 3.2. Hình tách lớp đế](../so-do/hinh-15-tach-lop-de-3d.png)
+
+*Hình 3.2 (Hình 15 trong tài liệu hệ thống). Hình tách lớp: thân đế, tấm đáy và các linh kiện bên trong*
+
+![Hình 3.3. Mặt cắt dọc đế](../so-do/hinh-17-mat-cat-de-3d.png)
+
+*Hình 3.3 (Hình 17 trong tài liệu hệ thống). Mặt cắt dọc: màn hình trên mặt trước nghiêng, micro và camera phía trên, Raspberry Pi ở giữa*
+
+![Hình 3.4. Các phiên bản thiết kế đế 3D](../so-do/hinh-19-cac-phien-ban-de-3d.png)
+
+*Hình 3.4 (Hình 19 trong tài liệu hệ thống). Tám phiên bản thiết kế đế, từ 19/11 đến 23/11/2026*
+
+**Bảng 3.0. Kết quả kiểm tra mô hình đế 3D trên máy tính** (ngày 30/11/2026; chương trình trong thư mục `3d/src/` của mã nguồn)
+
+| Nội dung kiểm tra | Kết quả |
+|---|---|
+| Lắp màn hình 5 inch | Vừa khít, vùng hiển thị không bị che; đầu cắm HDMI và micro USB bẻ góc còn cách vỏ 4,6 mm và 5,7 mm |
+| Đường âm thanh tới 2 micro | Không bị chắn (thể tích bị chắn 0 mm³) |
+| Góc nhìn camera (62,2° × 48,8°) | Không bị vỏ che (0 mm³) |
+| Khe hở linh kiện tới vỏ | Nhỏ nhất 0,2 mm (jack nguồn), không linh kiện nào chạm vỏ |
+| Khả năng in (FDM, PETG) | Thân đế khoảng 573 g nhựa, cần vật đỡ cho trần và máy in có bàn in từ 300 mm; tấm đáy khoảng 306 g |
+
+Tính toán trên mô hình cũng cho thấy camera đặt nhìn ngang ở độ cao 12,75 cm chỉ thấy tới khoảng 31–35 cm trên mặt bàn khi học sinh ngồi cách 40–50 cm, nên có thể mất phần đầu khi ngồi thẳng; nhóm đề xuất nghiêng camera lên 15° (sửa một tham số trong mô hình rồi in lại).
+
+**[XÁC NHẬN: đế đã được in và lắp chưa; máy in, thời gian in thực tế.]**
+
+**c) Xây dựng phần mềm**
 
 Phần mềm chia thành hai dịch vụ chạy song song trên Raspberry Pi (Hình 2):
 
@@ -327,7 +365,7 @@ Các giới hạn kỹ thuật cần xem xét gồm góc khuất camera, sự th
 
 **a) Kết quả chế tạo nguyên mẫu**
 
-Nguyên mẫu LUMI LAMPS 2.0 sử dụng Raspberry Pi 4 làm bộ xử lý trung tâm, kết nối camera, micro, loa, màn hình cảm ứng 5 inch, và vi điều khiển ESP32 để điều khiển đèn học.
+Nguyên mẫu LUMI LAMPS 2.0 sử dụng Raspberry Pi 4 làm bộ xử lý trung tâm, kết nối camera, micro, loa, màn hình cảm ứng 5 inch, và vi điều khiển ESP32 để điều khiển đèn học. Toàn bộ linh kiện đặt gọn trong một đế in 3D, dùng một adapter 12 V.
 
 **Bảng 4.0. Các chức năng của nguyên mẫu**
 
@@ -339,7 +377,7 @@ Nguyên mẫu LUMI LAMPS 2.0 sử dụng Raspberry Pi 4 làm bộ xử lý trung
 | Quản lý giờ học | Ghi nhận rời bàn và quay lại, nhắc nghỉ sau 45 phút, khen khi ngồi đúng 15 phút, thống kê giờ học |
 | Giọng nói | Từ đánh thức “Lu mi ơi”, 13 nhóm lệnh tiếng Việt không cần Internet, giọng đọc tiếng Việt Piper chạy trên thiết bị |
 | Khuôn mặt Lumi | 8 biểu cảm và phụ đề trên màn hình cảm ứng 5 inch; nút nói, nút điều khiển đèn |
-| Điều khiển đèn | ESP32 nhận lệnh từ Raspberry Pi, đóng opto PC817 song song vùng cảm ứng của đèn để bật/tắt, đổi màu, đổi độ sáng |
+| Điều khiển đèn | ESP32 nhận lệnh từ Raspberry Pi, đóng opto PC817 song song vùng cảm ứng của đèn để bật/tắt, đổi màu, đổi độ sáng; chạm tay trên nóc đế được chuyển tới đèn |
 | Tự tăng sáng khi bàn tối | Độ sáng trung bình của ảnh thấp kéo dài 20 s thì tăng độ sáng đèn |
 | Trò chuyện | Trả lời câu hỏi, trò chuyện với học sinh qua Claude khi có Internet; điều khiển đèn và giờ học bằng câu nói tự nhiên |
 | Trang phụ huynh | Đăng nhập; thống kê, nhật ký sự kiện, video trực tiếp; chỉ báo “bố mẹ đang xem” trên màn hình và đèn báo |
@@ -391,7 +429,8 @@ LUMI LAMPS 2.0 hướng tới hỗ trợ học sinh nhận biết tư thế cầ
 Các giới hạn đã xác định:
 
 - Camera đặt phía trước nên không đo trực tiếp được độ cong lưng; kết quả còn chịu ảnh hưởng của góc quan sát, ánh sáng, sự che khuất và vóc dáng người học. Việc xác định tư thế qua hình ảnh không thay thế đánh giá chuyên môn về sức khỏe cơ xương hoặc thị lực.
-- Ở phương án chạm hộ, thiết bị chỉ **ước tính** trạng thái đèn từ số lần chạm; nếu có người chạm tay vào đèn, trạng thái ước tính có thể lệch.
+- Ở phương án chạm hộ, thiết bị chỉ **ước tính** trạng thái đèn từ số lần chạm. Chạm tay trên nóc đế đã được ESP32 đếm, nhưng nếu mất điện giữa chừng thì trạng thái ước tính có thể lệch.
+- Camera trong đế nhìn ngang ở độ cao 12,75 cm; khi học sinh ngồi thẳng cách 40–50 cm, phần đầu có thể nằm ngoài khung hình (cần nghiêng camera lên khoảng 15°).
 - Nhận dạng lệnh nói dùng mô hình nhỏ nên chỉ hiểu một số câu cố định; khi Lumi đang nói thì không nghe được lời học sinh.
 - Chức năng trò chuyện cần Internet, phát sinh chi phí theo số lượt và gửi nội dung câu chữ tới máy chủ bên ngoài.
 - Trang phụ huynh chỉ dùng được trong mạng Wi-Fi gia đình.

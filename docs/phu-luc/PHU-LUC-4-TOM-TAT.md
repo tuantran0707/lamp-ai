@@ -23,7 +23,7 @@ Kết hợp khảo sát nhu cầu, so sánh phương án kỹ thuật, thiết k
 
 ### 3. Quá trình thực hiện
 
-Dự án thực hiện từ ngày 10/11/2026 đến ngày 29/11/2026, kiểm thử ngày 30/11/2026. Các bước: khảo sát nhu cầu, so sánh giải pháp, thiết kế sơ đồ khối và mạch điện, lắp ráp nguyên mẫu, lập trình các chức năng, tích hợp hệ thống, kiểm thử trong những điều kiện khác nhau, phân tích dữ liệu và điều chỉnh sản phẩm. Trong quá trình hoàn thiện, màn hình OLED được thay bằng màn hình cảm ứng 5 inch; phương án đèn LED tự chế được thay bằng đèn LED thương mại điều khiển qua vi điều khiển ESP32 và linh kiện quang cách ly để bảo đảm an toàn điện.
+Dự án thực hiện từ ngày 10/11/2026 đến ngày 29/11/2026, kiểm thử ngày 30/11/2026. Các bước: khảo sát nhu cầu, so sánh giải pháp, thiết kế sơ đồ khối và mạch điện, lắp ráp nguyên mẫu, lập trình các chức năng, tích hợp hệ thống, kiểm thử trong những điều kiện khác nhau, phân tích dữ liệu và điều chỉnh sản phẩm. Trong quá trình hoàn thiện, màn hình OLED được thay bằng màn hình cảm ứng 5 inch; phương án đèn LED tự chế được thay bằng đèn LED thương mại điều khiển qua vi điều khiển ESP32 và linh kiện quang cách ly để bảo đảm an toàn điện. Toàn bộ linh kiện được đặt trong một đế in 3D do nhóm thiết kế bằng mã lệnh (19/11–23/11/2026): mặt trước nghiêng 18° cho màn hình, camera giấu sau mép trên, 2 lỗ micro, 2 loa, 2 ống cắm bút; mô hình được kiểm tra trên máy tính về độ khớp màn hình, đường âm thanh, góc nhìn camera và khả năng in.
 
 ### 4. Kết quả chính
 

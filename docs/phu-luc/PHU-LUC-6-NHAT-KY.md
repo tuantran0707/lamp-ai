@@ -32,11 +32,15 @@ Các dòng dưới đây lấy theo ngày có minh chứng gốc: lịch sử ph
 | 3 | 16/11 – 18/11/2026 | Soạn bản nháp báo cáo kết quả nghiên cứu (Phụ lục 3), báo cáo tóm tắt (Phụ lục 4), nhật ký (Phụ lục 6), phiếu khai báo AI (Phụ lục 7) | | [GHI ĐÚNG THỰC TẾ] | Tệp .docx gốc (ngày tạo, ngày sửa trong thuộc tính tệp: 16/11, 17/11, 18/11) | Có bản nháp 4 phụ lục | |
 | 4 | 18/11/2026 | Đặt mua mô-đun micro ReSpeaker Lite; lập kế hoạch tích hợp các chức năng | | [GHI ĐÚNG THỰC TẾ] | Lịch sử phiên Claude Code ngày 18/11; đơn hàng [BỔ SUNG] | Chọn được micro có khử tiếng vọng | |
 | 5 | 19/11/2026 | Thiết kế phương án điều khiển đèn: ESP32 “chạm hộ” vào nút cảm ứng của đèn qua PC817. Xác định model, kích thước đèn; tìm cửa hàng linh kiện tại Đà Nẵng; chọn màn hình HDMI 5 inch | | [GHI ĐÚNG THỰC TẾ] | Lịch sử phiên Claude Code ngày 19/11; hóa đơn, ảnh [BỔ SUNG] | Chốt phương án điều khiển đèn an toàn điện | |
-| 6 | 21/11/2026 | Tính chọn điện áp mô-đun PC817 cho đèn 12 V; chọn tụ điện (220/470 pF, tụ gốm). Phiên bản đầu tiên của phần mềm: dịch vụ camera và AI, bộ luật nhắc nhở, giọng nói, trang phụ huynh, firmware ESP32 | | [GHI ĐÚNG THỰC TẾ] | Lịch sử phiên Claude Code ngày 21/11; commit `e9a14b1` | Phần mềm chạy được bản đầu | |
-| 7 | 24/11/2026 | Kết nối Raspberry Pi với máy tính qua mạng LAN, cấu hình Wi-Fi. Cài phần mềm lên Pi cùng micro ReSpeaker Lite và loa; xử lý loa nhỏ tiếng | | [GHI ĐÚNG THỰC TẾ] | Lịch sử phiên Claude Code ngày 24/11 | Hệ thống chạy trên Pi | |
-| 8 | 29/11/2026 | Hoàn thiện và chạy thử toàn hệ thống: trang phụ huynh mới (đăng nhập, video trực tiếp), chỉnh âm lượng micro và loa, lắp quạt 5 V và tản nhiệt, giọng đọc tiếng Việt Piper, tự phục hồi luồng camera. Soạn tài liệu hệ thống, sơ đồ khối, lưu đồ giải thuật, kế hoạch kiểm thử | | [GHI ĐÚNG THỰC TẾ] | Lịch sử phiên Claude Code ngày 29/11; commit `eda6279`, `26eb627`, `adc7e43`, `90e3d7e`, `99b2455`, `1d3a989` | Hoàn thiện hệ thống | |
-| 9 | 30/11/2026 | Kiểm thử trên máy tính bằng đúng mã của sản phẩm: 16 bài kiểm thử tự động; mô phỏng bộ lọc thời gian (T = 0, 5, 20 s; 200 lượt mỗi ô); kiểm thử hiểu lệnh tiếng Việt trên 58 câu | | [GHI ĐÚNG THỰC TẾ] | `docs/kiem-thu/mo_phong_bo_loc.py`, `kiem_thu_lenh_van_ban.py`; kết quả trong `docs/KE-HOACH-KIEM-THU.md` | 16/16 bài đạt; kết quả mô phỏng ở Phụ lục 3, Bảng 3.2b | |
-| 10 | 30/11/2026 | Kiểm thử với người thử (TN1–TN9): [GHI ĐÚNG THỰC TẾ] – ghi thử nghiệm nào, số lượt, người thử (mã), tệp phiếu ghi | | [GHI ĐÚNG THỰC TẾ] | `docs/kiem-thu/*.csv` | | |
+| 6 | 19/11/2026 | Thiết kế đế in 3D, phiên bản 1–3: hộp đế bo tròn thay đế gốc của đèn APE-01LED, giữ cổ ngỗng, chao và bo mạch đèn; dựng cổ ngỗng và chao đèn trong mô hình; kiểm tra màn hình HDMI 5 inch lắp vừa đế; xuất tệp STEP của đế | | [GHI ĐÚNG THỰC TẾ] | Lịch sử phiên Claude Code trong thư mục dự án text-to-cad ngày 19/11; ảnh dựng `3d/lich-su-thiet-ke/v1…v3-19-11.png` | Có mô hình đế đầu tiên, màn hình lắp vừa | |
+| 7 | 21/11/2026 | Tính chọn điện áp mô-đun PC817 cho đèn 12 V; chọn tụ điện (220/470 pF, tụ gốm). Phiên bản đầu tiên của phần mềm: dịch vụ camera và AI, bộ luật nhắc nhở, giọng nói, trang phụ huynh, firmware ESP32 | | [GHI ĐÚNG THỰC TẾ] | Lịch sử phiên Claude Code ngày 21/11; commit `e9a14b1` | Phần mềm chạy được bản đầu | |
+| 8 | 22/11/2026 | Thiết kế đế in 3D, phiên bản 4–5: làm lại dáng đế theo ảnh tham khảo, một màu trắng, thêm 2 ống cắm bút và lưới loa; nghiêng mặt trước để màn hình ngả ra sau | | [GHI ĐÚNG THỰC TẾ] | Lịch sử phiên Claude Code trong thư mục dự án text-to-cad ngày 22/11; ảnh dựng `3d/lich-su-thiet-ke/v4…v5-22-11.png` | Chốt dáng đế | |
+| 9 | 23/11/2026 | Thiết kế đế in 3D, phiên bản 6–8: đưa cổ đèn vào giữa; mặt trước nghiêng 18°; giấu camera sau mép trên mặt trước; 2 lỗ micro; đặt ReSpeaker Lite áp sát mặt trong hướng vào 2 lỗ; kiểm tra camera nhìn thẳng ra trước, kích thước Camera v2; xuất tệp STL thân đế và tấm đáy | | [GHI ĐÚNG THỰC TẾ] | Lịch sử phiên Claude Code trong thư mục dự án text-to-cad ngày 23/11; ảnh dựng `3d/lich-su-thiet-ke/v6…v8-23-11.png`; tệp `3d/STL/` | Có tệp in đế 3D | |
+| 10 | 24/11/2026 | Kết nối Raspberry Pi với máy tính qua mạng LAN, cấu hình Wi-Fi. Cài phần mềm lên Pi cùng micro ReSpeaker Lite và loa; xử lý loa nhỏ tiếng | | [GHI ĐÚNG THỰC TẾ] | Lịch sử phiên Claude Code ngày 24/11 | Hệ thống chạy trên Pi | |
+| 11 | 29/11/2026 | Hoàn thiện và chạy thử toàn hệ thống: trang phụ huynh mới (đăng nhập, video trực tiếp), chỉnh âm lượng micro và loa, lắp quạt 5 V và tản nhiệt, giọng đọc tiếng Việt Piper, tự phục hồi luồng camera. Soạn tài liệu hệ thống, sơ đồ khối, lưu đồ giải thuật, kế hoạch kiểm thử | | [GHI ĐÚNG THỰC TẾ] | Lịch sử phiên Claude Code ngày 29/11; commit `eda6279`, `26eb627`, `adc7e43`, `90e3d7e`, `99b2455`, `1d3a989` | Hoàn thiện hệ thống | |
+| 12 | 30/11/2026 | Kiểm thử trên máy tính bằng đúng mã của sản phẩm: 16 bài kiểm thử tự động; mô phỏng bộ lọc thời gian (T = 0, 5, 20 s; 200 lượt mỗi ô); kiểm thử hiểu lệnh tiếng Việt trên 58 câu | | [GHI ĐÚNG THỰC TẾ] | `docs/kiem-thu/mo_phong_bo_loc.py`, `kiem_thu_lenh_van_ban.py`; kết quả trong `docs/KE-HOACH-KIEM-THU.md` | 16/16 bài đạt; kết quả mô phỏng ở Phụ lục 3, Bảng 3.2b | |
+| 13 | 30/11/2026 | Đưa mô hình đế 3D vào kho mã nguồn; chạy kiểm tra mô hình (lắp màn hình, đường âm thanh tới micro, góc nhìn camera, khe hở linh kiện, khả năng in); thêm điểm chạm TTP223 trên nóc đế vào firmware ESP32; bổ sung hình 3D và mục đế in 3D vào tài liệu hệ thống | | [GHI ĐÚNG THỰC TẾ] | Thư mục `3d/`; `docs/so-do/hinh-13…19`; kết quả ở Phụ lục 3, Bảng 3.0 | Mô hình đạt các kiểm tra; firmware biên dịch đạt; phát hiện cần nghiêng camera khoảng 15° và máy in bàn từ 300 mm | |
+| 14 | 30/11/2026 | Kiểm thử với người thử (TN1–TN9): [GHI ĐÚNG THỰC TẾ] – ghi thử nghiệm nào, số lượt, người thử (mã), tệp phiếu ghi | | [GHI ĐÚNG THỰC TẾ] | `docs/kiem-thu/*.csv` | | |
 
 *Mỗi buổi kiểm thử theo `docs/KE-HOACH-KIEM-THU.md` ghi một dòng: ngày, thử nghiệm nào (TN1…TN9), số lượt, người thử (mã), tệp phiếu ghi.*
 
@@ -52,6 +56,7 @@ Các mốc dưới đây có ngày ghi trong lịch sử phiên bản (git) củ
 | 29/11/2026 | Trang phụ huynh phiên bản 2: trang đăng nhập, video trực tiếp trong trang | Commit `adc7e43` | [GHI ĐÚNG THỰC TẾ] | |
 | 29/11/2026 | Tài liệu hệ thống, sơ đồ khối, lưu đồ giải thuật, kế hoạch kiểm thử, các phụ lục | Commit `90e3d7e`, `99b2455`, `1d3a989` | [GHI ĐÚNG THỰC TẾ] | Soạn với hỗ trợ của Claude Code (kê khai ở Phụ lục 7) |
 | 30/11/2026 | Chương trình kiểm thử trên máy tính và kết quả chạy | Thư mục `docs/kiem-thu/` | [GHI ĐÚNG THỰC TẾ] | |
+| 30/11/2026 | Mô hình 3D đế đèn (mã nguồn, chương trình kiểm tra, tệp STL, ảnh 8 phiên bản thiết kế); điểm chạm TTP223 trong firmware ESP32 | Thư mục `3d/`, `esp32/lamp_controller/` | [GHI ĐÚNG THỰC TẾ] | Thiết kế từ 19/11 đến 23/11/2026 trong dự án text-to-cad, có hỗ trợ của Claude Code (kê khai ở Phụ lục 7) |
 
 ### II.3. Tổng hợp minh chứng giai đoạn trước 30/9/2026
 
@@ -144,10 +149,11 @@ Học sinh lưu dữ liệu gốc, tài liệu, ảnh, video và phải xuất t
 | MC-04 | Bảng chỉ số tính từ phiếu (ma trận nhầm lẫn, F1, đối chứng bộ lọc) | Kết quả chạy `docs/kiem-thu/tinh_chi_so.py` [BỔ SUNG phiếu của buổi thử với người thử] |
 | MC-04b | Kết quả kiểm thử trên máy tính ngày 30/11/2026 (mô phỏng bộ lọc, hiểu lệnh trên văn bản, kiểm thử tự động) | `docs/kiem-thu/mo_phong_bo_loc.py`, `docs/kiem-thu/kiem_thu_lenh_van_ban.py`, `docs/KE-HOACH-KIEM-THU.md` |
 | MC-05 | Nhật ký sự kiện và thống kê do thiết bị ghi | `/var/lib/lamp-ai/logs/`, `/var/lib/lamp-ai/stats/` trên Raspberry Pi |
-| MC-06 | Ảnh chế tạo, đấu nối, màn hình cảm ứng 5 inch thay OLED | [TÊN TỆP – NGÀY] |
+| MC-06 | Ảnh chế tạo, đấu nối, đế in 3D, màn hình cảm ứng 5 inch thay OLED | [TÊN TỆP – NGÀY] |
 | MC-07 | Phiếu đo độ rọi, nhiệt độ | [BỔ SUNG] |
 | MC-08 | Phiếu đồng ý tham gia của người thử và phụ huynh | [BỔ SUNG] |
 | MC-09 | Nhật ký câu lệnh AI (Prompt Log) | Kèm Phụ lục 7 |
+| MC-10 | Mô hình 3D đế đèn: mã nguồn, chương trình kiểm tra, tệp STL, ảnh 8 phiên bản thiết kế (19/11–23/11/2026) | `3d/`, `docs/so-do/hinh-13…19` |
 
 ## V. KÊ KHAI HỒ SƠ
 
@@ -163,7 +169,7 @@ Học sinh lưu dữ liệu gốc, tài liệu, ảnh, video và phải xuất t
 ☐ a) Chỉ tra cứu tài liệu, kiểm tra chính tả, ngữ pháp: được phép, không phải khai báo.
 
 ☐ b) Có sử dụng công nghệ số/AI để hỗ trợ xử lý, phân tích dữ liệu, mô phỏng, lập trình, tạo ảnh/sơ đồ, soạn thảo báo cáo/poster...: PHẢI kê khai chi tiết ở Phụ lục 7.
-*Ghi chú: dự án đã dùng ChatGPT (biên tập hồ sơ) và Claude Code (lập trình, tài liệu, sơ đồ, chương trình kiểm thử), nên thuộc trường hợp b.*
+*Ghi chú: dự án đã dùng ChatGPT (biên tập hồ sơ) và Claude Code (lập trình, tài liệu, sơ đồ, chương trình kiểm thử, thiết kế mô hình 3D đế đèn), nên thuộc trường hợp b.*
 
 ……………………………, ngày ….. tháng ….. năm 2026
 

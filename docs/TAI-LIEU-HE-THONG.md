@@ -39,10 +39,12 @@ Thành phần chính:
 
 - **Raspberry Pi 4** chạy toàn bộ phần mềm: AI hình ảnh, bộ luật nhắc nhở, giọng nói, máy chủ web.
 - **Camera Pi v2** (cảm biến IMX219) nối cổng CSI.
-- **ReSpeaker Lite** (2 micro, USB) thu tiếng; **loa** cắm vào jack 3,5 mm của ReSpeaker.
+- **ReSpeaker Lite** (2 micro, USB) thu tiếng; **2 loa 40 mm** hai bên màn hình nối vào cổng loa của ReSpeaker.
 - **Màn hình cảm ứng 5 inch** (HDMI + USB) hiển thị khuôn mặt Lumi.
-- **ESP32** điều khiển **đèn Sunhouse APE-01LED** (12 V) qua mạch opto PC817 “chạm hộ” vùng cảm ứng của đèn; bật **LED báo “bố mẹ đang xem”**.
+- **ESP32** điều khiển **đèn Sunhouse APE-01LED** (12 V) qua mạch opto PC817 “chạm hộ” vùng cảm ứng của đèn; đọc **điểm chạm TTP223** trên nóc đế; bật **LED báo “bố mẹ đang xem”**.
 - **Quạt 5 V** tản nhiệt cho Raspberry Pi.
+- **Nguồn**: một adapter 12 V cắm vào jack sau đế; mạch hạ áp 12 V → 5 V cấp cho Raspberry Pi.
+- **Đế in 3D** bằng nhựa PETG trắng chứa toàn bộ linh kiện, giữ lại cổ ngỗng và chao đèn Sunhouse, có 2 ống cắm bút (mục 3.7).
 
 Nguyên tắc quyền riêng tư:
 
@@ -59,6 +61,7 @@ Nguyên tắc quyền riêng tư:
 **Cách đọc các sơ đồ trong tài liệu.** Mỗi sơ đồ có phần *Giải thích cho học sinh* ngay bên dưới.
 
 - **Sơ đồ khối** (Hình 1, 2): mỗi hình chữ nhật là một bộ phận, mũi tên cho biết dữ liệu hoặc điện đi từ đâu tới đâu. Mũi tên hai đầu: dữ liệu đi cả hai chiều. Khung nét đứt: thành phần tùy chọn hoặc một nhóm bộ phận.
+- **Hình vẽ 3D** (Hình 13–19): ảnh dựng từ mô hình 3D của đế đèn (mục 3.7).
 - **Lưu đồ giải thuật** (Hình 3–12): đọc từ ô **BẮT ĐẦU**, đi theo mũi tên. Hình thoi là câu hỏi Đúng/Sai: đi theo nhánh **Đ** nếu đúng, nhánh **S** nếu sai. Hình bình hành là nhập hoặc xuất dữ liệu. Vòng tròn có chữ (A, B) là điểm nối: đi tiếp từ vòng tròn cùng chữ đang có mũi tên đi ra. Ký hiệu đầy đủ ở mục 13.1.
 <!-- /cach-doc-so-do -->
 
@@ -73,8 +76,9 @@ Nguyên tắc quyền riêng tư:
 2. **Khối thu hình** (camera) là “đôi mắt”. Mũi tên CSI chỉ đi một chiều vì camera chỉ gửi ảnh cho Pi.
 3. **Khối âm thanh**: ReSpeaker Lite là “đôi tai” (2 micro) và cũng đưa tiếng ra loa. Dây USB nối hai chiều: tiếng nói đi vào Pi, giọng Lumi đi ra loa.
 4. **Khối hiển thị**: HDMI đưa hình khuôn mặt Lumi từ Pi sang màn hình, USB đưa thao tác chạm ngược về Pi.
-5. **Khối điều khiển đèn**: Pi gửi lệnh dạng chữ cho ESP32 qua dây USB. ESP32 đóng mạch opto PC817 giống như ngón tay chạm vào nút cảm ứng của đèn. Đèn vẫn dùng adapter 12 V riêng của nó.
+5. **Khối điều khiển đèn**: Pi gửi lệnh dạng chữ cho ESP32 qua dây USB. ESP32 đóng mạch opto PC817 giống như ngón tay chạm vào nút cảm ứng của đèn. Khi bạn chạm vào điểm chạm trên nóc đế, ESP32 nhận biết rồi “chạm hộ” vào đèn, nên luôn biết đèn đang ở màu nào.
 6. **Khối truyền thông** (router Wi-Fi) nối Pi với điện thoại của bố mẹ. Internet chỉ cần khi muốn trò chuyện với Claude (khung nét đứt).
+7. **Khối nguồn**: chỉ một adapter 12 V. Đèn dùng thẳng 12 V; mạch hạ áp đổi 12 V xuống 5 V cho Pi và các bộ phận cắm vào Pi.
 
 **Liên hệ Vật lý.** PC817 là linh kiện **quang**: bên trong có một LED và một tranzito quang. Khi ESP32 cho dòng điện qua LED, ánh sáng làm tranzito dẫn điện, nối mạch phía đèn. Hai mạch không chạm nhau về điện, nên điện của đèn không đi ngược vào ESP32.
 
@@ -85,13 +89,14 @@ Nguyên tắc quyền riêng tư:
 
 | Khối | Thành phần | Chức năng |
 |---|---|---|
-| Khối nguồn | Adapter 5 V – 3 A (USB-C) | Cấp nguồn cho Raspberry Pi, camera, micro, màn hình, ESP32 |
+| Khối nguồn | Adapter 12 V – 3 A, jack 12 V trên đế, mạch hạ áp 12 V → 5 V (5 A) | 12 V cho đèn; 5 V cho Raspberry Pi, camera, micro, màn hình, ESP32 |
 | Tản nhiệt | Quạt 5 V | Giữ nhiệt độ CPU khi chạy AI liên tục |
 | Khối xử lý trung tâm | Raspberry Pi 4 Model B | Chạy AI hình ảnh, bộ luật, giọng nói, máy chủ web |
 | Khối thu hình | Camera Pi v2 (IMX219, 8 MP) | Ảnh 1280×720 cho video, ảnh 384×216 cho AI |
-| Khối âm thanh | ReSpeaker Lite (2 micro, USB), loa 3,5 mm | Thu giọng nói, phát giọng Lumi |
+| Khối âm thanh | ReSpeaker Lite (2 micro, USB), 2 loa 40 mm 3 W | Thu giọng nói, phát giọng Lumi |
 | Khối hiển thị | Màn hình cảm ứng 5 inch 800×480 (HDMI + USB) | Khuôn mặt Lumi, phụ đề, trạng thái |
-| Khối điều khiển đèn | ESP32, opto PC817 (hoặc MOSFET), đèn Sunhouse APE-01LED, adapter 12 V | Bật/tắt, đổi màu, đổi độ sáng; LED báo có người xem |
+| Khối điều khiển đèn | ESP32, opto PC817 (hoặc MOSFET), điểm chạm TTP223, đèn Sunhouse APE-01LED | Bật/tắt, đổi màu, đổi độ sáng; nhận chạm tay trên đế; LED báo có người xem |
+| Vỏ | Đế in 3D PETG trắng (mục 3.7) | Chứa, cố định linh kiện; giữ cổ ngỗng và chao đèn; 2 ống cắm bút |
 | Khối truyền thông | Router Wi-Fi của gia đình | Mạng nội bộ giữa Pi và điện thoại phụ huynh; Internet tùy chọn |
 
 ---
@@ -117,21 +122,21 @@ Nguyên tắc quyền riêng tư:
 | Vùng đọc cảm biến | 1640×1232 (gộp điểm ảnh, giữ trọn góc nhìn) |
 | Luồng chính | 1280×720, 25 hình/giây, mã hóa H.264 phần cứng, 2,5 Mbit/s, khung khóa mỗi 2 s |
 | Luồng phụ (cho AI) | 384×216, cùng tỉ lệ 16:9, định dạng YUV420 |
-| Vị trí đặt | Phía trước bàn, nhìn thấy đầu và hai vai học sinh |
+| Vị trí đặt | Sau mép trên mặt trước của đế, chỉ lộ lỗ ống kính; ống kính cao 127,5 mm so với mặt bàn, nhìn thẳng về phía học sinh (mục 3.7). Camera lắp ngược (ổ cáp hướng lên) nên đặt `hflip = true`, `vflip = true` trong mục `[camera]` của cấu hình |
 
 ### 3.3. Âm thanh
 
 | Mục | Giá trị |
 |---|---|
 | Micro | ReSpeaker Lite (Seeed Studio), 2 micro, cổng USB |
-| Loa | Cắm vào jack 3,5 mm của ReSpeaker Lite |
+| Loa | 2 loa tròn 40 mm, 3 W ở hai đầu đế, hai bên màn hình, sau lưới loa; nối vào cổng loa của ReSpeaker Lite |
 | Tần số lấy mẫu | 16 kHz, khung 30 ms |
 | Âm lượng | ReSpeaker Lite không có núm vặn; phần mềm tăng âm 12 dB (đổi được trong trang phụ huynh, tối đa 18 dB) |
 | Chế độ | Bán song công: khi Lumi đang nói thì không nghe (tránh tự nghe giọng mình). Có thể bật `hardware_aec = true` để dùng khử tiếng vọng của ReSpeaker |
 
 ### 3.4. Màn hình
 
-Màn hình cảm ứng 5 inch, độ phân giải 800×480, nối HDMI (hình) và USB (cảm ứng). Ứng dụng Electron mở trang `/screen/?kiosk=1` toàn màn hình.
+Màn hình cảm ứng điện dung 5 inch LCDwiki MPI5001 (5inch HDMI Display-B), độ phân giải 800×480, nối HDMI (hình) và micro USB (cảm ứng). Màn hình bắt 4 vít M2.5 phía sau cửa sổ mặt trước nghiêng 18° của đế; đầu HDMI và micro USB ở cạnh phải dùng loại bẻ góc 90°. Ứng dụng Electron mở trang `/screen/?kiosk=1` toàn màn hình.
 
 ### 3.5. Khối điều khiển đèn
 
@@ -150,14 +155,108 @@ Chân ESP32:
 | GPIO2 | A, B | LED báo “bố mẹ đang xem” (LED trên bo) |
 | GPIO25, GPIO26 | A | Cực G của MOSFET dải LED ấm, dải LED lạnh |
 | GPIO4 (T0) | A | Lò xo cảm ứng (đọc chạm tay của người dùng) |
+| GPIO32 | B | Chân OUT của mô-đun chạm TTP223 dưới lõm chạm trên nóc đế (VCC 3,3 V, GND) |
 
 Thông số thời gian của phương án B: chạm 150 ms, nhả 350 ms, đèn bắt đầu tăng sáng sau khi giữ 500 ms, đi từ tối nhất đến sáng nhất mất 3000 ms.
 
+Trong đế in 3D, bo mạch gốc của đèn nằm bên trong đế, nên đầu ra PC817 nối thẳng vào lò xo cảm ứng trên bo (biến thể 1 trong `config.h`, dùng được vì đèn chạy 12 V). Người dùng chạm vào **điểm chạm trên nóc đế** (mô-đun TTP223, `PIN_PAD` = GPIO32): khi hàng đợi lệnh đang rảnh, ESP32 đóng PC817 suốt lúc ngón tay chạm, nên đèn phản ứng như được chạm trực tiếp; khi nhả tay, ESP32 cập nhật trạng thái ước tính theo đúng quy tắc của đèn (chạm ngắn: màu kế tiếp; giữ: đổi độ sáng) và gửi trạng thái với `src = touch` cho Pi. Nhờ vậy chạm tay không làm lệch trạng thái ước tính.
+
 ### 3.6. Nguồn và tản nhiệt
 
-- Adapter 5 V – 3 A cho Raspberry Pi; ESP32, camera, micro và màn hình lấy điện qua Pi.
-- Đèn Sunhouse dùng adapter 12 V riêng; phương án B không nối chung nguồn 12 V với ESP32 nhờ opto cách ly.
+- Một adapter 12 V – 3 A cắm vào jack 12 V (DC-022) ở mặt sau đế. Nguồn 12 V cấp thẳng cho bo mạch đèn Sunhouse và cho mạch hạ áp 12 V → 5 V (5 A) nuôi Raspberry Pi; ESP32, camera, micro và màn hình lấy điện qua Pi.
+- Công suất: Raspberry Pi cùng ngoại vi tối đa khoảng 5 V × 4 A = 20 W, cộng đèn LED; adapter 12 V – 3 A (36 W) còn dư.
+- Mạch ESP32 và mạch đèn cách ly với nhau nhờ opto PC817.
 - Quạt 5 V gắn trên vỏ Pi. Trước khi có quạt, Pi bị nóng khi chạy AI liên tục; sau khi gắn quạt nhiệt độ đo được 58–66 °C (đo trong quá trình phát triển, tháng 11/2026).
+
+### 3.7. Đế in 3D và bố trí linh kiện
+
+Toàn bộ linh kiện đặt trong một đế đèn in 3D bằng nhựa PETG trắng. Đế thay cho đế gốc của đèn Sunhouse APE-01LED, giữ lại cổ ngỗng, chao đèn và bo mạch đèn. Mô hình được viết bằng mã Python (thư viện build123d, công cụ text-to-cad), nên mọi kích thước là tham số sửa được: mã nguồn `3d/src/lamp_ai.py`, tệp in `3d/STL/`, hướng dẫn `3d/README.md`. Đế được thiết kế qua 8 phiên bản từ 19/11 đến 23/11/2026 (Hình 19, ảnh gốc trong `3d/lich-su-thiet-ke/`).
+
+![Hình 13. Mô hình 3D tổng thể của LUMI LAMPS 2.0](so-do/hinh-13-mo-hinh-3d-tong-the.png)
+
+*Hình 13. Mô hình 3D tổng thể: đế in 3D, cổ ngỗng và chao đèn Sunhouse*
+
+![Hình 14. Mặt trước đế](so-do/hinh-14-mat-truoc-de-3d.png)
+
+*Hình 14. Mặt trước: lỗ ống kính camera, 2 lỗ micro, màn hình 5 inch, 2 lưới loa, chữ khắc dưới màn hình*
+
+| Mục | Giá trị |
+|---|---|
+| Kích thước đế | 290 × 149 × 152 mm (rộng × sâu × cao, kể cả gờ chân cổ đèn) |
+| Chiều cao cả đèn | 415 mm (tới chao đèn) |
+| Hình dáng | Mặt bằng hình chữ nhật hai đầu tròn; mép trên bo tròn bán kính 24 mm; mặt trước nghiêng ra sau 18° để màn hình hướng lên mắt học sinh; mặt sau và hai đầu nghiêng vào 4 mm |
+| Vật liệu | PETG trắng, in FDM; thành dày 3 mm |
+| Chi tiết in | 2 chi tiết: thân đế và tấm đáy. Tấm đáy có gờ chân lùi vào 5 mm tạo khe bóng dưới đế |
+| Lắp ghép | 4 vít tự ren M3 từ dưới tấm đáy vào 4 trụ trong thân |
+| Tiện ích | 2 ống cắm bút Ø52 mm, sâu 58 mm ở hai đầu; lõm chạm Ø14 mm trên nóc; chữ khắc dưới màn hình |
+
+![Hình 15. Hình tách lớp đế](so-do/hinh-15-tach-lop-de-3d.png)
+
+*Hình 15. Hình tách lớp đế (không có cổ đèn): thân đế, tấm đáy và các linh kiện bên trong*
+
+![Hình 16. Bố trí linh kiện nhìn từ trên](so-do/hinh-16-bo-tri-linh-kien.png)
+
+*Hình 16. Bố trí linh kiện trên tấm đáy, nhìn từ trên (đã ẩn thân đế và đèn); mặt trước ở phía dưới hình*
+
+![Hình 17. Mặt cắt dọc đế](so-do/hinh-17-mat-cat-de-3d.png)
+
+*Hình 17. Mặt cắt dọc: mặt trước nghiêng với màn hình, ReSpeaker Lite và camera phía trên; Pi ở giữa; cổ đèn xuyên qua trần*
+
+| Bộ phận | Vị trí trong đế | Cách cố định |
+|---|---|---|
+| Màn hình 5 inch MPI5001 | Mặt trước nghiêng 18°, tâm cao 55 mm so với mặt bàn; cửa sổ rộng hơn vùng hiển thị 1 mm mỗi bên và vát loe ra ngoài để ngón tay chạm được tới mép | 4 vít M2.5 vào 4 trụ; đầu HDMI, micro USB bẻ góc 90° |
+| Camera Pi v2 | Sau mép trên mặt trước, ống kính cao 127,5 mm so với mặt bàn; lỗ ống kính loe hình nón vừa đủ góc nhìn 62,2° × 48,8° | 2 trụ vít và 2 gối đỡ; lắp ngược (ổ cáp hướng lên), xoay ảnh bằng phần mềm |
+| ReSpeaker Lite | Áp sát mặt trong phía trên màn hình; 2 micro đối diện 2 lỗ Ø2 mm, cao 110 mm so với mặt bàn | 4 gối đỡ, 4 gờ định vị; đệm xốp quanh mỗi lỗ micro |
+| 2 loa 40 mm, 3 W | Hai đầu tròn, hai bên màn hình, sau lưới loa lỗ Ø2 mm | Vòng định vị liền vỏ |
+| Raspberry Pi 4 trong vỏ nhôm, quạt 5 V | Giữa đế, trên tấm đáy, ngay trên khe thông gió | 4 gờ chặn góc trên tấm đáy |
+| ESP32 DevKit | Phía trước bên trái, trên tấm đáy | 2 ray trên tấm đáy |
+| Bo mạch đèn gốc, mạch hạ áp 12 V → 5 V | Phía trước bên phải, trên tấm đáy | Đặt trên tấm đáy |
+| Jack 12 V DC-022 | Mặt sau | Ren M8, đai ốc |
+| Cổ ngỗng đèn | Giữa phía sau, xuyên qua gờ nổi Ø34 mm trên nóc | Đai ốc khóa dưới trụ gia cường trong trần |
+| Mô-đun chạm TTP223 | Dưới lõm chạm trên nóc, lớp nhựa còn 1,8 mm | Dán dưới lõm chạm |
+| Thông gió | 7 khe ở mặt sau sau lưng Pi, 7 khe trên tấm đáy dưới Pi | – |
+
+![Hình 18. Tấm đáy](so-do/hinh-18-tam-day.png)
+
+*Hình 18. Tấm đáy: 4 lỗ vít bắt thân, gờ chặn góc cho vỏ Pi, 2 ray giữ ESP32, khe thông gió*
+
+![Hình 19. Các phiên bản thiết kế đế 3D](so-do/hinh-19-cac-phien-ban-de-3d.png)
+
+*Hình 19. Tám phiên bản thiết kế đế 3D, từ hộp đế đầu tiên (19/11/2026) đến bản cuối (23/11/2026)*
+
+**Kiểm tra trên mô hình** (chạy ngày 30/11/2026 bằng các chương trình trong `3d/src/` và công cụ kiểm tra khả năng in của text-to-cad):
+
+| Nội dung kiểm tra | Kết quả | Chương trình |
+|---|---|---|
+| Lắp màn hình | Kính áp sát vách, 4 tai bắt vít chạm trụ (khe 0 mm); vùng hiển thị không bị che; đầu HDMI bẻ góc cách vỏ 4,6 mm, micro USB cách 5,7 mm | `check_screen.py` |
+| Đường âm thanh tới micro | Cả 2 lỗ thông (thể tích bị chắn 0 mm³); mặt dưới ReSpeaker cách vách 2,5 mm, đủ chỗ cho đệm xốp | `check_sensors.py` |
+| Góc nhìn camera | Không bị vỏ che (0 mm³); nhìn thẳng, ngang; thấy từ −24,4° đến +24,4° theo chiều dọc, ±31,1° theo chiều ngang | `check_sensors.py` |
+| Khe hở linh kiện tới vỏ | Vỏ Pi 17,0 mm; ESP32 15,1 mm; mạch nguồn 10,9 mm; loa 0,3 mm; jack 12 V 0,2 mm | `check_sensors.py` |
+| Khả năng in thân đế (FDM, PETG) | 451 cm³ nhựa (khoảng 573 g); thành mỏng nhất 0,78 mm, trung vị 3,0 mm; trần cần vật đỡ (nhịp cầu dài nhất 72 mm); dài 290 mm nên cần bàn in từ 300 mm; chữ khắc sâu 0,45 mm, nên tăng lên 1 mm cho rõ nét | `cad model dfm` |
+| Khả năng in tấm đáy | 241 cm³ nhựa (khoảng 306 g); thành mỏng nhất 2 mm; in nằm phẳng | `cad model dfm` |
+
+**Góc camera.** Mô hình đặt camera nhìn ngang (`CAM_ELEV = 0°`). Ở khoảng cách 40–50 cm, khung hình lên tới 31–35 cm trên mặt bàn, trong khi mắt học sinh ngồi thẳng thường cao khoảng 35–45 cm trên mặt bàn, nên có thể mất phần đầu. Đặt `CAM_ELEV = 15` thì khung hình ở 50 cm trải từ 5 cm đến 54 cm trên mặt bàn, thấy đủ vai và đầu; sau khi đổi, chạy lại `check_sensors.py` và xuất lại STL.
+
+**Lắp ráp.**
+
+1. In thân đế (đứng trên miệng hở phía dưới, có vật đỡ cho trần) và tấm đáy (nằm phẳng) bằng PETG.
+2. Tháo đế gốc của đèn Sunhouse, giữ cổ ngỗng, chao đèn và bo mạch đèn. Luồn cổ ngỗng qua lỗ trên gờ nổi, siết đai ốc khóa từ bên trong.
+3. Bắt màn hình vào 4 trụ phía sau cửa sổ; cắm đầu HDMI và micro USB bẻ góc.
+4. Đặt ReSpeaker Lite lên các gối đỡ phía trên màn hình, đệm xốp quanh 2 lỗ micro. Bắt camera vào 2 trụ, cáp hướng lên.
+5. Đặt 2 loa vào vòng định vị; dán mô-đun TTP223 dưới lõm chạm.
+6. Trên tấm đáy: đặt Pi (vỏ nhôm, quạt), ESP32, bo mạch đèn và mạch hạ áp; nối dây theo Hình 1 và mục 3.5.
+7. Lắp jack 12 V ở mặt sau; úp thân lên tấm đáy, bắt 4 vít M3.
+8. Trong `/etc/lamp-ai/lamp-ai.toml`, đặt `hflip = true` và `vflip = true` ở mục `[camera]`, rồi `sudo systemctl restart lamp-camera`.
+
+<!-- giai-thich:de-3d -->
+**Giải thích cho học sinh.** Đế đèn được “vẽ” bằng các dòng lệnh thay vì kéo thả chuột: mỗi kích thước là một con số đặt tên ở đầu tệp, ví dụ `FRONT_LEAN = 18.0` là góc nghiêng mặt trước. Muốn đế cao hơn hay màn hình nghiêng hơn, chỉ cần sửa số rồi chạy lại; các chương trình kiểm tra sẽ báo ngay nếu màn hình không còn vừa hoặc camera bị che.
+
+**Liên hệ Toán.** Camera nhìn được một góc 48,8° theo chiều dọc, tức 24,4° mỗi phía. Ở khoảng cách d, nửa chiều cao khung hình là d × tan 24,4° ≈ 0,45 × d.
+
+**Thử trả lời.** Camera cao 12,75 cm, nhìn ngang. Học sinh ngồi cách 50 cm. Điểm cao nhất camera thấy được cao bao nhiêu so với mặt bàn?
+
+<details><summary>Xem đáp án</summary>12,75 + 50 × tan 24,4° ≈ 12,75 + 50 × 0,454 ≈ 12,75 + 22,7 ≈ 35,4 cm. Mắt học sinh ngồi thẳng thường cao 35–45 cm trên mặt bàn, nên có thể nằm ngoài khung hình; vì vậy nên nghiêng camera lên khoảng 15°.</details>
+<!-- /giai-thich -->
 
 ---
 
@@ -271,6 +370,7 @@ lamp-ai/
 │   ├── tests/                  # kiểm thử tự động
 │   └── install.sh              # cài đặt trên Pi
 ├── esp32/lamp_controller/      # firmware ESP32
+├── 3d/                         # mô hình 3D đế đèn (mã build123d), tệp STL để in
 └── docs/                       # tài liệu này, sơ đồ, phụ lục hồ sơ dự thi
 ```
 
@@ -563,9 +663,10 @@ Chi phí ước tính theo bảng giá Claude (mỗi lượt khoảng vài nghì
 - Đổi màu: đèn quay vòng vàng → trung tính → trắng, nên số lần chạm = (màu đích − màu hiện tại) mod 3.
 - Đổi độ sáng: giữ thêm `0,5 s + |Δ| × 3 s / 99` (Δ là số phần trăm cần đổi). Nếu chiều tăng/giảm hiện tại ngược với chiều cần đổi, ESP32 giữ đi hết một chiều trước để đèn đảo chiều.
 - Các bước chạm/giữ được xếp vào **hàng đợi** và thực hiện tuần tự, không chặn việc đọc lệnh mới.
+- Chạm tay trên điểm chạm của đế (GPIO32) được chuyển thẳng tới đèn khi hàng đợi rảnh; khi nhả tay, trạng thái ước tính được cập nhật (chạm dưới 0,5 s: màu kế tiếp; giữ lâu hơn: đổi độ sáng theo thời gian giữ) và gửi cho Pi.
 
 <!-- giai-thich:esp32 -->
-**Giải thích cho học sinh.** ESP32 giống một bạn được dặn “chạm vào đèn 2 lần để chuyển sang màu trắng”. Bạn ấy không nhìn thấy đèn, chỉ nhớ đã chạm bao nhiêu lần, nên đôi khi có thể sai (ví dụ có người chạm tay vào đèn). Khi đó cần gửi lệnh `assume` qua cổng nối tiếp để báo trạng thái thật cho ESP32.
+**Giải thích cho học sinh.** ESP32 giống một bạn được dặn “chạm vào đèn 2 lần để chuyển sang màu trắng”. Bạn ấy không nhìn thấy đèn, chỉ nhớ đã chạm bao nhiêu lần. Vì thế mọi lần chạm tay của người dùng đều đi qua điểm chạm trên nóc đế: ESP32 “chạm hộ” vào đèn và tự đếm, nên vẫn nhớ đúng. Nếu trạng thái vẫn lệch (ví dụ mất điện giữa chừng), gửi lệnh `assume` qua cổng nối tiếp để báo trạng thái thật cho ESP32.
 
 **Liên hệ Toán.** Phép chia lấy dư (mod) mô tả các thứ quay vòng: màu đèn (3 màu), giờ trên đồng hồ (12 giờ). Từ màu 2 (trắng) sang màu 0 (vàng): (0 − 2) mod 3 = 1 lần chạm.
 
@@ -648,7 +749,11 @@ sudo systemctl restart lamp-brain
 
 Chi tiết đấu nối: `esp32/README.md`.
 
-### 9.4. Xem nhật ký
+### 9.4. In và lắp đế 3D
+
+Xem mục 3.7 và `3d/README.md` (cài công cụ `cad`, dựng mô hình, kiểm tra, xuất STL).
+
+### 9.5. Xem nhật ký
 
 ```bash
 journalctl -u lamp-brain -u lamp-camera -f
@@ -703,6 +808,8 @@ python docs/kiem-thu/kiem_thu_lenh_van_ban.py   # kiểm thử phần hiểu l�
 Kết quả chạy ngày 30/11/2026 ghi trong `docs/KE-HOACH-KIEM-THU.md`, mục “Kết quả kiểm thử trên máy tính”.
 
 ### 10.5. Hình vẽ trong tài liệu
+
+Hình 13–18 là ảnh dựng từ mô hình 3D bằng công cụ text-to-cad: chạy `cad run 3d/src/lamp_ai.py` để lấy mã tài liệu (id) của cụm lắp ráp, rồi `cad model snapshot <id> hinh.png --camera iso --display shaded` (Hình 17 là mặt cắt chụp trong trình xem của text-to-cad). Hình 19 ghép ảnh dựng của 8 phiên bản trong `3d/lich-su-thiet-ke/`. Các hình còn lại:
 
 Các hình trong `docs/so-do/` được vẽ bằng tập lệnh `docs/so-do/src/ve_so_do.py` (xuất SVG, chụp thành PNG bằng Chrome chế độ không giao diện). Quy ước: nét đen mảnh, khối nền trắng, tiêu đề khối in đậm chữ hoa, nhóm khối trong khung nét đứt nền xám nhạt, mũi tên đi thẳng hoặc gấp vuông góc, nhãn mũi tên in đậm. Khi giải thuật trong mã nguồn thay đổi, sửa hình tương ứng trong tập lệnh rồi chạy:
 
@@ -785,6 +892,7 @@ Biện pháp tiết kiệm tài nguyên: AI chạy trên luồng ảnh nhỏ; m�
 | `docs/phu-luc/PHU-LUC-6-NHAT-KY.md` | Nhật ký hoạt động nghiên cứu (Phụ lục 6) |
 | `docs/phu-luc/PHU-LUC-7-KHAI-BAO-AI.md` | Phiếu khai báo sử dụng công nghệ số, AI (Phụ lục 7) |
 | `esp32/README.md` | Đấu nối và nạp firmware ESP32 |
+| `3d/README.md` | Mô hình 3D đế đèn: dựng, kiểm tra, in |
 | `README.md` | Giới thiệu dự án |
 
 ### 13.4. Tài liệu tham khảo kỹ thuật
