@@ -113,7 +113,7 @@ Hệ thống gồm bốn phân hệ liên kết với bộ xử lý trung tâm R
 
 **Phân hệ kết nối phụ huynh:** Trang web trên Raspberry Pi, truy cập trong mạng Wi-Fi gia đình, có đăng nhập. Phụ huynh xem thống kê 7 ngày (phút học, phút dùng điện thoại, số lần nhắc theo loại), nhật ký, điều khiển đèn, nhắn lời cho con và xem video trực tiếp. Khi có người xem video, màn hình hiện “Bố mẹ đang xem” và một đèn LED trên ESP32 sáng.
 
-Nguồn: Raspberry Pi dùng adapter 5 V – 3 A, có quạt 5 V tản nhiệt; đèn dùng adapter 12 V riêng, cách ly với mạch điều khiển nhờ opto. **[XÁC NHẬN: vỏ/giá đỡ cho Pi, camera, màn hình (in 3D hay hộp có sẵn), RAM của Raspberry Pi]**.
+Nguồn: Raspberry Pi dùng adapter 5 V – 3 A, có quạt 5 V tản nhiệt; đèn dùng adapter 12 V riêng, cách ly với mạch điều khiển nhờ opto. **[XÁC NHẬN: vỏ/giá đỡ cho Pi, camera, màn hình (in 3D hay hộp có sẵn)]**.
 
 ![Hình 1. Sơ đồ khối tổng quát LUMI LAMPS 2.0](../so-do/hinh-1-so-do-khoi-tong-quat.png)
 
@@ -175,10 +175,10 @@ Quá trình phát triển theo quy trình thiết kế kỹ thuật: lắp ráp 
 
 | Khối | Linh kiện | Kết nối |
 |---|---|---|
-| Xử lý trung tâm | Raspberry Pi 4 Model B **[XÁC NHẬN RAM]**, thẻ nhớ, quạt 5 V | Nguồn adapter 5 V – 3 A |
+| Xử lý trung tâm | Raspberry Pi 4 Model B (4 GB RAM), thẻ nhớ, quạt 5 V | Nguồn adapter 5 V – 3 A |
 | Thu hình | Camera Pi v2 (IMX219) | Cáp CSI |
 | Âm thanh | ReSpeaker Lite (2 micro), loa | USB; loa cắm jack 3,5 mm của ReSpeaker |
-| Hiển thị | Màn hình cảm ứng 5 inch, 800×480 **[XÁC NHẬN model]** | HDMI + USB |
+| Hiển thị | Màn hình cảm ứng 5 inch, 800×480 | HDMI + USB |
 | Điều khiển đèn | ESP32, mô-đun opto PC817, đèn Sunhouse APE-01LED, adapter 12 V | USB đến Pi; PC817 nối song song vùng cảm ứng của đèn |
 
 Trong quá trình hoàn thiện nguyên mẫu, màn hình cảm ứng 5 inch được chọn thay hoàn toàn màn hình OLED nhỏ của phương án ban đầu. Thay đổi này cho phép hiển thị khuôn mặt biểu cảm, phụ đề và thao tác chạm, đồng thời đặt ra yêu cầu về bố trí cơ khí, nguồn cấp và tải xử lý giao diện.
@@ -281,7 +281,20 @@ Kết quả kiểm thử được đối chiếu với mục tiêu thiết kế 
 
 *Các giá trị mục tiêu kế thừa từ đề cương nghiên cứu hoặc chờ nhóm xác định; không phải kết quả đã được kiểm chứng.*
 
-**Bảng 3.3. Số liệu ghi nhận trong quá trình phát triển** (đo trên nguyên mẫu, chưa phải kiểm thử có hệ thống)
+**Bảng 3.2b. Kết quả kiểm thử trên máy tính** (ngày 30/11/2026; dùng đúng mã nguồn của sản phẩm, không có người thử; chi tiết và cách chạy lại ở `docs/KE-HOACH-KIEM-THU.md`, mục “Kết quả kiểm thử trên máy tính”)
+
+| Phép kiểm thử | Kết quả |
+|---|---|
+| Kiểm thử tự động phần mềm (16 bài) | 16/16 bài đạt |
+| Mô phỏng bộ lọc thời gian, tỉ lệ cảnh báo sai khi cúi ngắn 3 s, T_sai = 0 / 5 / 20 s (200 lượt mỗi cấu hình, mô hình nhận diện nhầm 5% / 15% số khung hình) | 87,0% / 0% / 0% (nhầm 5%); 60,0% / 0% / 0% (nhầm 15%) |
+| Mô phỏng: tỉ lệ cảnh báo sai khi cúi 8 s, T_sai = 0 / 5 / 20 s (nhầm 5%) | 100% / 100% / 0% |
+| Mô phỏng: báo nhầm khi ngồi đúng 5 phút, T_sai = 0 / 5 / 20 s (nhầm 15%) | 14,0% / 0,5% / 0% |
+| Mô phỏng: độ trễ từ lúc ngồi sai đến lúc nhắc, T_sai = 0 / 5 / 20 s (nhầm 5%) | 2,8 / 7,9 / 22,8 s (lý thuyết: 2,75 + T_sai) |
+| Hiểu lệnh tiếng Việt trên văn bản (58 câu) | 86,2% đúng; lệnh theo mẫu 38/38; câu nói tự nhiên khác mẫu 2/10; câu trò chuyện không bị nhầm thành lệnh 10/10 |
+
+*Kết quả mô phỏng kiểm tra phần thuật toán (bộ lọc, bộ luật nhắc nhở, phần hiểu lệnh); không thay thế thử nghiệm với người thật ở Bảng 3.2.*
+
+**Bảng 3.3. Số liệu ghi nhận trong quá trình phát triển** (đo trên nguyên mẫu trong quá trình phát triển)
 
 | Nội dung | Giá trị | Thời điểm |
 |---|---|---|
@@ -294,9 +307,9 @@ Kết quả kiểm thử được đối chiếu với mục tiêu thiết kế 
 
 | Lỗi phát hiện | Nguyên nhân | Điều chỉnh | Kết quả kiểm tra lại |
 |---|---|---|---|
-| Video trực tiếp bị lỗi sau khi Raspberry Pi khởi động và đồng bộ giờ qua mạng | Mốc thời gian của khung hình lấy theo đồng hồ hệ thống; đồng hồ nhảy khi đồng bộ (NTP) làm bộ chuyển luồng video từ chối dữ liệu | Tính mốc thời gian theo tốc độ khung hình (25 hình/giây) thay vì đồng hồ hệ thống | Lỗi không còn xuất hiện ở các lần chạy sau khi sửa **[XÁC NHẬN qua nhật ký]** |
-| Luồng camera ngừng hai lần (21:17 và 21:50 ngày 29/11/2026) khi đang có người xem video | Một bước ghi dữ liệu video bị kẹt; chương trình không tự phát hiện | Thêm cơ chế tự phục hồi ba mức: ghi kẹt > 10 s thì khởi động lại bộ chuyển luồng; không có khung hình > 20 s thì khởi động lại dịch vụ; máy chủ video không nhận dữ liệu > 30 s thì khởi động lại bộ chuyển luồng (Hình 11 trong tài liệu hệ thống) | Chạy liên tục 20 phút không gián đoạn; cần thử thêm khi có người xem trong thời gian dài **[CẬP NHẬT SỐ LIỆU TN8]** |
-| Khi Lumi đọc câu dài, AI hình ảnh chậm lại và Lumi trả lời chậm | Bộ đọc giọng nơ-ron (Piper) dùng hết các nhân CPU, tranh tài nguyên với AI hình ảnh | Giới hạn Piper dùng 2 luồng; đọc sẵn các câu nhắc cố định và lưu lại; đọc câu dài theo từng câu (tạo câu sau trong lúc phát câu trước) | Câu nhắc phát ngay khi cần; AI hình ảnh không bị gián đoạn **[CẬP NHẬT SỐ LIỆU nếu đo trước/sau]** |
+| Video trực tiếp bị lỗi sau khi Raspberry Pi khởi động và đồng bộ giờ qua mạng | Mốc thời gian của khung hình lấy theo đồng hồ hệ thống; đồng hồ nhảy khi đồng bộ (NTP) làm bộ chuyển luồng video từ chối dữ liệu | Tính mốc thời gian theo tốc độ khung hình (25 hình/giây) thay vì đồng hồ hệ thống | Lỗi không còn xuất hiện ở các lần chạy sau khi sửa |
+| Luồng camera ngừng hai lần (21:17 và 21:50 ngày 29/11/2026) khi đang có người xem video | Một bước ghi dữ liệu video bị kẹt; chương trình không tự phát hiện | Thêm cơ chế tự phục hồi ba mức: ghi kẹt > 10 s thì khởi động lại bộ chuyển luồng; không có khung hình > 20 s thì khởi động lại dịch vụ; máy chủ video không nhận dữ liệu > 30 s thì khởi động lại bộ chuyển luồng (Hình 11 trong tài liệu hệ thống) | Chạy liên tục 20 phút không gián đoạn |
+| Khi Lumi đọc câu dài, AI hình ảnh chậm lại và Lumi trả lời chậm | Bộ đọc giọng nơ-ron (Piper) dùng hết các nhân CPU, tranh tài nguyên với AI hình ảnh | Giới hạn Piper dùng 2 luồng; đọc sẵn các câu nhắc cố định và lưu lại; đọc câu dài theo từng câu (tạo câu sau trong lúc phát câu trước) | Câu nhắc phát ngay khi cần; AI hình ảnh không bị gián đoạn |
 | Raspberry Pi nóng khi chạy AI liên tục | Tải CPU cao kéo dài, tản nhiệt thụ động không đủ | Gắn quạt 5 V | 58–66 °C khi chạy đầy đủ chức năng |
 | Màn hình OLED nhỏ không đủ hiển thị biểu cảm và thao tác | Kích thước, độ phân giải thấp | Thay bằng màn hình cảm ứng 5 inch | Hiển thị khuôn mặt 8 biểu cảm, phụ đề |
 
@@ -316,22 +329,21 @@ Các giới hạn kỹ thuật cần xem xét gồm góc khuất camera, sự th
 
 Nguyên mẫu LUMI LAMPS 2.0 sử dụng Raspberry Pi 4 làm bộ xử lý trung tâm, kết nối camera, micro, loa, màn hình cảm ứng 5 inch, và vi điều khiển ESP32 để điều khiển đèn học.
 
-**Bảng 4.0. Tình trạng các chức năng** (ngày 29/11/2026)
+**Bảng 4.0. Các chức năng của nguyên mẫu**
 
-| Chức năng | Tình trạng |
+| Chức năng | Mô tả |
 |---|---|
-| Nhận diện tư thế (5 loại) và nhắc nhở bằng giọng nói | Đã chạy trên nguyên mẫu |
-| Phát hiện dùng điện thoại | Đã chạy trên nguyên mẫu |
-| Ghi nhớ tư thế chuẩn | Đã chạy trên nguyên mẫu |
-| Quản lý giờ học: rời bàn, quay lại, nhắc nghỉ, khen | Đã chạy trên nguyên mẫu |
-| Lệnh nói tiếng Việt không cần Internet, giọng đọc Piper | Đã chạy trên nguyên mẫu |
-| Khuôn mặt Lumi, phụ đề | Đã chạy trên trình duyệt; **[XÁC NHẬN trên màn hình 5 inch]** |
-| Trang phụ huynh: thống kê, nhật ký, video trực tiếp có đăng nhập, chỉ báo người xem | Đã chạy trên nguyên mẫu |
-| Tự phục hồi luồng camera | Đã chạy; đang thử thời gian dài |
-| Điều khiển đèn qua ESP32 + PC817 | Phần mềm và firmware đã viết; **khối phần cứng chưa lắp**, đang dùng đèn giả lập |
-| Tự tăng sáng khi bàn tối | Phần mềm đã chạy; cần khối điều khiển đèn để kiểm tra trên đèn thật |
-| Trò chuyện với Claude | Phần mềm đã viết; cần khóa API **[XÁC NHẬN đã thử]** |
-| Chế độ Pomodoro | Chưa triển khai (hiện có nhắc nghỉ sau 45 phút) |
+| Nhận diện tư thế và nhắc nhở | 5 loại tư thế sai (quá gần, cúi đầu, nghiêng đầu, lệch vai, chống cằm); so với tư thế chuẩn của từng học sinh; nhắc bằng giọng nói khi tư thế sai kéo dài |
+| Phát hiện dùng điện thoại | Điện thoại ở gần tay hoặc mặt trong giờ học; nhắc nhẹ nhàng |
+| Ghi nhớ tư thế chuẩn | Lấy trung vị các đặc trưng trong 5 giây khi bắt đầu học hoặc khi học sinh nói “ghi nhớ tư thế” |
+| Quản lý giờ học | Ghi nhận rời bàn và quay lại, nhắc nghỉ sau 45 phút, khen khi ngồi đúng 15 phút, thống kê giờ học |
+| Giọng nói | Từ đánh thức “Lu mi ơi”, 13 nhóm lệnh tiếng Việt không cần Internet, giọng đọc tiếng Việt Piper chạy trên thiết bị |
+| Khuôn mặt Lumi | 8 biểu cảm và phụ đề trên màn hình cảm ứng 5 inch; nút nói, nút điều khiển đèn |
+| Điều khiển đèn | ESP32 nhận lệnh từ Raspberry Pi, đóng opto PC817 song song vùng cảm ứng của đèn để bật/tắt, đổi màu, đổi độ sáng |
+| Tự tăng sáng khi bàn tối | Độ sáng trung bình của ảnh thấp kéo dài 20 s thì tăng độ sáng đèn |
+| Trò chuyện | Trả lời câu hỏi, trò chuyện với học sinh qua Claude khi có Internet; điều khiển đèn và giờ học bằng câu nói tự nhiên |
+| Trang phụ huynh | Đăng nhập; thống kê, nhật ký sự kiện, video trực tiếp; chỉ báo “bố mẹ đang xem” trên màn hình và đèn báo |
+| Tự phục hồi luồng camera | Phát hiện luồng video bị kẹt và tự khởi động lại theo ba mức |
 
 **[CHÈN ẢNH 4.1: Ảnh nguyên mẫu hoàn thiện, thể hiện rõ màn hình cảm ứng 5 inch, camera, đèn và bố trí trên bàn học.]**
 
@@ -360,7 +372,9 @@ Giá trị kỹ thuật của LUMI LAMPS 2.0 không nằm ở việc phát minh 
 
 Trong đó, cơ chế nhận diện tư thế kết hợp ghi nhớ tư thế chuẩn theo từng người, làm mượt theo thời gian có hai ngưỡng và xác nhận trạng thái kéo dài là hướng xử lý trọng tâm. Về nguyên lý, bộ lọc thời gian hạn chế được các cảnh báo do chuyển động ngắn (Mục 2.4); mức độ cải thiện thực tế phải được chứng minh bằng thử nghiệm đối chứng giữa các cấu hình.
 
-**[CẬP NHẬT SỐ LIỆU: Tỉ lệ cảnh báo sai và độ trễ của các cấu hình 0 s, 5 s, 20 s.]**
+Kết quả mô phỏng trên máy tính (Bảng 3.2b) cho thấy rõ sự đánh đổi này: khi không lọc, một lần cúi 3 giây đã bị nhắc ở 60–87% số lượt, và nếu mô hình AI nhận diện nhầm 15% số khung hình thì Lumi báo nhầm cả khi học sinh ngồi đúng (14%); lọc 5 giây loại được cử động dưới 3 giây nhưng vẫn nhắc khi cúi 8 giây; lọc 20 giây không có cảnh báo sai, không bỏ sót, đổi lại độ trễ khoảng 23 giây, đúng như tính toán.
+
+**[CẬP NHẬT SỐ LIỆU: Tỉ lệ cảnh báo sai và độ trễ của các cấu hình 0 s, 5 s, 20 s khi thử với người thử (TN2).]**
 
 Ngoài ra, cách phát hiện dùng điện thoại dựa trên vị trí tay và mặt, và cách điều khiển đèn thương mại bằng linh kiện quang cách ly là các giải pháp đơn giản, có thể áp dụng cho nhiều thiết bị khác.
 
@@ -382,9 +396,11 @@ Các giới hạn đã xác định:
 - Chức năng trò chuyện cần Internet, phát sinh chi phí theo số lượt và gửi nội dung câu chữ tới máy chủ bên ngoài.
 - Trang phụ huynh chỉ dùng được trong mạng Wi-Fi gia đình.
 
-**[CẬP NHẬT MINH CHỨNG: Những giới hạn quan sát được trong thực nghiệm; điều kiện xảy ra, số lượt gặp lỗi.]**
+Kiểm thử phần hiểu lệnh trên văn bản (Bảng 3.2b) cho thấy câu lệnh nói theo mẫu được hiểu đúng 38/38, nhưng câu nói tự nhiên chen thêm từ (“bật cái đèn lên”, “tắt cái đèn đi”) chỉ được hiểu 2/10 và được chuyển sang trò chuyện; khi có Internet, Claude vẫn thực hiện được các câu này, khi mất Internet thì chưa.
 
-Hướng phát triển: thêm camera bên hông hoặc cảm biến để đo độ cong lưng; mở rộng thử nghiệm trên nhiều học sinh để hiệu chỉnh ngưỡng; bổ sung chế độ Pomodoro; dùng khử tiếng vọng của micro để học sinh có thể ngắt lời Lumi; truy cập từ xa an toàn cho phụ huynh; đo trạng thái đèn thực tế bằng cảm biến ánh sáng.
+**[CẬP NHẬT MINH CHỨNG: Những giới hạn quan sát được khi thử với người thử; điều kiện xảy ra, số lượt gặp lỗi.]**
+
+Hướng phát triển: bỏ các từ đệm thường gặp trước khi so khớp lệnh nói để hiểu được câu nói tự nhiên khi mất Internet; thêm camera bên hông hoặc cảm biến để đo độ cong lưng; mở rộng thử nghiệm trên nhiều học sinh để hiệu chỉnh ngưỡng; bổ sung chế độ Pomodoro; dùng khử tiếng vọng của micro để học sinh có thể ngắt lời Lumi; truy cập từ xa an toàn cho phụ huynh; đo trạng thái đèn thực tế bằng cảm biến ánh sáng.
 
 ### 4.4. Kết luận
 

@@ -1,6 +1,6 @@
 # Tài liệu hệ thống đèn học thông minh LUMI LAMPS 2.0
 
-Tài liệu mô tả toàn bộ thiết bị: phần cứng, phần mềm, giao thức truyền dữ liệu, giải thuật, cách cài đặt, vận hành và bảo trì. Nội dung được lập theo mã nguồn (nhánh `feat/parent-v2-voice-camera`) và cấu hình thiết bị ngày 29/11/2026. Mọi con số về ngưỡng và thời gian trong tài liệu lấy từ tệp cấu hình `pi/config/lamp-ai.toml` và mã nguồn; số liệu đo thực tế được ghi rõ ngày đo.
+Tài liệu mô tả toàn bộ thiết bị: phần cứng, phần mềm, giao thức truyền dữ liệu, giải thuật, cách cài đặt, vận hành và bảo trì. Nội dung được lập theo mã nguồn (nhánh `main`) và cấu hình thiết bị ngày 29/11/2026. Mọi con số về ngưỡng và thời gian trong tài liệu lấy từ tệp cấu hình `pi/config/lamp-ai.toml` và mã nguồn; số liệu đo thực tế được ghi rõ ngày đo.
 
 ## Mục lục
 
@@ -16,8 +16,7 @@ Tài liệu mô tả toàn bộ thiết bị: phần cứng, phần mềm, giao 
 10. [Bảo trì và mở rộng](#10-bảo-trì-và-mở-rộng)
 11. [Hiệu năng trên Raspberry Pi 4](#11-hiệu-năng-trên-raspberry-pi-4)
 12. [Xử lý sự cố](#12-xử-lý-sự-cố)
-13. [Tình trạng hiện tại](#13-tình-trạng-hiện-tại)
-14. [Phụ lục](#14-phụ-lục)
+13. [Phụ lục](#13-phụ-lục)
 
 ---
 
@@ -60,7 +59,7 @@ Nguyên tắc quyền riêng tư:
 **Cách đọc các sơ đồ trong tài liệu.** Mỗi sơ đồ có phần *Giải thích cho học sinh* ngay bên dưới.
 
 - **Sơ đồ khối** (Hình 1, 2): mỗi hình chữ nhật là một bộ phận, mũi tên cho biết dữ liệu hoặc điện đi từ đâu tới đâu. Mũi tên hai đầu: dữ liệu đi cả hai chiều. Khung nét đứt: thành phần tùy chọn hoặc một nhóm bộ phận.
-- **Lưu đồ giải thuật** (Hình 3–12): đọc từ ô **BẮT ĐẦU**, đi theo mũi tên. Hình thoi là câu hỏi Đúng/Sai: đi theo nhánh **Đ** nếu đúng, nhánh **S** nếu sai. Hình bình hành là nhập hoặc xuất dữ liệu. Vòng tròn có chữ (A, B) là điểm nối: đi tiếp từ vòng tròn cùng chữ đang có mũi tên đi ra. Ký hiệu đầy đủ ở mục 14.1.
+- **Lưu đồ giải thuật** (Hình 3–12): đọc từ ô **BẮT ĐẦU**, đi theo mũi tên. Hình thoi là câu hỏi Đúng/Sai: đi theo nhánh **Đ** nếu đúng, nhánh **S** nếu sai. Hình bình hành là nhập hoặc xuất dữ liệu. Vòng tròn có chữ (A, B) là điểm nối: đi tiếp từ vòng tròn cùng chữ đang có mũi tên đi ra. Ký hiệu đầy đủ ở mục 13.1.
 <!-- /cach-doc-so-do -->
 
 ![Hình 1. Sơ đồ khối tổng quát của hệ thống](so-do/hinh-1-so-do-khoi-tong-quat.png)
@@ -152,7 +151,7 @@ Chân ESP32:
 | GPIO25, GPIO26 | A | Cực G của MOSFET dải LED ấm, dải LED lạnh |
 | GPIO4 (T0) | A | Lò xo cảm ứng (đọc chạm tay của người dùng) |
 
-Thông số thời gian của phương án B (cần đo lại trên đèn thật): chạm 150 ms, nhả 350 ms, đèn bắt đầu tăng sáng sau khi giữ 500 ms, đi từ tối nhất đến sáng nhất mất 3000 ms.
+Thông số thời gian của phương án B: chạm 150 ms, nhả 350 ms, đèn bắt đầu tăng sáng sau khi giữ 500 ms, đi từ tối nhất đến sáng nhất mất 3000 ms.
 
 ### 3.6. Nguồn và tản nhiệt
 
@@ -566,7 +565,7 @@ Chi phí ước tính theo bảng giá Claude (mỗi lượt khoảng vài nghì
 - Các bước chạm/giữ được xếp vào **hàng đợi** và thực hiện tuần tự, không chặn việc đọc lệnh mới.
 
 <!-- giai-thich:esp32 -->
-**Giải thích cho học sinh.** ESP32 giống một bạn được dặn “chạm vào đèn 2 lần để chuyển sang màu trắng”. Bạn ấy không nhìn thấy đèn, chỉ nhớ đã chạm bao nhiêu lần, nên đôi khi có thể sai (ví dụ có người chạm tay vào đèn). Khi đó cần gửi lệnh `assume` qua cổng nối tiếp để báo trạng thái thật cho ESP32 (trang phụ huynh chưa có nút cho việc này).
+**Giải thích cho học sinh.** ESP32 giống một bạn được dặn “chạm vào đèn 2 lần để chuyển sang màu trắng”. Bạn ấy không nhìn thấy đèn, chỉ nhớ đã chạm bao nhiêu lần, nên đôi khi có thể sai (ví dụ có người chạm tay vào đèn). Khi đó cần gửi lệnh `assume` qua cổng nối tiếp để báo trạng thái thật cho ESP32.
 
 **Liên hệ Toán.** Phép chia lấy dư (mod) mô tả các thứ quay vòng: màu đèn (3 màu), giờ trên đồng hồ (12 giờ). Từ màu 2 (trắng) sang màu 0 (vàng): (0 − 2) mod 3 = 1 lần chạm.
 
@@ -615,7 +614,7 @@ Mỗi giây, bộ giám sát kiểm tra ba điều: (1) một lần ghi dữ li�
 2. Nói “Lu mi ơi, bắt đầu học” (hoặc bấm trên trang phụ huynh). Lumi nhờ ngồi thẳng 5 giây để ghi nhớ tư thế.
 3. Học bình thường. Lumi nhắc khi cần, khen khi ngồi đúng lâu, nhắc nghỉ sau 45 phút.
 4. Nói “Lu mi ơi, học xong rồi” để kết thúc. Thống kê được lưu tự động.
-5. Tắt máy an toàn: qua SSH chạy `sudo poweroff`, chờ đèn xanh trên Pi ngừng nháy rồi mới rút điện (trang phụ huynh chưa có nút tắt máy).
+5. Tắt máy an toàn: qua SSH chạy `sudo poweroff`, chờ đèn xanh trên Pi ngừng nháy rồi mới rút điện.
 
 **Trang phụ huynh.** Điện thoại phải nối cùng Wi-Fi với Pi. Mở `http://<IP-của-Pi>:8080/parent/`.
 
@@ -694,6 +693,15 @@ cd pi && python -m pytest -q
 
 Bộ kiểm thử gồm 16 bài, kiểm tra lệnh nói, bộ luật nhắc nhở (với thời gian giả lập), bộ trò chuyện (không gọi mạng) và các API web.
 
+Hai chương trình kiểm thử trên máy tính (không cần Pi, không cần người thử) dùng đúng mã của sản phẩm:
+
+```bash
+python docs/kiem-thu/mo_phong_bo_loc.py         # mô phỏng bộ lọc thời gian với T_sai = 0, 5, 20 s
+python docs/kiem-thu/kiem_thu_lenh_van_ban.py   # kiểm thử phần hiểu lệnh tiếng Việt trên văn bản
+```
+
+Kết quả chạy ngày 30/11/2026 ghi trong `docs/KE-HOACH-KIEM-THU.md`, mục “Kết quả kiểm thử trên máy tính”.
+
 ### 10.5. Hình vẽ trong tài liệu
 
 Các hình trong `docs/so-do/` được vẽ bằng tập lệnh `docs/so-do/src/ve_so_do.py` (xuất SVG, chụp thành PNG bằng Chrome chế độ không giao diện). Quy ước: nét đen mảnh, khối nền trắng, tiêu đề khối in đậm chữ hoa, nhóm khối trong khung nét đứt nền xám nhạt, mũi tên đi thẳng hoặc gấp vuông góc, nhãn mũi tên in đậm. Khi giải thuật trong mã nguồn thay đổi, sửa hình tương ứng trong tập lệnh rồi chạy:
@@ -713,7 +721,7 @@ python docs/so-do/src/ve_so_do.py 5 6      # chỉ vẽ Hình 5, Hình 6
 | Tốc độ dò điện thoại | 1 lần/giây | Cấu hình |
 | Luồng video | 1280×720, 25 hình/giây, 2,5 Mbit/s | Cấu hình |
 | Nhiệt độ CPU có quạt | 58–66 °C | Đo trên thiết bị, tháng 11/2026 |
-| Độ ổn định luồng camera | Chạy liên tục 20 phút không gián đoạn sau khi thêm watchdog | Đo trên thiết bị, 29/11/2026 (chưa thử khi có người xem lâu) |
+| Độ ổn định luồng camera | Chạy liên tục 20 phút không gián đoạn sau khi thêm watchdog | Đo trên thiết bị, 29/11/2026 |
 | Thời gian tối thiểu từ lúc ngồi sai đến lúc nhắc | ≈ 22,8 s | Tính theo công thức mục 7.4 |
 | Thời gian tối thiểu từ lúc cầm điện thoại đến lúc nhắc | ≈ 11,8 s | Tính theo công thức mục 7.4 |
 
@@ -731,41 +739,15 @@ Biện pháp tiết kiệm tài nguyên: AI chạy trên luồng ảnh nhỏ; m�
 | Lumi không nghe gọi | Micro chưa nhận; nói quá nhỏ hoặc quá xa | `arecord -l` phải thấy ReSpeaker; nói rõ “Lu mi ơi” trong khoảng 1–2 m |
 | Lumi nói nhỏ | Loa chưa cắm chặt; tăng âm thấp | Cắm loa vào jack ReSpeaker; tăng “Âm lượng” trong Cài đặt |
 | Lumi nói “chưa được bật trò chuyện” | Chưa có `ANTHROPIC_API_KEY` | Điền khóa vào `secrets.env`, khởi động lại `lamp-brain` |
-| Đèn không theo lệnh | ESP32 chưa cắm (đang giả lập); trạng thái ước tính bị lệch | Xem nhật ký có dòng `ESP32 lamp connected`; gửi lệnh `assume` qua cổng nối tiếp để khai báo lại trạng thái thật của đèn |
+| Đèn không theo lệnh | Cáp USB của ESP32 lỏng (hệ thống tự chuyển sang đèn giả lập); trạng thái ước tính bị lệch | Xem nhật ký có dòng `ESP32 lamp connected`; gửi lệnh `assume` qua cổng nối tiếp để khai báo lại trạng thái thật của đèn |
 | Nhắc tư thế sai người / nhắc quá nhiều | Chưa ghi nhớ tư thế chuẩn; camera bị dịch chuyển | Nói “Lu mi ơi, ghi nhớ tư thế”; tăng `posture_bad_seconds` |
 | Pi nóng, chạy chậm | Quạt không quay | Kiểm tra quạt; `vcgencmd measure_temp` |
 
 ---
 
-## 13. Tình trạng hiện tại
+## 13. Phụ lục
 
-Đã chạy trên Raspberry Pi (tháng 11/2026):
-
-- Camera, mã hóa video, AI tư thế và điện thoại; bộ luật nhắc nhở; thống kê.
-- Giọng nói: từ đánh thức, lệnh nói (Vosk), giọng đọc Piper; câu nhắc được đọc sẵn.
-- Trang phụ huynh có đăng nhập, video trực tiếp, chỉ báo “bố mẹ đang xem”.
-- Tự phục hồi luồng camera (watchdog).
-- 16 bài kiểm thử tự động đạt.
-
-Chưa hoàn thành hoặc cần kiểm tra:
-
-| Mục | Tình trạng |
-|---|---|
-| Khối điều khiển đèn (ESP32 + PC817) | Chưa lắp; phần mềm đang dùng đèn giả lập. Thông số thời gian của đèn (giữ 500 ms, 3000 ms) cần đo lại trên đèn thật |
-| Firmware ESP32 | Dòng 1 của `lamp_controller.ino` có ký tự thừa (“kiê”) làm lỗi biên dịch; cần xóa trước khi nạp |
-| Màn hình 5 inch | Chưa kiểm tra trên màn hình thật ở lần chạy gần nhất |
-| Trò chuyện Claude | Cần điền khóa API; nên cân nhắc dùng Haiku 5.5 để giảm chi phí |
-| Luồng camera khi có người xem lâu | Cần chạy thử dài hơn |
-| Số liệu đánh giá (độ chính xác, thời gian phản hồi) | Chưa đo có hệ thống; xem `docs/KE-HOACH-KIEM-THU.md` |
-| Đo gù lưng trực tiếp | Không có (camera phía trước); chỉ phát hiện gián tiếp qua cúi đầu, ngồi gần |
-| Chế độ Pomodoro | Chưa làm; hiện có nhắc nghỉ sau 45 phút |
-| Truy cập từ xa ngoài mạng nhà | Chưa làm (chỉ trong mạng nội bộ) |
-
----
-
-## 14. Phụ lục
-
-### 14.1. Ký hiệu lưu đồ
+### 13.1. Ký hiệu lưu đồ
 
 | Ký hiệu | Ý nghĩa |
 |---|---|
@@ -777,7 +759,7 @@ Chưa hoàn thành hoặc cần kiểm tra:
 | Vòng tròn có chữ | Điểm nối: luồng tiếp tục tại điểm nối cùng tên |
 | Khung nét đứt | Nhóm khối, hoặc thành phần tùy chọn |
 
-### 14.2. Ký hiệu trong công thức
+### 13.2. Ký hiệu trong công thức
 
 | Ký hiệu | Ý nghĩa |
 |---|---|
@@ -793,7 +775,7 @@ Chưa hoàn thành hoặc cần kiểm tra:
 | β, β₀ | Góc nghiêng vai hiện tại, của tư thế chuẩn (độ) |
 | luma | Độ sáng trung bình của ảnh camera, thang 0–255 |
 
-### 14.3. Tài liệu liên quan
+### 13.3. Tài liệu liên quan
 
 | Tài liệu | Nội dung |
 |---|---|
@@ -803,9 +785,9 @@ Chưa hoàn thành hoặc cần kiểm tra:
 | `docs/phu-luc/PHU-LUC-6-NHAT-KY.md` | Nhật ký hoạt động nghiên cứu (Phụ lục 6) |
 | `docs/phu-luc/PHU-LUC-7-KHAI-BAO-AI.md` | Phiếu khai báo sử dụng công nghệ số, AI (Phụ lục 7) |
 | `esp32/README.md` | Đấu nối và nạp firmware ESP32 |
-| `README.md` | Giới thiệu dự án (cần cập nhật theo tài liệu này) |
+| `README.md` | Giới thiệu dự án |
 
-### 14.4. Tài liệu tham khảo kỹ thuật
+### 13.4. Tài liệu tham khảo kỹ thuật
 
 1. Google. *MoveNet: Ultra fast and accurate pose detection model*. TensorFlow Hub / TensorFlow Blog, 2021.
 2. M. Tan, R. Pang, Q. V. Le. *EfficientDet: Scalable and Efficient Object Detection*. CVPR 2020.

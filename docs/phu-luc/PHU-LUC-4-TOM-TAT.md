@@ -23,7 +23,7 @@ Kết hợp khảo sát nhu cầu, so sánh phương án kỹ thuật, thiết k
 
 ### 3. Quá trình thực hiện
 
-Khảo sát nhu cầu, so sánh giải pháp, thiết kế sơ đồ khối và mạch điện, lắp ráp nguyên mẫu, lập trình các chức năng, tích hợp hệ thống, kiểm thử trong những điều kiện khác nhau, phân tích dữ liệu và điều chỉnh sản phẩm. Trong quá trình hoàn thiện, màn hình OLED được thay bằng màn hình cảm ứng 5 inch; phương án đèn LED tự chế được thay bằng đèn LED thương mại điều khiển qua vi điều khiển ESP32 và linh kiện quang cách ly để bảo đảm an toàn điện.
+Dự án thực hiện từ ngày 10/11/2026 đến ngày 29/11/2026, kiểm thử ngày 30/11/2026. Các bước: khảo sát nhu cầu, so sánh giải pháp, thiết kế sơ đồ khối và mạch điện, lắp ráp nguyên mẫu, lập trình các chức năng, tích hợp hệ thống, kiểm thử trong những điều kiện khác nhau, phân tích dữ liệu và điều chỉnh sản phẩm. Trong quá trình hoàn thiện, màn hình OLED được thay bằng màn hình cảm ứng 5 inch; phương án đèn LED tự chế được thay bằng đèn LED thương mại điều khiển qua vi điều khiển ESP32 và linh kiện quang cách ly để bảo đảm an toàn điện.
 
 ### 4. Kết quả chính
 
@@ -31,9 +31,12 @@ LUMI LAMPS 2.0 là đèn học All-in-One dùng máy tính nhúng Raspberry Pi 4
 
 - Độ chính xác nhận diện tư thế (F1 trung bình): .......... (với ...... lượt thử)
 - Thời gian phản hồi cảnh báo tư thế: .......... (giây)
-- Tỉ lệ cảnh báo sai với chuyển động ngắn: không lọc .......... % / có lọc .......... %
+- Tỉ lệ cảnh báo sai với chuyển động ngắn (thử với người thật): không lọc .......... % / có lọc .......... %
+- Mô phỏng bộ lọc thời gian trên máy tính (30/11/2026, 200 lượt mỗi cấu hình): khi cúi ngắn 3 giây, tỉ lệ cảnh báo sai 87% nếu không lọc, 0% khi lọc 5 giây và 20 giây; lọc 20 giây không cảnh báo sai với cử động đến 8 giây, độ trễ nhắc 22,8 giây
 - Tỉ lệ phát hiện đúng việc dùng điện thoại: .......... (%)
 - Tỉ lệ thực hiện đúng lệnh nói: .......... (%)
+- Kiểm thử phần hiểu lệnh tiếng Việt trên văn bản (30/11/2026, 58 câu): 86,2% đúng; lệnh theo mẫu 100%; câu trò chuyện không bị nhầm thành lệnh 100%
+- Kiểm thử tự động phần mềm: 16/16 bài đạt
 - Tỉ lệ dữ liệu hiển thị đúng trên trang phụ huynh: .......... (%); các chức năng vẫn hoạt động khi mất Internet: ..........
 - Kết quả khảo sát mức độ hài lòng của học sinh: ..........
 
