@@ -171,7 +171,11 @@ class Store:
         return out
 
     # ---- maintenance -----------------------------------------------------
-    def prune_tts_cache(self, keep: int = 400) -> None:
-        files = sorted((self.dir / "tts_cache").glob("*.wav"), key=lambda p: p.stat().st_mtime)
+    def prune_tts_cache(self, keep: int = 3000) -> None:
+        """Drop the least recently used sentences. Pre-rendered reminders, English words and story
+        sentences add up to ~1000 files (~100 KB each), so keep plenty; "_*.wav" (beep, game
+        sounds) are made once at start-up and are never pruned."""
+        files = sorted((p for p in (self.dir / "tts_cache").glob("*.wav") if not p.name.startswith("_")),
+                       key=lambda p: p.stat().st_mtime)
         for p in files[:-keep]:
             p.unlink(missing_ok=True)

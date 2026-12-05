@@ -35,7 +35,7 @@ apt-get install -y python3-venv python3-picamera2 python3-numpy ffmpeg curl unzi
 step "Copy ứng dụng vào $APP"
 install -d "$APP" "$MODELS" "$APP/electron"
 rm -rf "$APP/lamp_ai" "$APP/web" "$APP/hooks"
-cp -r "$SRC/lamp_ai" "$SRC/web" "$SRC/hooks" "$APP/"
+cp -r "$SRC/lamp_ai" "$SRC/web" "$SRC/hooks" "$SRC/media" "$SRC/scripts" "$APP/"
 cp "$SRC/electron/package.json" "$SRC/electron/main.js" "$SRC/electron/start.sh" "$APP/electron/"
 find "$APP/lamp_ai" -name '__pycache__' -prune -exec rm -rf {} +
 chmod 755 "$APP/hooks/viewer_hook.py" "$APP/electron/start.sh"
@@ -62,6 +62,13 @@ install -d "$MODELS/piper"
 PV=https://huggingface.co/rhasspy/piper-voices/resolve/main/vi/vi_VN/vais1000/medium/vi_VN-vais1000-medium
 dl "$PV.onnx" "$MODELS/piper/vi_VN-vais1000-medium.onnx" || echo "!! Không tải được giọng Piper, sẽ dùng espeak"
 dl "$PV.onnx.json" "$MODELS/piper/vi_VN-vais1000-medium.onnx.json" || true
+# English voice for "Học từ mới" and the English games
+PE=https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium
+dl "$PE.onnx" "$MODELS/piper/en_US-lessac-medium.onnx" || echo "!! Không tải được giọng tiếng Anh, sẽ dùng espeak"
+dl "$PE.onnx.json" "$MODELS/piper/en_US-lessac-medium.onnx.json" || true
+
+step "Nhạc, sách nói và video mẫu (giấy phép tự do, xem media/downloads.json)"
+python3 "$APP/scripts/fetch_media.py" "$APP/media" || echo "!! Một số file mẫu chưa tải được, chạy lại install.sh sau"
 
 step "MediaMTX $MEDIAMTX_VERSION"
 if [ "$("$MTX/mediamtx" --version 2>/dev/null || true)" != "$MEDIAMTX_VERSION" ]; then

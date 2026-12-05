@@ -20,6 +20,20 @@ COMMANDS: list[tuple[list[str], dict]] = [
     (["mấy giờ rồi"], {"time": True}),
     (["dừng lại", "im lặng"], {"stop": True}),
     (["ghi nhớ tư thế"], {"calibrate": True}),
+    # entertainment & learning
+    (["mở nhạc", "bật nhạc", "nghe nhạc", "phát nhạc", "nhạc thư giãn"], {"media": "music"}),
+    (["nghe truyện", "đọc truyện", "kể truyện", "sách nói", "nghe sách nói"], {"media": "books"}),
+    (["xem video", "mở video", "bật video", "xem phim hoạt hình"], {"media": "videos"}),
+    (["học từ mới", "học tiếng anh", "học từ vựng"], {"app": "words"}),
+    (["chơi trò chơi", "chơi game", "trò chơi tiếng anh"], {"app": "games"}),
+    (["bài tiếp theo", "bài tiếp", "bài khác", "chuyển bài"], {"media_ctl": "next"}),
+    (["tạm dừng"], {"media_ctl": "pause"}),
+    (["tiếp tục", "phát tiếp", "nghe tiếp"], {"media_ctl": "resume"}),
+    (["tắt nhạc", "dừng nhạc", "tắt video", "dừng video", "tắt truyện", "dừng truyện", "dừng phát"],
+     {"media_ctl": "stop"}),
+    (["to lên", "to hơn", "vặn to"], {"media_vol": 15}),
+    (["nhỏ lại", "nhỏ hơn", "vặn nhỏ"], {"media_vol": -15}),
+    (["về màn hình chính", "thoát ra"], {"app": None}),
 ]
 
 

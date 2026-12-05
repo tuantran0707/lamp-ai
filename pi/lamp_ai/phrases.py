@@ -70,6 +70,18 @@ PHRASES: dict[str, list[str]] = {
         "Mình chỉnh đèn sang chế độ học rồi nhé: {light}, {brightness} phần trăm.",
     ],
     "parent_msg": ["Bố mẹ nhắn cho bạn nè: {text}"],
+    # entertainment & learning
+    "media_music": ["Mình mở nhạc nhé: {title}.", "Nhạc đây: {title}. Chúc bạn nghe vui!"],
+    "media_book": ["Mình kể truyện {title} nhé.", "Cùng nghe truyện {title} nào!"],
+    "media_book_wait": ["Mình đang chuẩn bị truyện, đợi mình một chút nhé."],
+    "media_video": ["Bạn chọn video trên màn hình nhé.", "Video đây, bạn chạm vào video muốn xem nhé."],
+    "media_empty": ["Mình chưa có {what} nào. Bố mẹ có thể thêm trong trang phụ huynh nhé."],
+    "media_volume": ["Âm lượng {volume} phần trăm."],
+    "app_words": ["Cùng học từ mới nào!", "Học từ mới thôi! Bạn chọn chủ đề trên màn hình nhé."],
+    "app_games": ["Cùng chơi trò chơi tiếng Anh nào! Bạn chọn trò chơi trên màn hình nhé."],
+    "fun_study": ["Đang trong giờ học mà {name}. Học xong mình cùng {what} nhé!",
+                  "Mình tập trung học đã nhé, xong giờ học rồi {what} sau."],
+    "fun_limit": ["Hôm nay {name} đã xem video và chơi trò chơi {minutes} phút rồi. Mình cho mắt nghỉ ngơi nhé!"],
 }
 
 

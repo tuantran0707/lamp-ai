@@ -1,0 +1,5 @@
+# downloaded by scripts/fetch_media.py (large, not kept in git)
+music/
+videos/
+books/*.mp3
+books/catalog.json

@@ -7,6 +7,7 @@ Access rules:
   /parent/, /api/parent/*   parent login: session cookie from the login page, or HTTP Basic
                             (PARENT_PASSWORD in secrets.env; changing it signs everyone out)
   /api/internal/*           localhost only (camera service -> brain)
+  /api/media, /api/english, /media/*   open (library listing, video files and thumbnails for the screen)
 """
 from __future__ import annotations
 
@@ -30,8 +31,10 @@ LOCAL = {"127.0.0.1", "::1", "localhost"}
 EDITABLE_RULES = ("posture_bad_seconds", "posture_cooldown_s", "alert_gap_s", "too_close_ratio",
                   "head_down_ratio", "head_tilt_deg", "shoulder_tilt_deg", "phone_seconds",
                   "phone_cooldown_s", "absent_seconds", "break_after_min", "praise_after_min",
-                  "dark_luma", "calibrate_on_study_start")
+                  "dark_luma", "calibrate_on_study_start", "break_repeat_min", "praise_cooldown_min",
+                  "dark_seconds", "dark_cooldown_min", "greet_after_absent_min")
 SESSION_COOKIE = "lumi_session"
+MAX_UPLOAD = 1024 * 1024 * 1024   # 1 GB per file
 LOGIN_MAX_FAILS = 5          # per IP ...
 LOGIN_WINDOW_S = 300         # ... within 5 minutes
 
@@ -173,6 +176,8 @@ def make_app(brain, cfg: dict) -> web.Application:
                         log.exception("ui message %s", data)
         finally:
             brain.clients.pop(ws, None)
+            if not any(not parent for parent in brain.clients.values()):
+                brain.on_screen_gone()   # the screen closed or reloaded: nothing is open on it any more
         return ws
 
     async def vision_in(req):
@@ -246,6 +251,9 @@ def make_app(brain, cfg: dict) -> web.Application:
             "llm": {"daily_turn_limit": int(brain.llm_cfg.get("daily_turn_limit", 80)),
                     "model": brain.agent.model},
             "voice": brain.tts.settings(),
+            "fun": {"allow_in_study": bool(brain.fun_cfg.get("allow_in_study", False)),
+                    "daily_limit_min": int(brain.fun_cfg.get("daily_limit_min", 45) or 0),
+                    "volume": int(brain.fun_cfg.get("volume", 70))},
             "baseline": brain.engine.baseline,
         })
 
@@ -267,7 +275,15 @@ def make_app(brain, cfg: dict) -> web.Application:
         v = data.get("voice") or {}
         voice = {k: float(v[k]) if k == "volume_boost_db" else int(v[k])
                  for k in ("volume_boost_db", "speed", "pitch") if v.get(k) is not None} or None
-        brain.apply_settings(rules=rules or None, lamp=lamp, llm=llm, voice=voice)
+        f = data.get("fun") if isinstance(data.get("fun"), dict) else {}
+        fun = {}
+        if "allow_in_study" in f:
+            fun["allow_in_study"] = bool(f["allow_in_study"])
+        if f.get("daily_limit_min") is not None:
+            fun["daily_limit_min"] = max(0, min(600, int(f["daily_limit_min"])))
+        if f.get("volume") is not None:
+            fun["volume"] = max(0, min(100, int(f["volume"])))
+        brain.apply_settings(rules=rules or None, lamp=lamp, llm=llm, voice=voice, fun=fun or None)
         return await get_settings(req)
 
     async def p_say(req):
@@ -296,6 +312,69 @@ def make_app(brain, cfg: dict) -> web.Application:
         await brain.on_ui_message(data)
         return web.json_response({"ok": True, "state": brain.state()})
 
+    # ---- entertainment & learning ------------------------------------------
+    def media_item(req, kind: str | None = None):
+        item = brain.library.get(req.match_info["id"])
+        if not item or (kind and item["kind"] != kind):
+            raise web.HTTPNotFound()
+        return item
+
+    async def media_list(_):
+        return web.json_response({**brain.library.listing(), "playing": brain.audio.state()})
+
+    async def media_file(req):
+        return web.FileResponse(media_item(req)["file"])
+
+    async def media_thumb(req):
+        path = await brain.library.thumb(media_item(req, "videos"))
+        if not path:
+            raise web.HTTPNotFound()
+        return web.FileResponse(path, headers={"Cache-Control": "max-age=86400"})
+
+    async def media_book(req):
+        item = media_item(req, "books")
+        if not item["story"]:
+            return web.json_response({"id": item["id"], "title": item["title"], "paragraphs": [], "marks": []})
+        return web.json_response(brain.library.book_text(item))
+
+    async def english_data(_):
+        return web.json_response(brain.english.public())
+
+    async def p_fun(_):
+        return web.json_response({"english": brain.english.summary(), "fun": brain.fun_status(),
+                                  "library": brain.library.listing()})
+
+    async def p_media_upload(req):
+        kind = req.match_info["kind"]
+        reader = await req.multipart()
+        saved = []
+        while (part := await reader.next()) is not None:
+            if not part.filename:
+                continue
+            try:
+                dst = brain.library.user_path(kind, part.filename)
+            except ValueError as e:
+                return web.json_response({"ok": False, "error": str(e)}, status=400)
+            tmp, size = dst.with_name(dst.name + ".part"), 0
+            with open(tmp, "wb") as fh:
+                while chunk := await part.read_chunk(1 << 20):
+                    size += len(chunk)
+                    if size > MAX_UPLOAD:
+                        fh.close()
+                        tmp.unlink(missing_ok=True)
+                        return web.json_response({"ok": False, "error": "File quá lớn (tối đa 1 GB)"}, status=413)
+                    fh.write(chunk)
+            tmp.replace(dst)
+            saved.append(dst.name)
+        brain.library.scan()
+        await brain.broadcast({"type": "library"})
+        return web.json_response({"ok": bool(saved), "saved": saved, "library": brain.library.listing()})
+
+    async def p_media_delete(req):
+        ok = brain.library.delete(req.match_info["id"])
+        await brain.broadcast({"type": "library"})
+        return web.json_response({"ok": ok, "library": brain.library.listing()}, status=200 if ok else 404)
+
     r.add_get("/", index)
     r.add_get("/screen/", screen)
     r.add_get("/parent", parent)
@@ -322,5 +401,13 @@ def make_app(brain, cfg: dict) -> web.Application:
     r.add_post("/api/parent/say", p_say)
     r.add_post("/api/parent/chat", p_chat)
     r.add_post("/api/parent/action", p_action)
+    r.add_get("/api/media", media_list)
+    r.add_get("/api/media/book/{id}", media_book)
+    r.add_get("/media/file/{id}", media_file)
+    r.add_get("/media/thumb/{id}.jpg", media_thumb)
+    r.add_get("/api/english", english_data)
+    r.add_get("/api/parent/fun", p_fun)
+    r.add_post("/api/parent/media/{kind}", p_media_upload)
+    r.add_delete("/api/parent/media/{id}", p_media_delete)
     r.add_static("/static/", web_root)
     return app

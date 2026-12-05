@@ -6,10 +6,8 @@
 <meta name="theme-color" content="#4f46e5">
 <title>Lumi · Phụ huynh</title>
 <script>try { const t = localStorage.getItem('lumi-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<!-- web font is optional: loaded without blocking so the page still opens instantly when the home has no Internet -->
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+<!-- Be Vietnam Pro (OFL) is bundled on the Pi: the page looks the same with no Internet -->
+<link rel="stylesheet" href="/static/fonts/fonts.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%236366f1'/%3E%3Cstop offset='1' stop-color='%2322d3ee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/static/parent/parent.css">
 </head>
@@ -60,6 +58,7 @@
       <button data-tab="overview" class="active"><svg><use href="#i-home"/></svg><span>Tổng quan</span></button>
       <button data-tab="stats"><svg><use href="#i-chart"/></svg><span>Thống kê</span></button>
       <button data-tab="chat"><svg><use href="#i-chat"/></svg><span>Trò chuyện</span></button>
+      <button data-tab="fun"><svg><use href="#i-play"/></svg><span>Giải trí &amp; học</span></button>
       <button data-tab="profile"><svg><use href="#i-user"/></svg><span>Hồ sơ của con</span></button>
       <button data-tab="settings"><svg><use href="#i-gear"/></svg><span>Cài đặt</span></button>
     </nav>
@@ -190,6 +189,10 @@
           <div id="stats-bars" class="chart"></div>
         </div>
         <div class="card">
+          <div class="card-head"><h2><svg><use href="#i-posture"/></svg>Nhắc nhở theo loại · 7 ngày</h2><span class="muted" id="alert-total"></span></div>
+          <div id="alert-breakdown" class="hbars"></div>
+        </div>
+        <div class="card">
           <div class="card-head"><h2>Chi tiết theo ngày</h2></div>
           <div class="table-wrap"><table class="tbl" id="stats-table"></table></div>
         </div>
@@ -247,6 +250,28 @@
       </section>
 
       <!-- SETTINGS -->
+      <section id="tab-fun" class="tab hidden">
+        <div class="kpis" id="fun-kpis"></div>
+        <div class="card">
+          <div class="card-head"><h2><svg><use href="#i-book"/></svg>Tiếng Anh của con</h2><span class="muted">Từ được tính là "đã thuộc" khi con trả lời đúng nhiều hơn sai ít nhất 3 lần, hoặc tự đánh dấu "Mình nhớ rồi"</span></div>
+          <div class="eng-grid">
+            <div class="eng-ring-box"><div id="eng-ring"></div></div>
+            <div><div class="sub-h">Tiến độ theo chủ đề</div><div id="eng-topics" class="hbars compact"></div></div>
+          </div>
+          <div class="sub-h">Kỷ lục trò chơi</div>
+          <div id="eng-best" class="game-cards"></div>
+          <div class="set-row"><div><div class="t">Từ con hay nhầm</div><div class="d">Lumi sẽ cho con ôn ở mục "Ôn từ khó"</div></div><div class="tags" id="eng-hard"></div></div>
+          <div class="set-row"><div><div class="t">Từ đã thuộc gần đây</div></div><div class="tags" id="eng-learned"></div></div>
+          <div class="sub-h">Lượt chơi gần đây</div>
+          <div class="table-wrap"><table class="tbl" id="eng-history"></table></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2><svg><use href="#i-play"/></svg>Thư viện sách nói, nhạc &amp; video</h2></div>
+          <p class="muted">File bố mẹ tải lên chỉ lưu trên đèn. Sách nói nhận file âm thanh hoặc truyện dạng .txt (dòng đầu "# Tên truyện"); nhạc: mp3, ogg, m4a…; video: mp4, webm. Chỉ dùng nội dung bố mẹ có quyền sử dụng.</p>
+          <div id="media-lib"></div>
+        </div>
+      </section>
+
       <section id="tab-settings" class="tab hidden">
         <div class="card">
           <div class="card-head"><h2><svg><use href="#i-speaker"/></svg>Giọng nói &amp; âm thanh</h2><span class="badge" id="tts-badge">—</span></div>

@@ -1,0 +1,974 @@
+{
+ "source": "Pictures: Twemoji by Twitter/X and contributors (jdecked/twemoji 15.1), CC BY 4.0",
+ "topics": [
+  {
+   "id": "animals",
+   "name": "Con vật"
+  },
+  {
+   "id": "food",
+   "name": "Hoa quả và đồ ăn"
+  },
+  {
+   "id": "colors",
+   "name": "Màu sắc"
+  },
+  {
+   "id": "numbers",
+   "name": "Số đếm"
+  },
+  {
+   "id": "body",
+   "name": "Cơ thể"
+  },
+  {
+   "id": "family",
+   "name": "Gia đình"
+  },
+  {
+   "id": "school",
+   "name": "Trường học"
+  },
+  {
+   "id": "home",
+   "name": "Đồ vật trong nhà"
+  },
+  {
+   "id": "nature",
+   "name": "Thiên nhiên và thời tiết"
+  },
+  {
+   "id": "transport",
+   "name": "Phương tiện giao thông"
+  }
+ ],
+ "words": [
+  {
+   "id": "animals.cat",
+   "topic": "animals",
+   "en": "cat",
+   "vi": "con mèo",
+   "img": "1f431.svg",
+   "ex": "The cat is sleeping.",
+   "ex_vi": "Con mèo đang ngủ."
+  },
+  {
+   "id": "animals.dog",
+   "topic": "animals",
+   "en": "dog",
+   "vi": "con chó",
+   "img": "1f436.svg",
+   "ex": "My dog can run fast.",
+   "ex_vi": "Con chó của mình chạy rất nhanh."
+  },
+  {
+   "id": "animals.bird",
+   "topic": "animals",
+   "en": "bird",
+   "vi": "con chim",
+   "img": "1f426.svg",
+   "ex": "The bird can fly.",
+   "ex_vi": "Con chim biết bay."
+  },
+  {
+   "id": "animals.fish",
+   "topic": "animals",
+   "en": "fish",
+   "vi": "con cá",
+   "img": "1f41f.svg",
+   "ex": "The fish swims in the water.",
+   "ex_vi": "Con cá bơi dưới nước."
+  },
+  {
+   "id": "animals.rabbit",
+   "topic": "animals",
+   "en": "rabbit",
+   "vi": "con thỏ",
+   "img": "1f430.svg",
+   "ex": "The rabbit likes carrots.",
+   "ex_vi": "Con thỏ thích cà rốt."
+  },
+  {
+   "id": "animals.elephant",
+   "topic": "animals",
+   "en": "elephant",
+   "vi": "con voi",
+   "img": "1f418.svg",
+   "ex": "The elephant is very big.",
+   "ex_vi": "Con voi rất to."
+  },
+  {
+   "id": "animals.monkey",
+   "topic": "animals",
+   "en": "monkey",
+   "vi": "con khỉ",
+   "img": "1f435.svg",
+   "ex": "The monkey climbs the tree.",
+   "ex_vi": "Con khỉ trèo cây."
+  },
+  {
+   "id": "animals.tiger",
+   "topic": "animals",
+   "en": "tiger",
+   "vi": "con hổ",
+   "img": "1f42f.svg",
+   "ex": "The tiger has stripes.",
+   "ex_vi": "Con hổ có sọc vằn."
+  },
+  {
+   "id": "animals.lion",
+   "topic": "animals",
+   "en": "lion",
+   "vi": "con sư tử",
+   "img": "1f981.svg",
+   "ex": "The lion is the king of the jungle.",
+   "ex_vi": "Sư tử là chúa sơn lâm."
+  },
+  {
+   "id": "animals.cow",
+   "topic": "animals",
+   "en": "cow",
+   "vi": "con bò",
+   "img": "1f42e.svg",
+   "ex": "The cow gives us milk.",
+   "ex_vi": "Con bò cho chúng ta sữa."
+  },
+  {
+   "id": "animals.pig",
+   "topic": "animals",
+   "en": "pig",
+   "vi": "con lợn",
+   "img": "1f437.svg",
+   "ex": "The pig is pink.",
+   "ex_vi": "Con lợn màu hồng."
+  },
+  {
+   "id": "animals.duck",
+   "topic": "animals",
+   "en": "duck",
+   "vi": "con vịt",
+   "img": "1f986.svg",
+   "ex": "The duck says quack.",
+   "ex_vi": "Con vịt kêu cạp cạp."
+  },
+  {
+   "id": "animals.chicken",
+   "topic": "animals",
+   "en": "chicken",
+   "vi": "con gà",
+   "img": "1f414.svg",
+   "ex": "The chicken lays eggs.",
+   "ex_vi": "Con gà đẻ trứng."
+  },
+  {
+   "id": "animals.horse",
+   "topic": "animals",
+   "en": "horse",
+   "vi": "con ngựa",
+   "img": "1f434.svg",
+   "ex": "I can ride a horse.",
+   "ex_vi": "Mình có thể cưỡi ngựa."
+  },
+  {
+   "id": "animals.bear",
+   "topic": "animals",
+   "en": "bear",
+   "vi": "con gấu",
+   "img": "1f43b.svg",
+   "ex": "The bear loves honey.",
+   "ex_vi": "Con gấu thích mật ong."
+  },
+  {
+   "id": "animals.frog",
+   "topic": "animals",
+   "en": "frog",
+   "vi": "con ếch",
+   "img": "1f438.svg",
+   "ex": "The frog can jump.",
+   "ex_vi": "Con ếch biết nhảy."
+  },
+  {
+   "id": "food.apple",
+   "topic": "food",
+   "en": "apple",
+   "vi": "quả táo",
+   "img": "1f34e.svg",
+   "ex": "I eat an apple.",
+   "ex_vi": "Mình ăn một quả táo."
+  },
+  {
+   "id": "food.banana",
+   "topic": "food",
+   "en": "banana",
+   "vi": "quả chuối",
+   "img": "1f34c.svg",
+   "ex": "The banana is yellow.",
+   "ex_vi": "Quả chuối màu vàng."
+  },
+  {
+   "id": "food.orange",
+   "topic": "food",
+   "en": "orange",
+   "vi": "quả cam",
+   "img": "1f34a.svg",
+   "ex": "I like orange juice.",
+   "ex_vi": "Mình thích nước cam."
+  },
+  {
+   "id": "food.grapes",
+   "topic": "food",
+   "en": "grapes",
+   "vi": "quả nho",
+   "img": "1f347.svg",
+   "ex": "The grapes are sweet.",
+   "ex_vi": "Nho rất ngọt."
+  },
+  {
+   "id": "food.watermelon",
+   "topic": "food",
+   "en": "watermelon",
+   "vi": "quả dưa hấu",
+   "img": "1f349.svg",
+   "ex": "The watermelon is red inside.",
+   "ex_vi": "Bên trong dưa hấu màu đỏ."
+  },
+  {
+   "id": "food.mango",
+   "topic": "food",
+   "en": "mango",
+   "vi": "quả xoài",
+   "img": "1f96d.svg",
+   "ex": "This mango is delicious.",
+   "ex_vi": "Quả xoài này rất ngon."
+  },
+  {
+   "id": "food.strawberry",
+   "topic": "food",
+   "en": "strawberry",
+   "vi": "quả dâu tây",
+   "img": "1f353.svg",
+   "ex": "The strawberry is red.",
+   "ex_vi": "Quả dâu tây màu đỏ."
+  },
+  {
+   "id": "food.pineapple",
+   "topic": "food",
+   "en": "pineapple",
+   "vi": "quả dứa",
+   "img": "1f34d.svg",
+   "ex": "A pineapple is sweet and sour.",
+   "ex_vi": "Quả dứa vừa ngọt vừa chua."
+  },
+  {
+   "id": "food.rice",
+   "topic": "food",
+   "en": "rice",
+   "vi": "cơm",
+   "img": "1f35a.svg",
+   "ex": "We eat rice every day.",
+   "ex_vi": "Chúng mình ăn cơm mỗi ngày."
+  },
+  {
+   "id": "food.bread",
+   "topic": "food",
+   "en": "bread",
+   "vi": "bánh mì",
+   "img": "1f35e.svg",
+   "ex": "I have bread for breakfast.",
+   "ex_vi": "Mình ăn bánh mì vào bữa sáng."
+  },
+  {
+   "id": "food.egg",
+   "topic": "food",
+   "en": "egg",
+   "vi": "quả trứng",
+   "img": "1f95a.svg",
+   "ex": "The egg is white.",
+   "ex_vi": "Quả trứng màu trắng."
+  },
+  {
+   "id": "food.milk",
+   "topic": "food",
+   "en": "milk",
+   "vi": "sữa",
+   "img": "1f95b.svg",
+   "ex": "I drink milk.",
+   "ex_vi": "Mình uống sữa."
+  },
+  {
+   "id": "food.water",
+   "topic": "food",
+   "en": "water",
+   "vi": "nước",
+   "img": "1f4a7.svg",
+   "ex": "Drink some water, please.",
+   "ex_vi": "Bạn uống chút nước nhé."
+  },
+  {
+   "id": "food.cake",
+   "topic": "food",
+   "en": "cake",
+   "vi": "bánh ngọt",
+   "img": "1f370.svg",
+   "ex": "Happy birthday! Here is your cake.",
+   "ex_vi": "Chúc mừng sinh nhật! Bánh của bạn đây."
+  },
+  {
+   "id": "colors.red",
+   "topic": "colors",
+   "en": "red",
+   "vi": "màu đỏ",
+   "img": "1f534.svg",
+   "ex": "The apple is red.",
+   "ex_vi": "Quả táo màu đỏ."
+  },
+  {
+   "id": "colors.blue",
+   "topic": "colors",
+   "en": "blue",
+   "vi": "màu xanh dương",
+   "img": "1f535.svg",
+   "ex": "The sky is blue.",
+   "ex_vi": "Bầu trời màu xanh."
+  },
+  {
+   "id": "colors.green",
+   "topic": "colors",
+   "en": "green",
+   "vi": "màu xanh lá",
+   "img": "1f7e2.svg",
+   "ex": "The leaf is green.",
+   "ex_vi": "Chiếc lá màu xanh lá."
+  },
+  {
+   "id": "colors.yellow",
+   "topic": "colors",
+   "en": "yellow",
+   "vi": "màu vàng",
+   "img": "1f7e1.svg",
+   "ex": "The sun is yellow.",
+   "ex_vi": "Mặt trời màu vàng."
+  },
+  {
+   "id": "colors.orange",
+   "topic": "colors",
+   "en": "orange",
+   "vi": "màu cam",
+   "img": "1f7e0.svg",
+   "ex": "My bag is orange.",
+   "ex_vi": "Cặp của mình màu cam."
+  },
+  {
+   "id": "colors.purple",
+   "topic": "colors",
+   "en": "purple",
+   "vi": "màu tím",
+   "img": "1f7e3.svg",
+   "ex": "Grapes can be purple.",
+   "ex_vi": "Nho có thể màu tím."
+  },
+  {
+   "id": "colors.pink",
+   "topic": "colors",
+   "en": "pink",
+   "vi": "màu hồng",
+   "img": "1fa77.svg",
+   "ex": "She has a pink dress.",
+   "ex_vi": "Bạn ấy có một chiếc váy hồng."
+  },
+  {
+   "id": "colors.black",
+   "topic": "colors",
+   "en": "black",
+   "vi": "màu đen",
+   "img": "26ab.svg",
+   "ex": "The cat is black.",
+   "ex_vi": "Con mèo màu đen."
+  },
+  {
+   "id": "colors.white",
+   "topic": "colors",
+   "en": "white",
+   "vi": "màu trắng",
+   "img": "26aa.svg",
+   "ex": "Snow is white.",
+   "ex_vi": "Tuyết màu trắng."
+  },
+  {
+   "id": "colors.brown",
+   "topic": "colors",
+   "en": "brown",
+   "vi": "màu nâu",
+   "img": "1f7e4.svg",
+   "ex": "The bear is brown.",
+   "ex_vi": "Con gấu màu nâu."
+  },
+  {
+   "id": "numbers.one",
+   "topic": "numbers",
+   "en": "one",
+   "vi": "số một",
+   "img": "31-20e3.svg",
+   "ex": "I have one nose.",
+   "ex_vi": "Mình có một cái mũi."
+  },
+  {
+   "id": "numbers.two",
+   "topic": "numbers",
+   "en": "two",
+   "vi": "số hai",
+   "img": "32-20e3.svg",
+   "ex": "I have two eyes.",
+   "ex_vi": "Mình có hai con mắt."
+  },
+  {
+   "id": "numbers.three",
+   "topic": "numbers",
+   "en": "three",
+   "vi": "số ba",
+   "img": "33-20e3.svg",
+   "ex": "Three little pigs.",
+   "ex_vi": "Ba chú heo con."
+  },
+  {
+   "id": "numbers.four",
+   "topic": "numbers",
+   "en": "four",
+   "vi": "số bốn",
+   "img": "34-20e3.svg",
+   "ex": "A cat has four legs.",
+   "ex_vi": "Con mèo có bốn chân."
+  },
+  {
+   "id": "numbers.five",
+   "topic": "numbers",
+   "en": "five",
+   "vi": "số năm",
+   "img": "35-20e3.svg",
+   "ex": "I have five fingers on one hand.",
+   "ex_vi": "Một bàn tay có năm ngón."
+  },
+  {
+   "id": "numbers.six",
+   "topic": "numbers",
+   "en": "six",
+   "vi": "số sáu",
+   "img": "36-20e3.svg",
+   "ex": "I am six years old.",
+   "ex_vi": "Mình sáu tuổi."
+  },
+  {
+   "id": "numbers.seven",
+   "topic": "numbers",
+   "en": "seven",
+   "vi": "số bảy",
+   "img": "37-20e3.svg",
+   "ex": "There are seven days in a week.",
+   "ex_vi": "Một tuần có bảy ngày."
+  },
+  {
+   "id": "numbers.eight",
+   "topic": "numbers",
+   "en": "eight",
+   "vi": "số tám",
+   "img": "38-20e3.svg",
+   "ex": "A spider has eight legs.",
+   "ex_vi": "Con nhện có tám chân."
+  },
+  {
+   "id": "numbers.nine",
+   "topic": "numbers",
+   "en": "nine",
+   "vi": "số chín",
+   "img": "39-20e3.svg",
+   "ex": "I go to bed at nine.",
+   "ex_vi": "Mình đi ngủ lúc chín giờ."
+  },
+  {
+   "id": "numbers.ten",
+   "topic": "numbers",
+   "en": "ten",
+   "vi": "số mười",
+   "img": "1f51f.svg",
+   "ex": "I can count to ten.",
+   "ex_vi": "Mình đếm được đến mười."
+  },
+  {
+   "id": "body.eye",
+   "topic": "body",
+   "en": "eye",
+   "vi": "con mắt",
+   "img": "1f441.svg",
+   "ex": "Close your eyes.",
+   "ex_vi": "Nhắm mắt lại nào."
+  },
+  {
+   "id": "body.ear",
+   "topic": "body",
+   "en": "ear",
+   "vi": "cái tai",
+   "img": "1f442.svg",
+   "ex": "I listen with my ears.",
+   "ex_vi": "Mình nghe bằng tai."
+  },
+  {
+   "id": "body.nose",
+   "topic": "body",
+   "en": "nose",
+   "vi": "cái mũi",
+   "img": "1f443.svg",
+   "ex": "I smell with my nose.",
+   "ex_vi": "Mình ngửi bằng mũi."
+  },
+  {
+   "id": "body.mouth",
+   "topic": "body",
+   "en": "mouth",
+   "vi": "cái miệng",
+   "img": "1f444.svg",
+   "ex": "Open your mouth.",
+   "ex_vi": "Há miệng ra nào."
+  },
+  {
+   "id": "body.hand",
+   "topic": "body",
+   "en": "hand",
+   "vi": "bàn tay",
+   "img": "270b.svg",
+   "ex": "Raise your hand.",
+   "ex_vi": "Giơ tay lên nào."
+  },
+  {
+   "id": "body.foot",
+   "topic": "body",
+   "en": "foot",
+   "vi": "bàn chân",
+   "img": "1f9b6.svg",
+   "ex": "I kick the ball with my foot.",
+   "ex_vi": "Mình đá bóng bằng chân."
+  },
+  {
+   "id": "body.leg",
+   "topic": "body",
+   "en": "leg",
+   "vi": "cái chân",
+   "img": "1f9b5.svg",
+   "ex": "I stand on one leg.",
+   "ex_vi": "Mình đứng bằng một chân."
+  },
+  {
+   "id": "body.tooth",
+   "topic": "body",
+   "en": "tooth",
+   "vi": "cái răng",
+   "img": "1f9b7.svg",
+   "ex": "Brush your teeth every day.",
+   "ex_vi": "Đánh răng mỗi ngày nhé."
+  },
+  {
+   "id": "family.mother",
+   "topic": "family",
+   "en": "mother",
+   "vi": "mẹ",
+   "img": "1f469.svg",
+   "ex": "I love my mother.",
+   "ex_vi": "Mình yêu mẹ."
+  },
+  {
+   "id": "family.father",
+   "topic": "family",
+   "en": "father",
+   "vi": "bố",
+   "img": "1f468.svg",
+   "ex": "My father is tall.",
+   "ex_vi": "Bố mình rất cao."
+  },
+  {
+   "id": "family.baby",
+   "topic": "family",
+   "en": "baby",
+   "vi": "em bé",
+   "img": "1f476.svg",
+   "ex": "The baby is sleeping.",
+   "ex_vi": "Em bé đang ngủ."
+  },
+  {
+   "id": "family.grandmother",
+   "topic": "family",
+   "en": "grandmother",
+   "vi": "bà",
+   "img": "1f475.svg",
+   "ex": "My grandmother tells me stories.",
+   "ex_vi": "Bà kể chuyện cho mình nghe."
+  },
+  {
+   "id": "family.grandfather",
+   "topic": "family",
+   "en": "grandfather",
+   "vi": "ông",
+   "img": "1f474.svg",
+   "ex": "My grandfather reads the newspaper.",
+   "ex_vi": "Ông mình đọc báo."
+  },
+  {
+   "id": "family.brother",
+   "topic": "family",
+   "en": "brother",
+   "vi": "anh trai, em trai",
+   "img": "1f466.svg",
+   "ex": "My brother plays football.",
+   "ex_vi": "Anh trai mình chơi bóng đá."
+  },
+  {
+   "id": "family.sister",
+   "topic": "family",
+   "en": "sister",
+   "vi": "chị gái, em gái",
+   "img": "1f467.svg",
+   "ex": "My sister likes to sing.",
+   "ex_vi": "Chị gái mình thích hát."
+  },
+  {
+   "id": "family.family",
+   "topic": "family",
+   "en": "family",
+   "vi": "gia đình",
+   "img": "1f46a.svg",
+   "ex": "This is my family.",
+   "ex_vi": "Đây là gia đình mình."
+  },
+  {
+   "id": "school.book",
+   "topic": "school",
+   "en": "book",
+   "vi": "quyển sách",
+   "img": "1f4d6.svg",
+   "ex": "Open your book.",
+   "ex_vi": "Mở sách ra nào."
+  },
+  {
+   "id": "school.pencil",
+   "topic": "school",
+   "en": "pencil",
+   "vi": "bút chì",
+   "img": "270f.svg",
+   "ex": "I write with a pencil.",
+   "ex_vi": "Mình viết bằng bút chì."
+  },
+  {
+   "id": "school.pen",
+   "topic": "school",
+   "en": "pen",
+   "vi": "bút bi",
+   "img": "1f58a.svg",
+   "ex": "Can I borrow your pen?",
+   "ex_vi": "Cho mình mượn bút bi nhé?"
+  },
+  {
+   "id": "school.ruler",
+   "topic": "school",
+   "en": "ruler",
+   "vi": "thước kẻ",
+   "img": "1f4cf.svg",
+   "ex": "Draw a line with a ruler.",
+   "ex_vi": "Kẻ một đường bằng thước."
+  },
+  {
+   "id": "school.bag",
+   "topic": "school",
+   "en": "bag",
+   "vi": "cặp sách",
+   "img": "1f392.svg",
+   "ex": "My school bag is heavy.",
+   "ex_vi": "Cặp sách của mình nặng quá."
+  },
+  {
+   "id": "school.teacher",
+   "topic": "school",
+   "en": "teacher",
+   "vi": "thầy cô giáo",
+   "img": "1f9d1-200d-1f3eb.svg",
+   "ex": "Good morning, teacher!",
+   "ex_vi": "Chúng em chào thầy cô ạ!"
+  },
+  {
+   "id": "school.school",
+   "topic": "school",
+   "en": "school",
+   "vi": "trường học",
+   "img": "1f3eb.svg",
+   "ex": "I go to school by bike.",
+   "ex_vi": "Mình đi học bằng xe đạp."
+  },
+  {
+   "id": "school.scissors",
+   "topic": "school",
+   "en": "scissors",
+   "vi": "cái kéo",
+   "img": "2702.svg",
+   "ex": "Cut the paper with scissors.",
+   "ex_vi": "Cắt giấy bằng kéo."
+  },
+  {
+   "id": "school.computer",
+   "topic": "school",
+   "en": "computer",
+   "vi": "máy tính",
+   "img": "1f4bb.svg",
+   "ex": "I learn English on the computer.",
+   "ex_vi": "Mình học tiếng Anh trên máy tính."
+  },
+  {
+   "id": "school.clock",
+   "topic": "school",
+   "en": "clock",
+   "vi": "đồng hồ",
+   "img": "23f0.svg",
+   "ex": "Look at the clock.",
+   "ex_vi": "Nhìn đồng hồ kìa."
+  },
+  {
+   "id": "home.house",
+   "topic": "home",
+   "en": "house",
+   "vi": "ngôi nhà",
+   "img": "1f3e0.svg",
+   "ex": "This is my house.",
+   "ex_vi": "Đây là nhà của mình."
+  },
+  {
+   "id": "home.bed",
+   "topic": "home",
+   "en": "bed",
+   "vi": "cái giường",
+   "img": "1f6cf.svg",
+   "ex": "It is time for bed.",
+   "ex_vi": "Đến giờ đi ngủ rồi."
+  },
+  {
+   "id": "home.chair",
+   "topic": "home",
+   "en": "chair",
+   "vi": "cái ghế",
+   "img": "1fa91.svg",
+   "ex": "Sit on the chair.",
+   "ex_vi": "Ngồi lên ghế nào."
+  },
+  {
+   "id": "home.door",
+   "topic": "home",
+   "en": "door",
+   "vi": "cái cửa",
+   "img": "1f6aa.svg",
+   "ex": "Please close the door.",
+   "ex_vi": "Bạn đóng cửa giúp nhé."
+  },
+  {
+   "id": "home.lamp",
+   "topic": "home",
+   "en": "lamp",
+   "vi": "cái đèn",
+   "img": "1f4a1.svg",
+   "ex": "Turn on the lamp, please.",
+   "ex_vi": "Bật đèn lên nhé."
+  },
+  {
+   "id": "home.ball",
+   "topic": "home",
+   "en": "ball",
+   "vi": "quả bóng",
+   "img": "26bd.svg",
+   "ex": "Let's play with the ball.",
+   "ex_vi": "Cùng chơi bóng nào."
+  },
+  {
+   "id": "home.teddy_bear",
+   "topic": "home",
+   "en": "teddy bear",
+   "vi": "gấu bông",
+   "img": "1f9f8.svg",
+   "ex": "I sleep with my teddy bear.",
+   "ex_vi": "Mình ngủ cùng gấu bông."
+  },
+  {
+   "id": "home.phone",
+   "topic": "home",
+   "en": "phone",
+   "vi": "điện thoại",
+   "img": "1f4f1.svg",
+   "ex": "Put the phone away when you study.",
+   "ex_vi": "Cất điện thoại đi khi học nhé."
+  },
+  {
+   "id": "home.television",
+   "topic": "home",
+   "en": "television",
+   "vi": "ti vi",
+   "img": "1f4fa.svg",
+   "ex": "Don't watch television too long.",
+   "ex_vi": "Đừng xem ti vi quá lâu nhé."
+  },
+  {
+   "id": "nature.sun",
+   "topic": "nature",
+   "en": "sun",
+   "vi": "mặt trời",
+   "img": "2600.svg",
+   "ex": "The sun is hot.",
+   "ex_vi": "Mặt trời rất nóng."
+  },
+  {
+   "id": "nature.moon",
+   "topic": "nature",
+   "en": "moon",
+   "vi": "mặt trăng",
+   "img": "1f319.svg",
+   "ex": "The moon is bright tonight.",
+   "ex_vi": "Tối nay trăng sáng quá."
+  },
+  {
+   "id": "nature.star",
+   "topic": "nature",
+   "en": "star",
+   "vi": "ngôi sao",
+   "img": "2b50.svg",
+   "ex": "Twinkle, twinkle, little star.",
+   "ex_vi": "Lấp lánh, lấp lánh, ngôi sao nhỏ."
+  },
+  {
+   "id": "nature.cloud",
+   "topic": "nature",
+   "en": "cloud",
+   "vi": "đám mây",
+   "img": "2601.svg",
+   "ex": "The cloud is white.",
+   "ex_vi": "Đám mây màu trắng."
+  },
+  {
+   "id": "nature.rain",
+   "topic": "nature",
+   "en": "rain",
+   "vi": "cơn mưa",
+   "img": "1f327.svg",
+   "ex": "Take an umbrella, it's going to rain.",
+   "ex_vi": "Mang ô theo nhé, trời sắp mưa."
+  },
+  {
+   "id": "nature.tree",
+   "topic": "nature",
+   "en": "tree",
+   "vi": "cái cây",
+   "img": "1f333.svg",
+   "ex": "The tree is tall.",
+   "ex_vi": "Cái cây rất cao."
+  },
+  {
+   "id": "nature.flower",
+   "topic": "nature",
+   "en": "flower",
+   "vi": "bông hoa",
+   "img": "1f338.svg",
+   "ex": "This flower smells nice.",
+   "ex_vi": "Bông hoa này thơm quá."
+  },
+  {
+   "id": "nature.rainbow",
+   "topic": "nature",
+   "en": "rainbow",
+   "vi": "cầu vồng",
+   "img": "1f308.svg",
+   "ex": "Look, a rainbow!",
+   "ex_vi": "Nhìn kìa, cầu vồng!"
+  },
+  {
+   "id": "nature.snow",
+   "topic": "nature",
+   "en": "snow",
+   "vi": "tuyết",
+   "img": "2744.svg",
+   "ex": "Snow is cold.",
+   "ex_vi": "Tuyết rất lạnh."
+  },
+  {
+   "id": "nature.sea",
+   "topic": "nature",
+   "en": "sea",
+   "vi": "biển",
+   "img": "1f30a.svg",
+   "ex": "We swim in the sea.",
+   "ex_vi": "Chúng mình bơi ở biển."
+  },
+  {
+   "id": "transport.car",
+   "topic": "transport",
+   "en": "car",
+   "vi": "ô tô",
+   "img": "1f697.svg",
+   "ex": "The car is fast.",
+   "ex_vi": "Chiếc ô tô chạy nhanh."
+  },
+  {
+   "id": "transport.bus",
+   "topic": "transport",
+   "en": "bus",
+   "vi": "xe buýt",
+   "img": "1f68c.svg",
+   "ex": "I go to school by bus.",
+   "ex_vi": "Mình đi học bằng xe buýt."
+  },
+  {
+   "id": "transport.bike",
+   "topic": "transport",
+   "en": "bike",
+   "vi": "xe đạp",
+   "img": "1f6b2.svg",
+   "ex": "I can ride a bike.",
+   "ex_vi": "Mình biết đi xe đạp."
+  },
+  {
+   "id": "transport.motorbike",
+   "topic": "transport",
+   "en": "motorbike",
+   "vi": "xe máy",
+   "img": "1f6f5.svg",
+   "ex": "My father rides a motorbike.",
+   "ex_vi": "Bố mình đi xe máy."
+  },
+  {
+   "id": "transport.train",
+   "topic": "transport",
+   "en": "train",
+   "vi": "tàu hỏa",
+   "img": "1f686.svg",
+   "ex": "The train is long.",
+   "ex_vi": "Đoàn tàu rất dài."
+  },
+  {
+   "id": "transport.plane",
+   "topic": "transport",
+   "en": "plane",
+   "vi": "máy bay",
+   "img": "2708.svg",
+   "ex": "The plane flies in the sky.",
+   "ex_vi": "Máy bay bay trên trời."
+  },
+  {
+   "id": "transport.boat",
+   "topic": "transport",
+   "en": "boat",
+   "vi": "con thuyền",
+   "img": "26f5.svg",
+   "ex": "The boat is on the river.",
+   "ex_vi": "Con thuyền ở trên sông."
+  },
+  {
+   "id": "transport.ship",
+   "topic": "transport",
+   "en": "ship",
+   "vi": "con tàu thủy",
+   "img": "1f6a2.svg",
+   "ex": "The ship sails on the sea.",
+   "ex_vi": "Con tàu đi trên biển."
+  }
+ ]
+}

@@ -16,11 +16,13 @@ from pathlib import Path
 from aiohttp import web
 
 from . import commands, phrases
-from .config import load_config, section
+from .config import ROOT_DIR, load_config, section
+from .english import English
 from .lamp import LampBridge
 from .llm import ChatAgent
+from .media import KIND_LABEL, AudioPlayer, Library
 from .rules import Event, RuleEngine, merge_stats
-from .speech import STT, TTS, Player, make_beep
+from .speech import STT, TTS, Player, make_beep, make_tones
 from .store import Store, today
 from .voice import VoiceService
 from .web import make_app
@@ -31,6 +33,11 @@ EVENT_EXPR = {"posture": "concerned", "phone": "concerned", "break": "happy", "p
               "returned": "happy", "greet": "happy", "dark": "speaking", "calibrated": "happy",
               "calibration_failed": "concerned"}
 ALERT_KINDS = {"posture", "phone", "break", "praise", "greet", "dark", "returned"}
+FUN_DEFAULTS = {"allow_in_study": False, "daily_limit_min": 45, "volume": 70}
+SCREEN_FUN = {"games", "videos"}         # count towards the daily entertainment limit
+STUDY_BLOCKED = {"games", "videos", "books"}
+SFX = {"correct": [(660, 90), (880, 140)], "wrong": [(240, 120), (200, 180)],
+       "win": [(523, 110), (659, 110), (784, 110), (1047, 260)], "flip": [(900, 40)]}
 
 
 class Brain:
@@ -66,6 +73,22 @@ class Brain:
         self._last_snapshot_key = None
         self.beep = make_beep(self.store.dir / "tts_cache" / "_beep.wav")
         self._tasks: list[asyncio.Task] = []
+        # entertainment & learning: audiobooks, music, videos, English words and games
+        self.fun_cfg = {**FUN_DEFAULTS, **section(cfg, "fun"), **settings.get("fun", {})}
+        mcfg = section(cfg, "media")
+        self.library = Library(Path(mcfg.get("bundled_dir", ROOT_DIR / "media")), self.store.dir / "media",
+                               self.store.dir / "media_cache")
+        self.library.voice_tag = self._book_voice_tag()
+        self.audio = AudioPlayer(self.player.device, lambda: self._spawn(self.broadcast_state()))
+        self.audio.volume = int(self.fun_cfg.get("volume", 70))
+        self.english = English(self.store.dir)
+        self.sfx_player = Player(vcfg)
+        self.sfx = {k: make_tones(self.store.dir / "tts_cache" / f"_sfx_{k}.wav", v) for k, v in SFX.items()}
+        self.screen_app: str | None = None   # what the screen shows: words | games | videos | books | music
+        self.video: dict | None = None       # {"id", "title", "playing"} reported by the screen
+        self._listen_hold = False
+        self._video_paused_for_voice = False
+        self._fun_tick = time.time()
 
     # ---- lifecycle -------------------------------------------------------
     async def start(self) -> None:
@@ -80,6 +103,7 @@ class Brain:
             if t:
                 t.cancel()
         self.store.save_stats(self.engine.stats, self.today)
+        await self.audio.stop()
         await self.agent.end_session()
         self.lamp.stop()
 
@@ -107,6 +131,7 @@ class Brain:
                     self.store.save_stats(self.engine.stats, self.today)
                     self.today = today()
                     self.engine.stats = merge_stats(None)
+                await self._fun_housekeeping(now)
                 if now - last_save > 60:
                     last_save = now
                     self.store.save_stats(self.engine.stats, self.today)
@@ -147,6 +172,9 @@ class Brain:
                        "has_baseline": snap["has_baseline"], "flags": snap["flags"], "phone": snap["phone"]},
             "watchers": self.watchers, "llm": self.agent.available, "tts": self.tts.provider,
             "stt": self.stt.provider, "today": self.today_summary(),
+            "media": self.audio.state(), "video": self.video, "app": self.screen_app, "fun": self.fun_status(),
+            "english": {"learned": self.english.summary()["learned"], "total": len(self.english.words),
+                        "voice": self.tts.en_provider()},
         }
 
     async def broadcast(self, msg: dict, parent_only: bool = False) -> None:
@@ -179,9 +207,27 @@ class Brain:
         self._spawn(self._listening_feedback())
 
     async def _listening_feedback(self) -> None:
+        if not self._listen_hold:          # music and videos make way while the child talks
+            self._listen_hold = True
+            await self.audio.hold()
+            if self.video and self.video.get("playing"):
+                self._video_paused_for_voice = True
+                await self.broadcast({"type": "media_cmd", "action": "pause"})
         await self.set_face("listening")
         if self.player.available:
             await self.player.play(self.beep)
+
+    def on_listen_done(self) -> None:
+        self._spawn(self._end_listen_hold())
+
+    async def _end_listen_hold(self) -> None:
+        if self._listen_hold:
+            self._listen_hold = False
+            await self.audio.release()
+        if self._video_paused_for_voice:
+            self._video_paused_for_voice = False
+            if self.video and self.screen_app == "videos":
+                await self.broadcast({"type": "media_cmd", "action": "resume"})
 
     def on_thinking(self) -> None:
         self._spawn(self.set_face("thinking"))
@@ -221,7 +267,8 @@ class Brain:
             lamp = self.lamp.state
             if not self.lamp_cfg.get("auto_light", True) or (lamp["power"] and lamp["brightness"] >= 90):
                 return
-            await self.lamp.set(power=True, brightness=min(100, max(lamp["brightness"] + 25, 70)), src="auto")
+            await self.lamp.set(power=True, brightness=min(100, max(lamp["brightness"] + 25, 70)),
+                                mode=None if lamp["power"] else self.study_light()["mode"], src="auto")
         key = f"posture.{ev.data.get('type')}" if kind == "posture" else kind
         text = phrases.pick(key, name, **{k: v for k, v in ev.data.items() if k != "type"})
         if not text:
@@ -231,27 +278,38 @@ class Brain:
         await self.say(text, expr=EVENT_EXPR.get(kind, "speaking"))
 
     # ---- speech -------------------------------------------------------------
-    async def say(self, text: str, expr: str = "speaking", after: str = "idle") -> None:
+    async def say(self, text, expr: str = "speaking", after: str = "idle", caption: bool = True) -> None:
+        """Speak Vietnamese text, or a list of (lang, text) parts such as [("en", "apple"), ("vi", "quả táo")]."""
+        if isinstance(text, str):
+            chunks = [("vi", text)]
+        else:
+            chunks = [(lang if lang in ("vi", "en") else "vi", str(s)) for lang, s in text if str(s).strip()]
+        if not chunks:
+            return
+        shown = " ".join(s for _, s in chunks)
         async with self.speech_lock:
             self.speaking = self.voice.speaking = True
             self.face = expr
-            await self.broadcast({"type": "caption", "who": "lumi", "text": text})
+            if caption:
+                await self.broadcast({"type": "caption", "who": "lumi", "text": shown})
             await self.broadcast_state()
             self._interrupted = False
             pending: asyncio.Task | None = None
+            await self.audio.hold()   # music / audiobook pauses while Lumi talks
             try:
-                parts = self.tts.split(text) or [text]
+                parts = [(lang, p) for lang, s in chunks for p in ((self.tts.split(s) or [s]) if lang == "vi" else [s])]
                 # pipeline: synthesise sentence i+1 while sentence i is playing
-                pending = asyncio.create_task(self.tts.synth(parts[0]))
+                pending = asyncio.create_task(self.tts.synth(parts[0][1], parts[0][0]))
                 for i in range(len(parts)):
                     wav = await pending
-                    pending = asyncio.create_task(self.tts.synth(parts[i + 1])) if i + 1 < len(parts) else None
+                    pending = (asyncio.create_task(self.tts.synth(parts[i + 1][1], parts[i + 1][0]))
+                               if i + 1 < len(parts) else None)
                     if self._interrupted:
                         break
                     if wav and self.player.available:
                         await self.player.play(wav)
                     else:
-                        await asyncio.sleep(min(8.0, 1.0 + len(parts[i]) * 0.05))
+                        await asyncio.sleep(min(8.0, 1.0 + len(parts[i][1]) * 0.05))
                     if self._interrupted:
                         break
             except Exception:
@@ -259,6 +317,7 @@ class Brain:
             finally:
                 if pending and not pending.done():
                     pending.cancel()
+                await self.audio.release()
                 self.speaking = self.voice.speaking = False
                 away = self.engine.study and self.vision_online() and not self.engine.snapshot["present"]
                 self.face = "sleepy" if away else after
@@ -299,10 +358,37 @@ class Brain:
                 await self.tts.synth(part)
             if todo:
                 log.info("phrase pre-rendering done")
+            await self._prewarm_learning()
         except asyncio.CancelledError:
             raise
         except Exception:
             log.exception("tts prewarm failed")
+
+    async def _prewarm_learning(self) -> None:
+        """English words (both voices) first, then the bundled stories as audiobooks."""
+        todo = []
+        for w in self.english.words:
+            for lang, s in (("en", w["en"]), ("vi", w["vi"]), ("en", w["ex"])):
+                if not self.tts.cached(s, lang):
+                    todo.append((lang, s))
+        if todo:
+            log.info("pre-rendering %d English word sounds", len(todo))
+        for lang, s in todo:
+            while self.speaking:
+                await asyncio.sleep(1)
+            await self.tts.synth(s, lang)
+        for item in self.library.items("books"):
+            if item["story"] and not self.library.book_ready(item):
+                await self.library.render_book(item, self.tts, self.tts.split, pause=self._wait_quiet)
+                await self.broadcast_state()
+
+    async def _wait_quiet(self) -> None:
+        while self.speaking:
+            await asyncio.sleep(1)
+
+    def _book_voice_tag(self) -> str:
+        t = self.tts
+        return f"{t.provider}|{t.speed}|{t.pitch}|{t.gain_db}|{t.en_provider()}|{t.en_speed}"
 
     # ---- utterances & commands ----------------------------------------------
     async def on_heard(self, text: str | None) -> None:
@@ -345,6 +431,14 @@ class Brain:
             brightness, mode = light["brightness"], light["mode"]
         return await self.lamp.set(power=power, brightness=brightness, mode=mode, src=src)
 
+    async def adjust_lamp(self, delta: int, src: str = "app") -> dict:
+        """Brighter / dimmer. From off, "brighter" turns on the study light instead of a dim cool white."""
+        if not self.lamp.state["power"]:
+            if delta <= 0:
+                return self.lamp.state
+            return await self.set_lamp(power=True, src=src)
+        return await self.lamp.adjust(delta)
+
     async def exec_command(self, action: dict, heard: str = "") -> str:
         log.info("command %s (%r)", action, heard)
         reply = phrases.pick("lamp_ok")
@@ -356,7 +450,7 @@ class Brain:
             reply = phrases.pick("lamp_study", brightness=light["brightness"],
                                  light={"warm": "vàng", "cool": "trắng"}.get(light["mode"], "trung tính"))
         elif "lamp_delta" in action:
-            await self.lamp.adjust(int(action["lamp_delta"]))
+            await self.adjust_lamp(int(action["lamp_delta"]), src="voice")
         elif "study" in action:
             await self.set_study(bool(action["study"]))
             return ""
@@ -365,8 +459,22 @@ class Brain:
             reply = f"Bây giờ là {now.hour} giờ {now.minute} phút."
         elif "stop" in action:
             self.stop_speaking()
+            await self.audio.pause()
+            if self.video and self.video.get("playing"):
+                self._video_paused_for_voice = False
+                await self.broadcast({"type": "media_cmd", "action": "pause"})
             await self.set_face("idle")
             return ""
+        elif "media" in action:
+            return await self.open_media(action["media"])
+        elif "app" in action:
+            return await self.open_app(action["app"])
+        elif "media_ctl" in action:
+            await self.media_control(action["media_ctl"])
+            return ""
+        elif "media_vol" in action:
+            await self.set_media_volume(self.audio.volume + int(action["media_vol"]))
+            reply = phrases.pick("media_volume", volume=self.audio.volume)
         elif "calibrate" in action:
             await self.calibrate()
             return ""
@@ -426,6 +534,161 @@ class Brain:
         self.engine.start_calibration(time.time())
         await self.broadcast_state()
 
+    # ---- entertainment & learning -------------------------------------------------
+    def fun_status(self) -> dict:
+        used = int(self.engine.stats.get("fun_s", 0) // 60)
+        limit = int(self.fun_cfg.get("daily_limit_min", 45) or 0)
+        study_block = self.engine.study and not self.fun_cfg.get("allow_in_study", False)
+        over = bool(limit) and used >= limit
+        return {"used_min": used, "limit_min": limit, "study_block": study_block, "over_limit": over,
+                "volume": self.audio.volume,
+                "blocked": sorted(STUDY_BLOCKED if study_block else (SCREEN_FUN if over else set()))}
+
+    def fun_block_reason(self, what: str) -> str | None:
+        st = self.fun_status()
+        if what in st["blocked"]:
+            label = {"games": "chơi trò chơi", "videos": "xem video", "books": "nghe truyện"}.get(what, "giải trí")
+            if st["study_block"]:
+                return phrases.pick("fun_study", self.child_name(), what=label)
+            return phrases.pick("fun_limit", self.child_name(), minutes=st["used_min"])
+        return None
+
+    async def _fun_housekeeping(self, now: float) -> None:
+        dt_s, self._fun_tick = min(10.0, now - self._fun_tick), now
+        watching = bool(self.video and self.video.get("playing"))
+        if not (self.screen_app == "games" or watching):
+            return
+        before = self.fun_status()["over_limit"]
+        self.engine.stats["fun_s"] = self.engine.stats.get("fun_s", 0) + dt_s
+        st = self.fun_status()
+        if st["over_limit"] and not before or st["study_block"]:
+            await self.broadcast({"type": "app", "open": None})
+            self.screen_app, self.video = None, None
+            self._spawn(self.say(phrases.pick("fun_limit", self.child_name(), minutes=st["used_min"])
+                                 if not st["study_block"] else
+                                 phrases.pick("fun_study", self.child_name(), what="giải trí"), expr="concerned"))
+            await self.broadcast_state()
+
+    def on_screen_gone(self) -> None:
+        """No screen is connected: stop counting game / video time for it."""
+        if self.screen_app or self.video:
+            self.screen_app, self.video = None, None
+            self._spawn(self.broadcast_state())
+
+    def _playable(self, item: dict) -> dict:
+        return {**item, "duration": self.library.duration(item)}
+
+    async def play_item(self, item_id: str, start: float = 0.0) -> str:
+        item = self.library.get(item_id)
+        if not item or item["kind"] == "videos":
+            return "Không tìm thấy nội dung này"
+        reason = self.fun_block_reason(item["kind"])
+        if reason:
+            await self.say(reason, expr="concerned")
+            return reason
+        if self.video:
+            await self.broadcast({"type": "media_cmd", "action": "stop"})
+            self.video = None
+        if item["story"]:
+            if not self.library.book_ready(item):
+                self._spawn(self.say(phrases.pick("media_book_wait"), expr="thinking"))
+            path = await self.library.render_book(item, self.tts, self.tts.split)
+            if not path:
+                return "Chưa đọc được truyện này"
+            await self.audio.play(self._playable(item), path, playlist=[])
+        else:
+            same = [self._playable(i) for i in self.library.items(item["kind"]) if not i["story"]]
+            await self.audio.play(self._playable(item), item["file"], playlist=same, start=start)
+        self.store.log_event("media", {"kind": item["kind"], "title": item["title"]})
+        return ""
+
+    async def open_media(self, kind: str) -> str:
+        what = KIND_LABEL.get(kind, kind)
+        reason = self.fun_block_reason(kind)
+        if reason:
+            await self.say(reason, expr="concerned")
+            return reason
+        items = self.library.items(kind)
+        if not items:
+            await self.say(phrases.pick("media_empty", what=what), expr="concerned")
+            return ""
+        await self.broadcast({"type": "app", "open": kind})
+        if kind == "videos":
+            reply = phrases.pick("media_video")
+            await self.say(reply, expr="happy")
+            return reply
+        if kind == "books":
+            ready = [i for i in items if not i["story"] or self.library.book_ready(i)]
+            recent = {e.get("data", {}).get("title") for e in self.store.read_log("events")[-30:]
+                      if e.get("kind") == "media"}
+            pick = next((i for i in ready if i["title"] not in recent), (ready or items)[0])
+            reply = phrases.pick("media_book", title=pick["title"])
+        else:
+            import random
+            pick = random.choice(items)
+            reply = phrases.pick("media_music", title=pick["title"])
+        await self.say(reply, expr="happy")
+        await self.play_item(pick["id"])
+        return reply
+
+    async def open_app(self, app: str | None) -> str:
+        if app in ("words", "games"):
+            reason = self.fun_block_reason(app)
+            if reason:
+                await self.say(reason, expr="concerned")
+                return reason
+        await self.broadcast({"type": "app", "open": app})
+        reply = phrases.pick(f"app_{app}") if app else ""
+        if reply:
+            await self.say(reply, expr="happy")
+        return reply
+
+    async def media_control(self, action: str, pos: float | None = None) -> None:
+        if self.audio.item is None and self.video:
+            await self.broadcast({"type": "media_cmd", "action": action})
+            return
+        if action == "pause":
+            await self.audio.pause()
+        elif action == "resume":
+            await self.audio.resume()
+        elif action == "stop":
+            await self.audio.stop()
+            if self.video:
+                await self.broadcast({"type": "media_cmd", "action": "stop"})
+        elif action in ("next", "prev"):
+            await self.audio.next(1 if action == "next" else -1)
+        elif action == "seek" and pos is not None:
+            await self.audio.seek(float(pos))
+
+    async def set_media_volume(self, volume: int) -> None:
+        volume = max(0, min(100, int(volume)))
+        await self.audio.set_volume(volume)
+        self.fun_cfg["volume"] = volume
+        self.store.update_settings(fun={**self.store.settings().get("fun", {}), "volume": volume})
+        await self.broadcast({"type": "media_cmd", "action": "volume", "volume": volume})
+
+    async def play_sfx(self, name: str) -> None:
+        path = self.sfx.get(name)
+        if path and self.sfx_player.available and not self.speaking and not self.audio.playing:
+            await self.sfx_player.play(path)
+
+    async def on_game_result(self, data: dict) -> None:
+        res = self.english.game_result(str(data.get("game", "")), int(data.get("score", 0)),
+                                       int(data.get("total", 0)), list(data.get("right") or [])[:60],
+                                       list(data.get("wrong") or [])[:60], int(data.get("seconds", 0)))
+        self.store.log_event("game", {"game": data.get("game"), "score": data.get("score"),
+                                      "total": data.get("total"), **res})
+        await self.broadcast({"type": "game_saved", **res})
+        if res.get("record"):
+            await self.set_face("surprised")
+            self._spawn(self._face_later("idle", 2.5))
+        await self.broadcast_state()
+
+    async def _face_later(self, expr: str, delay: float) -> None:
+        await asyncio.sleep(delay)
+        if not self.speaking:
+            await self.set_face(expr)
+
     # ---- UI messages ----------------------------------------------------------
     async def on_ui_message(self, data: dict) -> None:
         typ = data.get("type")
@@ -435,7 +698,7 @@ class Brain:
         elif typ == "lamp_preset":
             await self.lamp.set(power=True, **self.study_light(), src="screen")
         elif typ == "lamp_delta":
-            await self.lamp.adjust(int(data.get("delta", 0)))
+            await self.adjust_lamp(int(data.get("delta", 0)), src="screen")
         elif typ == "study":
             self._spawn(self.set_study(bool(data.get("on"))))
         elif typ == "talk":
@@ -450,20 +713,72 @@ class Brain:
         elif typ == "poke":
             if not self.speaking:
                 self._spawn(self._poke())
+        elif typ == "media_play":
+            self._spawn(self.play_item(str(data.get("id", "")), float(data.get("start", 0) or 0)))
+        elif typ == "media_ctl":
+            await self.media_control(str(data.get("action", "")), data.get("pos"))
+        elif typ == "media_volume":
+            await self.set_media_volume(int(data.get("volume", self.audio.volume)))
+        elif typ == "app":
+            app = data.get("app")
+            app = app if app in ("words", "games", "videos", "books", "music") else None
+            if app in STUDY_BLOCKED | SCREEN_FUN and (reason := self.fun_block_reason(app)):
+                self._spawn(self.say(reason, expr="concerned"))   # the screen keeps it locked
+                app = None
+            if app != "videos":
+                self.video = None
+            self.screen_app = app
+            await self.broadcast_state()
+        elif typ == "video":
+            if data.get("id"):
+                playing = bool(data.get("playing"))
+                if playing and self.audio.playing:
+                    await self.audio.pause()    # the speaker can only take one of them
+                self.video = {"id": str(data["id"]), "title": str(data.get("title", ""))[:120], "playing": playing}
+                if playing:
+                    self.store.log_event("media", {"kind": "videos", "title": self.video["title"]})
+            else:
+                self.video = None
+            await self.broadcast_state()
+        elif typ == "speak":
+            parts = [(p[0], str(p[1])[:200]) for p in (data.get("parts") or [])[:6]
+                     if isinstance(p, (list, tuple)) and len(p) == 2]
+            if parts:
+                if data.get("interrupt"):
+                    self.stop_speaking()
+                self._spawn(self.say(parts, expr="speaking", caption=bool(data.get("caption", True))))
+        elif typ == "sfx":
+            self._spawn(self.play_sfx(str(data.get("name", ""))))
+        elif typ == "word_seen":
+            self.english.seen(str(data.get("id", "")))
+        elif typ == "word_learned":
+            self.english.mark_learned(str(data.get("id", "")), bool(data.get("on", True)))
+            await self.broadcast_state()
+        elif typ == "game_result":
+            await self.on_game_result(data)
 
     async def _poke(self) -> None:
-        await self.set_face("happy")
+        import random
+        await self.set_face(random.choice(("happy", "happy", "surprised")))
         await asyncio.sleep(1.5)
         if not self.speaking:
             await self.set_face("idle")
 
     # ---- parent features -------------------------------------------------------
     def apply_settings(self, rules: dict | None = None, lamp: dict | None = None, llm: dict | None = None,
-                       voice: dict | None = None) -> dict:
+                       voice: dict | None = None, fun: dict | None = None) -> dict:
+        if fun:
+            fun = {**self.store.settings().get("fun", {}), **fun}
         s = self.store.update_settings(**{k: v for k, v in (("rules", rules), ("lamp", lamp), ("llm", llm),
-                                                              ("voice", voice)) if v})
+                                                              ("voice", voice), ("fun", fun)) if v})
+        if fun:
+            self.fun_cfg.update(fun)
+            if "volume" in fun:
+                self._spawn(self.audio.set_volume(int(fun["volume"])))
+            self._spawn(self.broadcast_state())
         if voice:
             self.tts.update(**voice)
+            self.library.voice_tag = self._book_voice_tag()
             self.restart_prewarm()  # re-render cached phrases with the new voice settings
         if rules:
             self.engine.update_config(rules)

@@ -24,6 +24,7 @@ def test_phrases_format():
     for key in phrases.PHRASES:
         for _ in range(10):
             text = phrases.pick(key.split(".")[0] if key.startswith("greet") else key, "Bin",
-                                minutes=15, type="x", text="t", brightness=60, light="trung tính")
+                                minutes=15, type="x", text="t", brightness=60, light="trung tính",
+                                title="X", what="nhạc", volume=70)
             assert text and "{" not in text, (key, text)
     assert "{name}" not in phrases.pick("phone", "")

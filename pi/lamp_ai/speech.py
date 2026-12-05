@@ -66,6 +66,15 @@ def pick_output(cfg: dict) -> str:
     return "default"
 
 
+def desktop_audio_env() -> dict:
+    """Environment that reaches the desktop session's PipeWire (the service runs as the same user)."""
+    env = dict(os.environ)
+    run = Path(f"/run/user/{os.getuid()}") if hasattr(os, "getuid") else None
+    if run and run.exists():
+        env.setdefault("XDG_RUNTIME_DIR", str(run))
+    return env
+
+
 def has_input() -> bool:
     return bool(list_cards("capture"))
 
@@ -81,10 +90,50 @@ def make_wav(pcm: bytes, rate: int = 16000, channels: int = 1) -> bytes:
     return buf.getvalue()
 
 
+LOUDER_VERSION = 2   # part of the TTS cache key: bump when the processing below changes
+
+
+def _speech_eq(x, rate: int, cut_hz: float = 250.0, presence_db: float = 5.0):
+    """Zero-phase EQ for a small speaker, done in one FFT (no scipy on the Pi): a 4th-order
+    high-pass at cut_hz (bass a 2 W speaker cannot play only eats amplifier headroom and
+    rattles) and a one-octave presence lift around 3 kHz, where consonants live."""
+    import numpy as np
+    n = len(x)
+    size = 1 << max(10, int(np.ceil(np.log2(n + rate // 10))))   # padded: no wrap-around
+    f = np.fft.rfftfreq(size, 1 / rate)
+    r = (f / cut_hz) ** 4
+    g = np.sqrt(r / (1 + r))
+    g *= 10 ** (presence_db * np.exp(-0.5 * (np.log2(np.maximum(f, 1) / 3000) / 0.6) ** 2) / 20)
+    return np.fft.irfft(np.fft.rfft(x, size) * g, size)[:n].astype(np.float32)
+
+
+def _compress(x, rate: int, threshold_db: float, ratio: float = 4.0):
+    """Feed-forward compressor on a 2 ms peak envelope (attack ~1 ms, release ~80 ms).
+    Gain changes smoothly between blocks, so it lifts quiet syllables without squaring off
+    the waveform the way per-sample clipping does (that is what sounds harsh / "rè")."""
+    import numpy as np
+    blk = max(16, rate // 500)
+    nb = -(-len(x) // blk)
+    pad = np.zeros(nb * blk, np.float32)
+    pad[:len(x)] = np.abs(x)
+    peak = pad.reshape(nb, blk).max(axis=1)
+    env = np.empty(nb, np.float32)
+    rel = float(np.exp(-blk / (0.08 * rate)))
+    e = 0.0
+    for i, p in enumerate(peak):                       # one step per 2 ms block: cheap
+        e = p if p > e else e * rel + p * (1 - rel)
+        env[i] = e
+    lvl = 20 * np.log10(np.maximum(env, 1e-5))
+    gain_db = -np.maximum(0.0, lvl - threshold_db) * (1 - 1 / ratio)
+    centres = (np.arange(nb) + 0.5) * blk
+    g = 10 ** (np.interp(np.arange(len(x)), centres, gain_db) / 20)
+    return (x * g).astype(np.float32)
+
+
 def louder(data: bytes, gain_db: float) -> bytes:
     """Make speech loud and clear on a small speaker (ReSpeaker Lite has no hardware volume):
-    cut rumble below ~150 Hz (wastes amplifier headroom), normalise, then soft-compress by
-    gain_db so quiet syllables come up while peaks stay below full scale (no harsh clipping)."""
+    EQ for the speaker (cut bass, lift presence), compress by gain_db so quiet syllables come
+    up, then normalise with a gentle limiter on the last few peaks."""
     if gain_db <= 0 or not data:
         return data
     try:
@@ -97,11 +146,13 @@ def louder(data: bytes, gain_db: float) -> bytes:
         x = np.frombuffer(frames, dtype="<i2").astype(np.float32) / 32768.0
         if params.nchannels > 1:
             x = x.reshape(-1, params.nchannels).mean(axis=1)
-        n = max(3, int(params.framerate / 150))
-        y = x - np.convolve(x, np.ones(n, dtype=np.float32) / n, mode="same")
+        rate = params.framerate
+        y = _speech_eq(x - x.mean(), rate)
         y /= max(1e-4, float(np.abs(y).max()))
-        k = 10 ** (min(gain_db, 24) / 20)
-        y = np.tanh(k * y) / np.tanh(k) * 0.97
+        y = _compress(y, rate, threshold_db=-1.5 * min(gain_db, 18))
+        y /= max(1e-4, float(np.percentile(np.abs(y), 99.9)))   # the rarest peaks go to the limiter
+        y = np.tanh(1.2 * y) / np.tanh(1.2) * 0.97
+        y = np.clip(y, -0.97, 0.97)
         fade = min(len(y) // 2, int(params.framerate * 0.005))   # avoid clicks at the edges
         if fade:
             ramp = np.linspace(0, 1, fade, dtype=np.float32)
@@ -170,6 +221,19 @@ def make_beep(path: Path, freq: float = 880.0, ms: int = 120, rate: int = 16000)
     return path
 
 
+def make_tones(path: Path, notes: list[tuple[float, int]], rate: int = 22050) -> Path:
+    """Short game sounds (correct / wrong / win): soft sine notes with a gentle fade each."""
+    if not path.exists():
+        frames = []
+        for freq, ms in notes:
+            n = int(rate * ms / 1000)
+            fade = max(1, min(n // 3, int(rate * 0.012)))
+            frames.extend(struct.pack("<h", int(20000 * math.sin(2 * math.pi * freq * i / rate)
+                                                * min(1, i / fade, (n - i) / fade))) for i in range(n))
+        path.write_bytes(make_wav(b"".join(frames), rate))
+    return path
+
+
 # ---- TTS -------------------------------------------------------------------
 class TTS:
     """Text to speech. Providers: azure (most natural, online, needs key) > piper (offline neural,
@@ -184,7 +248,11 @@ class TTS:
         self.region = os.environ.get("AZURE_SPEECH_REGION", "southeastasia")
         self.espeak = shutil.which("espeak-ng")
         self.piper_model = Path(cfg.get("piper_model", "/opt/lamp-ai/models/piper/vi_VN-vais1000-medium.onnx"))
+        # English voice for vocabulary and games (Piper, offline); espeak-ng en-us as fallback
+        self.piper_model_en = Path(cfg.get("piper_model_en", "/opt/lamp-ai/models/piper/en_US-lessac-medium.onnx"))
+        self.en_speed = max(60, min(120, int(cfg.get("en_speed", 85))))   # slower for learners
         self._piper = None
+        self._piper_en = None
         self._load_lock = threading.Lock()
         self._synth_lock = threading.Lock()
         self.gain_db, self.speed, self.pitch, self.expressive = 12.0, 100, 100, 1.0
@@ -220,35 +288,50 @@ class TTS:
                 "provider": self.provider, "piper": self.piper_available()}
 
     # ---- piper ------------------------------------------------------------
-    def piper_available(self) -> bool:
+    def piper_available(self, lang: str = "vi") -> bool:
         import importlib.util
-        return self.piper_model.exists() and importlib.util.find_spec("piper") is not None
+        model = self.piper_model_en if lang == "en" else self.piper_model
+        return model.exists() and importlib.util.find_spec("piper") is not None
 
-    def _piper_voice(self):
+    def en_provider(self) -> str | None:
+        return "piper" if self.piper_available("en") else ("espeak" if self.espeak else None)
+
+    def _piper_voice(self, lang: str = "vi"):
         with self._load_lock:
-            if self._piper is None:
+            attr = "_piper_en" if lang == "en" else "_piper"
+            if getattr(self, attr) is None:
                 from piper import PiperVoice
                 t0 = time.time()
-                voice = PiperVoice.load(str(self.piper_model))
+                model = self.piper_model_en if lang == "en" else self.piper_model
+                voice = PiperVoice.load(str(model))
                 threads = int(self.cfg.get("piper_threads", 2))
                 if threads > 0:  # onnxruntime grabs every core by default and starves the camera AI
                     try:
                         import onnxruntime as ort
                         so = ort.SessionOptions()
                         so.intra_op_num_threads, so.inter_op_num_threads = threads, 1
-                        voice.session = ort.InferenceSession(str(self.piper_model), sess_options=so,
+                        voice.session = ort.InferenceSession(str(model), sess_options=so,
                                                              providers=["CPUExecutionProvider"])
                     except Exception as e:
                         log.warning("could not limit piper threads: %s", e)
-                self._piper = voice
-                log.info("piper voice %s loaded in %.1fs (%s threads)", self.piper_model.name,
+                setattr(self, attr, voice)
+                log.info("piper voice %s loaded in %.1fs (%s threads)", model.name,
                          time.time() - t0, threads or "all")
-            return self._piper
+            return getattr(self, attr)
 
     async def warmup(self) -> None:
         """Load the neural voice in the background so the first sentence is not delayed by ~7 s."""
         if self.provider in ("piper", "azure") and self.piper_available():
             await asyncio.to_thread(self._piper_voice)
+
+    def _piper_synth_en(self, text: str) -> bytes:
+        from piper import SynthesisConfig
+        voice = self._piper_voice("en")
+        cfg = SynthesisConfig(length_scale=round(100 / self.en_speed, 3), noise_scale=0.6, noise_w_scale=0.8)
+        buf = io.BytesIO()
+        with self._synth_lock, wave.open(buf, "wb") as wf:
+            voice.synthesize_wav(text, wf, syn_config=cfg)
+        return buf.getvalue()
 
     def _piper_synth(self, text: str) -> bytes:
         from piper import SynthesisConfig
@@ -266,16 +349,21 @@ class TTS:
     def split(self, text: str) -> list[str]:
         return split_sentences(text or "")
 
-    def cache_path(self, text: str) -> Path:
-        tag = (f"{self.provider}|{self.voice}|{self.piper_model.name}|{self.speed}|{self.pitch}|"
-               f"{self.expressive}|{self.gain_db}")
+    def cache_path(self, text: str, lang: str = "vi") -> Path:
+        if lang == "en":
+            tag = f"en|{self.en_provider()}|{self.piper_model_en.name}|{self.en_speed}|{self.gain_db}|v{LOUDER_VERSION}"
+        else:
+            tag = (f"{self.provider}|{self.voice}|{self.piper_model.name}|{self.speed}|{self.pitch}|"
+                   f"{self.expressive}|{self.gain_db}|v{LOUDER_VERSION}")
         return self.cache_dir / (hashlib.sha1(f"{tag}|{text}".encode()).hexdigest()[:24] + ".wav")
 
-    def cached(self, text: str) -> bool:
-        return self.cache_path((text or "").strip()).exists()
+    def cached(self, text: str, lang: str = "vi") -> bool:
+        return self.cache_path((text or "").strip(), lang).exists()
 
-    async def synth(self, text: str) -> Path | None:
+    async def synth(self, text: str, lang: str = "vi") -> Path | None:
         text = (text or "").strip()
+        if lang == "en":
+            return await self._synth_en(text)
         if not self.provider or not text:
             return None
         path = self.cache_path(text)
@@ -302,6 +390,29 @@ class TTS:
         tmp.replace(path)
         return path
 
+    async def _synth_en(self, text: str) -> Path | None:
+        provider = self.en_provider()
+        if not provider or not text:
+            return None
+        path = self.cache_path(text, "en")
+        if path.exists():
+            os.utime(path)
+            return path
+        data = None
+        if provider == "piper":
+            try:
+                data = await asyncio.to_thread(self._piper_synth_en, text)
+            except Exception as e:
+                log.warning("Piper English TTS failed (%s), falling back to espeak", e)
+        if data is None and self.espeak:
+            data = await asyncio.to_thread(self._espeak, text, "en-us")
+        if not data:
+            return None
+        tmp = path.with_suffix(".part")
+        tmp.write_bytes(await asyncio.to_thread(louder, data, self.gain_db))
+        tmp.replace(path)
+        return path
+
     def _azure(self, text: str) -> bytes:
         pitch = f"{self.pitch - 100:+d}%"
         ssml = (f"<speak version='1.0' xml:lang='vi-VN'><voice name='{self.voice}'>"
@@ -316,8 +427,8 @@ class TTS:
         with urllib.request.urlopen(req, timeout=15) as r:
             return r.read()
 
-    def _espeak(self, text: str) -> bytes:
-        r = subprocess.run([self.espeak, "-v", "vi", "-s", str(int(155 * self.speed / 100)),
+    def _espeak(self, text: str, voice: str = "vi") -> bytes:
+        r = subprocess.run([self.espeak, "-v", voice, "-s", str(int(155 * self.speed / 100)),
                             "-p", str(int(60 * self.pitch / 100)), "-a", "180", "--stdout", text],
                            capture_output=True, timeout=30)
         return r.stdout if r.returncode == 0 else b""
@@ -385,14 +496,23 @@ class Player:
         if not self.available:
             return
         dev = self.device()
+        rc, err = await self._aplay(dev, path)
+        if rc not in (0, -15) and dev != "default" and "busy" in err.lower():
+            # the screen is playing a video through PipeWire, which holds the speaker:
+            # play through PipeWire too (it mixes both) instead of losing the sentence
+            rc, err = await self._aplay("default", path, desktop_audio_env())
+        if rc not in (0, -15):
+            log.warning("aplay (%s) failed: %s", dev, err.strip())
+            self._dev = None
+
+    async def _aplay(self, dev: str, path: Path, env: dict | None = None) -> tuple[int, str]:
         args = ["aplay", "-q"] + (["-D", dev] if dev != "default" else []) + [str(path)]
         self.proc = await asyncio.create_subprocess_exec(
-            *args, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE)
+            *args, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE, env=env)
         _, err = await self.proc.communicate()
-        if self.proc.returncode not in (0, -15):
-            log.warning("aplay (%s) failed: %s", dev, err.decode(errors="ignore").strip())
-            self._dev = None
+        rc = self.proc.returncode
         self.proc = None
+        return rc, err.decode(errors="ignore")
 
     def stop(self) -> None:
         if self.proc and self.proc.returncode is None:

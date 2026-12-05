@@ -30,6 +30,7 @@ const EVENT_VI = {
   left: 'Rời bàn học', returned: 'Quay lại bàn học', greet: 'Chào con', dark: 'Bàn tối, tự tăng sáng',
   calibrated: 'Đã ghi nhớ tư thế chuẩn', calibration_failed: 'Chưa ghi nhớ được tư thế',
   study_start: 'Bắt đầu học', study_end: 'Kết thúc học', parent_message: 'Tin nhắn của bố mẹ',
+  media: 'Nghe / xem', game: 'Chơi trò chơi tiếng Anh',
 };
 // kind -> [icon, colour, filter category]
 const EVENT_STYLE = {
@@ -49,6 +50,7 @@ const PAGES = {
   overview: ['Tổng quan', 'Hôm nay con học thế nào'],
   stats: ['Thống kê', 'Thói quen học tập trong 7 ngày gần nhất'],
   chat: ['Trò chuyện', 'Con đã nói chuyện gì với Lumi'],
+  fun: ['Giải trí & học', 'Sách nói, nhạc, video, từ mới tiếng Anh và trò chơi'],
   profile: ['Hồ sơ của con', 'Giúp Lumi hiểu con hơn'],
   settings: ['Cài đặt', 'Giọng nói, nhắc nhở và nhận diện'],
 };
@@ -69,7 +71,10 @@ const SETTING_GROUPS = [
   ]],
   ['book', 'Giờ học & nghỉ ngơi', [
     ['rules.break_after_min', 'Nhắc nghỉ giải lao sau', 'phút học liên tục', 5],
+    ['rules.break_repeat_min', 'Nhắc nghỉ lại nếu con chưa nghỉ', 'phút', 1],
     ['rules.praise_after_min', 'Khen khi ngồi đúng liên tục', 'phút', 1],
+    ['rules.praise_cooldown_min', 'Khen lại sau ít nhất', 'phút', 1],
+    ['rules.greet_after_absent_min', 'Chào khi con quay lại bàn sau', 'phút vắng mặt', 1],
     ['rules.absent_seconds', 'Rời bàn bao lâu thì tính là nghỉ', 'giây', 5],
     ['rules.alert_gap_s', 'Khoảng cách tối thiểu giữa 2 lần nhắc', 'giây', 5],
   ]],
@@ -79,8 +84,15 @@ const SETTING_GROUPS = [
     ['lamp.study_brightness', 'Độ sáng đèn học', '% (khuyến nghị 60)', 5],
     ['lamp.auto_light', 'Tự tăng sáng khi bàn học tối', 'dựa vào độ sáng camera', 'bool'],
     ['rules.dark_luma', 'Ngưỡng "bàn học tối"', '0–255, cao hơn = tăng sáng sớm hơn', 1],
+    ['rules.dark_seconds', 'Tối liên tục bao lâu thì tăng sáng', 'giây', 5],
+    ['rules.dark_cooldown_min', 'Tự tăng sáng lại sau ít nhất', 'phút', 1],
     ['llm.daily_turn_limit', 'Số lượt trò chuyện tối đa mỗi ngày', 'giới hạn thời gian nói chuyện', 5],
     ['llm.model', 'Mô hình AI', 'Claude', 'readonly'],
+  ]],
+  ['play', 'Giải trí & học', [
+    ['fun.allow_in_study', 'Cho xem video, chơi game, nghe truyện trong giờ học', 'tắt: chỉ cho nghe nhạc và học từ mới khi đang học', 'bool'],
+    ['fun.daily_limit_min', 'Giới hạn xem video và chơi game mỗi ngày', 'phút, 0 = không giới hạn', 5],
+    ['fun.volume', 'Âm lượng nhạc, truyện và video', '0–100 %', 5],
   ]],
 ];
 const QUICK_MSG = ['Con nhớ uống nước nhé!', 'Nghỉ tay 5 phút đi con.', 'Bố mẹ yêu con!', 'Học xong xuống ăn cơm nhé.'];
@@ -142,7 +154,7 @@ $('#logout').onclick = async () => {
 $('#today-date').textContent = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric' });
 
 // ---------- navigation ----------
-const loaders = { overview: loadOverview, stats: loadStats, chat: () => loadChat(), profile: loadProfile, settings: loadSettings };
+const loaders = { overview: loadOverview, stats: loadStats, chat: () => loadChat(), fun: loadFun, profile: loadProfile, settings: loadSettings };
 function showTab(tab) {
   currentTab = tab;
   $$('.nav button').forEach((x) => x.classList.toggle('active', x.dataset.tab === tab));
@@ -218,6 +230,11 @@ function renderHero(s) {
   if (s.speaking) tags.push(tag('Lumi đang nói', '', 'speaker'));
   else if (s.listening) tags.push(tag('Lumi đang nghe', '', 'chat'));
   tags.push(tag(s.lamp.power ? `Đèn ${s.lamp.brightness}%` : 'Đèn tắt', '', 'bulb'));
+  const APP_VI = { books: 'Sách nói', music: 'Nghe nhạc', videos: 'Xem video', words: 'Học từ mới', games: 'Trò chơi tiếng Anh' };
+  if (s.media) tags.push(tag(`${s.media.paused ? 'Tạm dừng' : s.media.kind === 'books' ? 'Đang nghe truyện' : 'Đang phát nhạc'}: ${s.media.title}`, '', 'speaker'));
+  if (s.video && s.video.title) tags.push(tag(`Đang xem: ${s.video.title}`, '', 'play'));
+  else if (s.app && APP_VI[s.app]) tags.push(tag(`Màn hình: ${APP_VI[s.app]}`, '', 'play'));
+  if (s.fun && s.fun.limit_min) tags.push(tag(`Giải trí ${s.fun.used_min}/${s.fun.limit_min} phút`, s.fun.over_limit ? 'warn' : '', 'clock'));
   $('#hero-tags').replaceChildren(...tags);
 
   let mood = '';
@@ -540,6 +557,16 @@ async function loadStats() {
     kpi('phone', sum((s) => s.phone_s / 60).toFixed(1), 'phút', 'Cầm điện thoại khi học'),
   );
 
+  const kinds = [...Object.keys(POSTURE_VI), 'phone', 'break'];
+  const label = { ...Object.fromEntries(Object.entries(POSTURE_VI).map(([k, v]) => [k, v[0].toUpperCase() + v.slice(1)])), phone: 'Cầm điện thoại', break: 'Nhắc nghỉ giải lao' };
+  const counts = kinds.map((k) => sum((s) => (s.alerts || {})[k] || 0));
+  const badMin = kinds.map((k) => sum((s) => ((s.bad_s || {})[k] || 0) / 60) + (k === 'phone' ? sum((s) => s.phone_s / 60) : 0));
+  const topCount = Math.max(1, ...counts);
+  $('#alert-total').textContent = `${counts.reduce((a, b) => a + b, 0)} lần nhắc`;
+  $('#alert-breakdown').replaceChildren(...kinds.map((k, i) => hbar(label[k], counts[i] / topCount, `${counts[i]} lần`,
+    k === 'break' ? 'ok' : k === 'phone' ? 'warn' : 'accent',
+    k === 'break' ? '' : `${badMin[i].toFixed(1)} phút ${k === 'phone' ? 'cầm máy' : 'sai tư thế'}`)));
+
   const head = el('tr', {}, ...['Ngày', 'Phút học', 'Nhắc tư thế', 'Điện thoại (phút)', 'Khen', 'Trò chuyện'].map((h) => el('th', { textContent: h })));
   const body = rows.slice().reverse().map((r) => {
     const s = r.stats || { study_s: 0, phone_s: 0, alerts: {}, praise: 0, chat_turns: 0 };
@@ -655,7 +682,7 @@ async function loadSettings() {
   $('#baseline').textContent = s.baseline ? '✓ Đã ghi nhớ tư thế chuẩn của con.' : 'Chưa ghi nhớ tư thế chuẩn: bấm "Ghi nhớ tư thế" ở Tổng quan khi con ngồi thẳng.';
 }
 $('#settings-save').onclick = guard(async () => {
-  const body = { rules: {}, lamp: {}, llm: {}, voice: voiceBody() };
+  const body = { rules: {}, lamp: {}, llm: {}, fun: {}, voice: voiceBody() };
   $$('#settings-form [name]').forEach((i) => {
     const [grp, key] = i.name.split('.');
     body[grp][key] = i.type === 'checkbox' ? i.checked : i.tagName === 'SELECT' ? i.value : Number(i.value);
@@ -670,6 +697,111 @@ $('#v-test').onclick = guard(async () => {
   $('#v-msg').textContent = 'Lumi đang đọc thử. Với giọng offline có thể mất vài giây.';
   setTimeout(() => { $('#v-msg').textContent = ''; }, 8000);
 });
+
+// ---------- entertainment & learning ----------
+const KIND_VI = { books: ['Sách nói', 'book'], music: ['Nhạc', 'speaker'], videos: ['Video', 'play'] };
+const ACCEPT = { books: 'audio/*,.txt', music: 'audio/*', videos: 'video/mp4,video/webm,.mkv,.mov' };
+const mmss = (s) => (s ? `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}` : '—');
+
+async function loadFun() {
+  const d = await api('fun');
+  const e = d.english, f = d.fun;
+  const card = (ic, label, value, unit, note) => el('div', { className: 'kpi' },
+    el('div', { className: 'kpi-top' }, el('span', { textContent: label }), el('span', { className: 'ic' }, icon(ic))),
+    el('b', {}, String(value), el('small', { textContent: unit })), el('div', { className: 'cmp', textContent: note || '' }));
+  $('#fun-kpis').replaceChildren(
+    card('book', 'Từ tiếng Anh đã thuộc', e.learned, `/ ${e.total} từ`),
+    card('target', 'Lượt chơi hôm nay', e.games_today, 'lượt'),
+    card('play', 'Xem video & chơi hôm nay', f.used_min, f.limit_min ? `/ ${f.limit_min} phút` : 'phút', f.limit_min ? '' : 'không giới hạn'),
+    card('speaker', 'Thư viện', d.library.books.length + d.library.music.length + d.library.videos.length, 'mục',
+      `${d.library.books.length} truyện · ${d.library.music.length} nhạc · ${d.library.videos.length} video`));
+  const tags = (list, cls) => (list.length ? list.map((t) => el('span', { className: `tag ${cls || ''}`, textContent: t })) : [el('span', { className: 'muted', textContent: 'Chưa có' })]);
+  $('#eng-ring').replaceChildren(ring(e.learned / Math.max(1, e.total), `${e.learned}`, `/ ${e.total} từ đã thuộc`));
+  $('#eng-topics').replaceChildren(...(e.topics || []).map((t) => hbar(t.name, t.learned / Math.max(1, t.total), `${t.learned}/${t.total}`, 'ok')));
+  const GAME_IC = { pick: ['👂', '#f59e0b'], match: ['🃏', '#a855f7'], spell: ['🧩', '#10b981'], quiz: ['⏱️', '#ef4444'] };
+  $('#eng-best').replaceChildren(...Object.entries(e.game_names).map(([g, name]) => {
+    const [emo, color] = GAME_IC[g] || ['🎮', '#6366f1'];
+    const best = (e.best_by_game || {})[g];
+    const c = el('div', { className: 'game-card' }, el('span', { className: 'gc-ic', textContent: emo }),
+      el('div', {}, el('div', { className: 'gc-t', textContent: name }),
+        el('div', { className: 'gc-v' }, best != null ? `🏆 ${best} điểm` : 'Chưa chơi')));
+    c.style.setProperty('--gc', color);
+    return c;
+  }));
+  $('#eng-hard').replaceChildren(...tags(e.hard_words, 'warn'));
+  $('#eng-learned').replaceChildren(...tags(e.learned_words));
+  $('#eng-history').replaceChildren(
+    el('tr', {}, ...['Lúc', 'Trò chơi', 'Điểm', 'Thời gian', 'Từ còn nhầm'].map((t) => el('th', { textContent: t }))),
+    ...(e.history.length ? e.history.map((h) => el('tr', {},
+      el('td', { textContent: `${new Date(h.t * 1000).toLocaleDateString('vi-VN')} ${fmtTime(h.t)}` }),
+      el('td', { textContent: e.game_names[h.game] || h.game }),
+      el('td', { textContent: h.game === 'match' ? `${h.score}/10` : `${h.score}/${h.total}` }),
+      el('td', { textContent: mmss(h.seconds) }),
+      el('td', { textContent: (h.wrong || []).join(', ') || '—' }))) : [el('tr', {}, el('td', { colSpan: 5, className: 'muted', textContent: 'Con chưa chơi trò chơi nào.' }))]));
+  renderLibrary(d.library);
+}
+
+function hbar(name, ratio, value, tone = 'accent', note = '') {
+  const fill = el('i');
+  fill.style.width = `${Math.round(Math.max(0, Math.min(1, ratio)) * 100)}%`;
+  return el('div', { className: `hbar t-${tone}` },
+    el('div', { className: 'hb-name' }, el('span', { textContent: name }), note ? el('small', { textContent: note }) : ''),
+    el('div', { className: 'hb-track' }, fill), el('b', { className: 'hb-val', textContent: value }));
+}
+
+function ring(ratio, big, small) {
+  const r = 52, c = 2 * Math.PI * r, p = Math.max(0, Math.min(1, ratio));
+  const box = el('div', { className: 'ring' });
+  box.innerHTML = `<svg viewBox="0 0 128 128"><defs><linearGradient id="ringg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34d399"/><stop offset="1" stop-color="#6366f1"/></linearGradient></defs>
+    <circle cx="64" cy="64" r="${r}" class="ring-bg"/><circle cx="64" cy="64" r="${r}" class="ring-fg" opacity="${p > 0 ? 1 : 0}" stroke-dasharray="${(c * p).toFixed(1)} ${c.toFixed(1)}"/></svg>`;
+  box.append(el('div', { className: 'ring-txt' }, el('b', { textContent: big }), el('small', { textContent: small }), el('span', { textContent: `${Math.round(p * 100)}%` })));
+  return box;
+}
+
+function renderLibrary(lib) {
+  $('#media-lib').replaceChildren(...Object.entries(KIND_VI).map(([kind, [label, ic]]) => {
+    const file = el('input', { type: 'file', accept: ACCEPT[kind], multiple: true, className: 'hidden' });
+    const msg = el('span', { className: 'muted' });
+    const up = el('button', { className: 'btn', type: 'button' }, icon('send'), `Tải ${label.toLowerCase()} lên`);
+    up.onclick = () => file.click();
+    file.onchange = guard(async () => {
+      if (!file.files.length) return;
+      const fd = new FormData();
+      [...file.files].forEach((x) => fd.append('file', x, x.name));
+      msg.textContent = 'Đang tải lên…';
+      const r = await fetch(`/api/parent/media/${kind}`, { method: 'POST', body: fd });
+      const j = await r.json();
+      msg.textContent = j.ok ? `Đã thêm: ${j.saved.join(', ')}` : (j.error || 'Không tải lên được');
+      file.value = '';
+      if (j.library) renderLibrary(j.library);
+    });
+    const thumb = (it) => {
+      if (kind !== 'videos' || !it.thumb) return el('span', { className: `lib-ic k-${kind}`, textContent: kind === 'books' ? '📖' : kind === 'music' ? '🎵' : '🎬' });
+      const im = el('img', { className: 'lib-thumb', src: it.thumb, alt: '', loading: 'lazy' });
+      im.onerror = () => im.replaceWith(el('span', { className: 'lib-ic k-videos', textContent: '🎬' }));
+      return im;
+    };
+    const rows = lib[kind].map((it) => el('tr', {},
+      el('td', {}, el('div', { className: 'lib-item' }, thumb(it), el('div', {}, el('b', { textContent: it.title }),
+        it.story && !it.ready ? el('span', { className: 'tag warn', textContent: 'Lumi sẽ chuẩn bị giọng đọc khi con chọn' }) : it.story ? el('span', { className: 'tag ok', textContent: 'Sẵn sàng' }) : ''))),
+      el('td', { textContent: mmss(it.duration) }),
+      el('td', { className: 'muted' }, it.source === 'user' ? 'Bố mẹ tải lên'
+        : [it.author, it.license].filter(Boolean).join(' · ') || 'Có sẵn',
+        it.url ? el('a', { href: it.url, target: '_blank', rel: 'noopener', textContent: ' (nguồn)' }) : ''),
+      el('td', {}, it.source === 'user' ? (() => {
+        const b = el('button', { className: 'btn', type: 'button', title: 'Xoá' }, icon('trash'));
+        b.onclick = guard(async () => {
+          if (!confirm(`Xoá "${it.title}"?`)) return;
+          const j = await del(`media/${it.id}`);
+          renderLibrary(j.library);
+        });
+        return b;
+      })() : '')));
+    return el('div', { className: 'lib-kind' },
+      el('div', { className: 'card-head' }, el('h2', {}, icon(ic), `${label} (${lib[kind].length})`), el('div', {}, msg, up, file)),
+      el('div', { className: 'table-wrap' }, el('table', { className: 'tbl' }, ...(rows.length ? rows : [el('tr', {}, el('td', { className: 'muted', textContent: 'Chưa có' }))]))));
+  }));
+}
 
 const tabFromHash = () => (PAGES[location.hash.slice(1)] ? location.hash.slice(1) : 'overview');
 window.addEventListener('hashchange', () => showTab(tabFromHash()));

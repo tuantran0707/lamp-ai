@@ -173,7 +173,7 @@ class VoiceService:
             log.debug("ignored %r (conf %.2f)", text, conf)
             return
         log.info("wake: %r (conf %.2f)", text, conf)
-        if rest:
+        if rest and conf >= float(self.c.get("command_min_conf", 0.75)):
             cmd = commands.match_command(rest)
             if cmd:
                 self.brain.stop_speaking()
@@ -220,6 +220,7 @@ class VoiceService:
             self.state = "idle"
             if self.wake_rec is not None:
                 self.wake_rec.Reset()
+            self.brain.on_listen_done()
 
     def _recognize_command(self, pcm: bytes) -> str | None:
         rec = self.vosk.KaldiRecognizer(self.model, RATE, self.cmd_grammar)

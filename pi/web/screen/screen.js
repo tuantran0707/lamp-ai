@@ -1,4 +1,5 @@
 import { Face } from './face.js';
+import { initApps } from './apps.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -12,6 +13,8 @@ let dragging = false;
 let brightTimer = null;
 let captionTimer = null;
 let toastTimer = null;
+let greetName = '';
+const DAYS = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
 
 // ---------- websocket ----------
 function connect() {
@@ -21,6 +24,7 @@ function connect() {
     if (msg.type === 'state') applyState(msg.state);
     else if (msg.type === 'caption') showCaption(msg.who, msg.text);
     else if (msg.type === 'toast') showToast(msg.text);
+    else apps.onMessage(msg);
   };
   ws.onclose = () => {
     face.setExpression('sleepy');
@@ -29,6 +33,7 @@ function connect() {
   };
 }
 const send = (obj) => ws && ws.readyState === 1 && ws.send(JSON.stringify(obj));
+const apps = initApps({ send });
 connect();
 
 // ---------- state -> UI ----------
@@ -41,6 +46,7 @@ function setChip(sel, level, title) {
 
 function applyState(s) {
   state = s;
+  apps.onState(s);
   face.setExpression(s.face);
   face.setSpeaking(s.speaking);
   setChip('#chip-cam', s.vision.online ? 'ok' : 'off');
@@ -61,7 +67,8 @@ function applyState(s) {
 
   const study = $('#btn-study');
   study.classList.toggle('on', s.study);
-  study.textContent = s.study ? 'Kết thúc học' : 'Bắt đầu học';
+  $('#study-label').textContent = s.study ? 'Kết thúc học' : 'Bắt đầu học';
+  greetName = s.child || '';
   $('#btn-talk').classList.toggle('on', s.listening);
   updateBadge();
 }
@@ -144,6 +151,10 @@ $('#chat-form').onsubmit = (e) => {
 function tickClock() {
   const d = new Date();
   $('#clock').textContent = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  $('#date').textContent = `${DAYS[d.getDay()]}, ${d.getDate()}/${d.getMonth() + 1}`;
+  const h = d.getHours();
+  const part = h < 11 ? 'buổi sáng' : h < 14 ? 'buổi trưa' : h < 18 ? 'buổi chiều' : 'buổi tối';
+  $('#greet').textContent = `Chào ${part}${greetName ? ', ' + greetName : ''}! ✨`;
   updateBadge();
 }
 tickClock();
