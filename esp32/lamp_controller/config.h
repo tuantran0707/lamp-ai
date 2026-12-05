@@ -36,7 +36,8 @@
 static const float MODE_MIX[3][2] = {{1.0f, 0.0f}, {0.6f, 0.6f}, {0.0f, 1.0f}};
 
 // ----- DRIVER_TOUCHSIM (option B) ----------------------------------------------
-// Variant 0 (mains-powered lamps such as Sunhouse APE-01LED, 220V: do NOT open the lamp):
+// Variant 0 (no need to open the lamp; the only safe choice for lamps plugged straight into 220V mains.
+//   The Sunhouse APE-01LED runs from a 12V adapter, so variants 0 and 1 both work for it):
 //   copper tape pad stuck OUTSIDE on the touch icon -> short wire -> PC817 pin 4 (C);
 //   PC817 pin 3 (E) -> ESP32 GND; LED side as in variant 1. No capacitor (the plastic is the dielectric).
 //                                                                  => SIM_OPEN_DRAIN false
