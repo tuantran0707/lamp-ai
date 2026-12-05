@@ -32,7 +32,8 @@ TOOLS = [
         "name": "set_lamp",
         "description": ("Điều chỉnh đèn học. power: bật/tắt; brightness: độ sáng 1-100; "
                         "mode: màu ánh sáng (warm = vàng, neutral = trung tính, cool = trắng). "
-                        "Truyền null cho trường không đổi."),
+                        "Truyền null cho trường không đổi. Ánh sáng nên dùng khi học: neutral, 60%; "
+                        "chỉ đổi khi học sinh muốn khác."),
         "strict": True,
         "input_schema": {
             "type": "object",

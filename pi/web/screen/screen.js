@@ -54,7 +54,10 @@ function applyState(s) {
     $('#bright').value = s.lamp.brightness;
     $('#bright-val').textContent = `${s.lamp.brightness}%`;
   }
-  $$('.mode').forEach((b) => b.classList.toggle('active', b.dataset.mode === s.lamp.mode));
+  const sl = s.study_light || { mode: 'neutral', brightness: 60 };
+  const isStudyLight = s.lamp.power && s.lamp.mode === sl.mode && Math.abs(s.lamp.brightness - sl.brightness) <= 5;
+  $$('.mode[data-mode]').forEach((b) => b.classList.toggle('active', s.lamp.power && !isStudyLight && b.dataset.mode === s.lamp.mode));
+  $('#btn-study-light').classList.toggle('active', isStudyLight);
 
   const study = $('#btn-study');
   study.classList.toggle('on', s.study);
@@ -108,7 +111,8 @@ slider.addEventListener('input', () => {
   clearTimeout(brightTimer);
   brightTimer = setTimeout(() => send({ type: 'lamp', brightness: Number(slider.value) }), 150);
 });
-$$('.mode').forEach((b) => { b.onclick = () => send({ type: 'lamp', mode: b.dataset.mode }); });
+$$('.mode[data-mode]').forEach((b) => { b.onclick = () => send({ type: 'lamp', mode: b.dataset.mode }); });
+$('#btn-study-light').onclick = () => send({ type: 'lamp_preset' });
 $('#btn-study').onclick = () => state && send({ type: 'study', on: !state.study });
 $('#btn-talk').onclick = () => {
   if (state && state.voice.startsWith('ready')) send({ type: 'talk' });

@@ -65,6 +65,10 @@ PHRASES: dict[str, list[str]] = {
     "limit": ["Hôm nay mình nói chuyện nhiều rồi, để dành mai nói tiếp nhé. Giờ mình tập trung học nào!"],
     "refusal": ["Chuyện đó mình không nói được. Mình nói chuyện khác nhé, bạn đang học môn gì thế?"],
     "lamp_ok": ["Xong rồi!", "Đây nhé!", "Được luôn!"],
+    "lamp_study": [
+        "Đèn học đây: ánh sáng {light}, sáng {brightness} phần trăm, dịu mắt mà vẫn đủ sáng.",
+        "Mình chỉnh đèn sang chế độ học rồi nhé: {light}, {brightness} phần trăm.",
+    ],
     "parent_msg": ["Bố mẹ nhắn cho bạn nè: {text}"],
 }
 

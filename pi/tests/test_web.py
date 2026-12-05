@@ -70,6 +70,8 @@ async def _run(tmp_path):
                                                             "lamp": {"auto_light": False}}, headers=AUTH)
         s = await r.json()
         assert s["rules"]["posture_bad_seconds"] == 30 and s["lamp"]["auto_light"] is False
+        assert s["lamp"]["study_light_on_start"] is True
+        assert s["lamp"]["study_mode"] == "neutral" and s["lamp"]["study_brightness"] == 60
         assert brain.engine.c["posture_bad_seconds"] == 30
 
         r = await client.get("/api/parent/overview", headers=AUTH)
@@ -141,3 +143,47 @@ async def _run_login(tmp_path):
 
 def test_parent_login(tmp_path):
     asyncio.run(_run_login(tmp_path))
+
+
+async def _run_study_light(tmp_path):
+    brain = Brain(make_cfg(tmp_path))
+    client = TestClient(TestServer(make_app(brain, make_cfg(tmp_path))))
+    await client.start_server()
+    await brain.start()
+    try:
+        # turning on from off (voice or screen power button) comes up in the study light
+        await brain.lamp.set(power=False, brightness=20, mode="warm")
+        await brain.handle_utterance("bật đèn")
+        st = brain.lamp.state
+        assert st["power"] is True and st["mode"] == "neutral" and st["brightness"] == 60
+
+        # an explicit colour still wins; the "Đèn học" screen button brings the preset back
+        await brain.on_ui_message({"type": "lamp", "mode": "cool"})
+        assert brain.lamp.state["mode"] == "cool"
+        await brain.on_ui_message({"type": "lamp_preset"})
+        assert brain.lamp.state["mode"] == "neutral" and brain.lamp.state["brightness"] == 60
+
+        # parent changes the preset; starting a study session applies it
+        r = await client.put("/api/parent/settings", json={"lamp": {"study_mode": "warm", "study_brightness": 140}},
+                             headers=AUTH)
+        s = await r.json()
+        assert s["lamp"]["study_mode"] == "warm" and s["lamp"]["study_brightness"] == 100
+        await brain.lamp.set(power=False)
+        await brain.set_study(True)
+        st = brain.lamp.state
+        assert st["power"] is True and st["mode"] == "warm" and st["brightness"] == 100
+        await brain.set_study(False)
+
+        # switched off in settings: starting study leaves the lamp alone
+        await client.put("/api/parent/settings", json={"lamp": {"study_light_on_start": False}}, headers=AUTH)
+        await brain.lamp.set(power=False)
+        await brain.set_study(True)
+        assert brain.lamp.state["power"] is False
+        await brain.set_study(False)
+    finally:
+        await brain.shutdown()
+        await client.close()
+
+
+def test_study_light(tmp_path):
+    asyncio.run(_run_study_light(tmp_path))

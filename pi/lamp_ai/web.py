@@ -240,7 +240,9 @@ def make_app(brain, cfg: dict) -> web.Application:
     async def get_settings(_):
         return web.json_response({
             "rules": {k: brain.engine.c.get(k, DEFAULT_RULES.get(k)) for k in EDITABLE_RULES},
-            "lamp": {"auto_light": bool(brain.lamp_cfg.get("auto_light", True))},
+            "lamp": {"auto_light": bool(brain.lamp_cfg.get("auto_light", True)),
+                     "study_light_on_start": bool(brain.lamp_cfg.get("study_light_on_start", True)),
+                     **brain.study_light_settings()},
             "llm": {"daily_turn_limit": int(brain.llm_cfg.get("daily_turn_limit", 80)),
                     "model": brain.agent.model},
             "voice": brain.tts.settings(),
@@ -251,7 +253,15 @@ def make_app(brain, cfg: dict) -> web.Application:
         data = await req.json()
         rules = {k: type(DEFAULT_RULES[k])(v) for k, v in (data.get("rules") or {}).items()
                  if k in EDITABLE_RULES}
-        lamp = {"auto_light": bool(data["lamp"]["auto_light"])} if "lamp" in data else None
+        lamp = None
+        if isinstance(data.get("lamp"), dict):
+            d = data["lamp"]
+            lamp = {k: bool(d[k]) for k in ("auto_light", "study_light_on_start") if k in d}
+            if d.get("study_mode") in ("warm", "neutral", "cool"):
+                lamp["study_mode"] = d["study_mode"]
+            if d.get("study_brightness") is not None:
+                lamp["study_brightness"] = max(1, min(100, int(d["study_brightness"])))
+            lamp = lamp or None
         llm = ({"daily_turn_limit": int(data["llm"]["daily_turn_limit"])}
                if data.get("llm", {}).get("daily_turn_limit") is not None else None)
         v = data.get("voice") or {}

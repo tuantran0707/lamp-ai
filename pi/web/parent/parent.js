@@ -74,6 +74,9 @@ const SETTING_GROUPS = [
     ['rules.alert_gap_s', 'Khoảng cách tối thiểu giữa 2 lần nhắc', 'giây', 5],
   ]],
   ['bulb', 'Ánh sáng & trò chuyện AI', [
+    ['lamp.study_light_on_start', 'Bật đèn học khi bắt đầu học', 'mặc định: trung tính 60%, ánh sáng khuyến nghị cho đọc viết', 'bool'],
+    ['lamp.study_mode', 'Màu đèn học', 'dùng khi bắt đầu học, khi nói "đèn học" hoặc khi bật đèn', [['neutral', 'Trung tính (khuyến nghị)'], ['warm', 'Vàng'], ['cool', 'Trắng']]],
+    ['lamp.study_brightness', 'Độ sáng đèn học', '% (khuyến nghị 60)', 5],
     ['lamp.auto_light', 'Tự tăng sáng khi bàn học tối', 'dựa vào độ sáng camera', 'bool'],
     ['rules.dark_luma', 'Ngưỡng "bàn học tối"', '0–255, cao hơn = tăng sáng sớm hơn', 1],
     ['llm.daily_turn_limit', 'Số lượt trò chuyện tối đa mỗi ngày', 'giới hạn thời gian nói chuyện', 5],
@@ -645,6 +648,7 @@ async function loadSettings() {
       let input;
       if (step === 'bool') input = el('label', { className: 'switch' }, el('input', { type: 'checkbox', name: key, checked: !!val }), el('span'));
       else if (step === 'readonly') input = el('input', { type: 'text', value: val ?? '', disabled: true });
+      else if (Array.isArray(step)) input = el('select', { name: key, className: 'select' }, ...step.map(([v, t]) => el('option', { value: v, textContent: t, selected: v === val })));
       else input = el('input', { type: 'number', name: key, step, value: val ?? '' });
       return el('div', { className: 'set-row' }, el('div', {}, el('div', { className: 't', textContent: label }), el('div', { className: 'd', textContent: desc })), input);
     }))));
@@ -652,9 +656,9 @@ async function loadSettings() {
 }
 $('#settings-save').onclick = guard(async () => {
   const body = { rules: {}, lamp: {}, llm: {}, voice: voiceBody() };
-  $$('#settings-form input[name]').forEach((i) => {
+  $$('#settings-form [name]').forEach((i) => {
     const [grp, key] = i.name.split('.');
-    body[grp][key] = i.type === 'checkbox' ? i.checked : Number(i.value);
+    body[grp][key] = i.type === 'checkbox' ? i.checked : i.tagName === 'SELECT' ? i.value : Number(i.value);
   });
   await put('settings', body);
   $('#settings-msg').textContent = 'Đã lưu ✓';

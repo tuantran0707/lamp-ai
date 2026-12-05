@@ -28,8 +28,13 @@ class LampBridge:
         self.cfg = cfg
         self.on_change = on_change
         self.state = {"connected": False, "port": None, "power": True, "brightness": 60,
-                      "mode": "warm", "driver": None, "estimated": False, "fw": None, "src": "init"}
+                      "mode": "neutral", "driver": None, "estimated": False, "fw": None, "src": "init"}
         self._ser = None
+        # Flow control: firmware that reports "busy" is pressing out a command for seconds (touchsim);
+        # commands arriving meanwhile are merged into one and sent when it reports it is done.
+        self._flow = False
+        self._busy_until = 0.0
+        self._pending: dict | None = None
         self._wlock = threading.Lock()
         self._loop: asyncio.AbstractEventLoop | None = None
         self._stop = threading.Event()
@@ -49,10 +54,11 @@ class LampBridge:
     # ---- public API (async, called from the event loop) ------------------
     async def set(self, power=None, brightness=None, mode=None, src: str = "app") -> dict:
         upd: dict = {}
-        if brightness is not None:
-            upd["brightness"] = max(1, min(100, int(brightness)))
+        if brightness is not None or mode in MODES:
+            if brightness is not None:
+                upd["brightness"] = max(1, min(100, int(brightness)))
             if power is None:
-                power = True
+                power = True  # changing brightness or colour turns the lamp on, as tapping it does
         if power is not None:
             upd["power"] = bool(power)
         if mode in MODES:
@@ -69,8 +75,22 @@ class LampBridge:
                 payload["bright"] = upd["brightness"]
             if "mode" in upd:
                 payload["mode"] = upd["mode"]
-            await asyncio.to_thread(self._send, payload)
+            if self._flow and time.time() < self._busy_until:
+                self._pending = {**(self._pending or {}), **payload}  # latest wish wins
+            else:
+                await asyncio.to_thread(self._send_cmd, payload)
         return self.state
+
+    def _send_cmd(self, payload: dict) -> None:
+        if self._flow:
+            self._busy_until = time.time() + 20  # until the ESP32 says it is done (or 20 s, if it never does)
+        self._send(payload)
+
+    def _flush_pending(self) -> None:
+        if self._pending and self._ser is not None:
+            payload, self._pending = self._pending, None
+            threading.Thread(target=self._send_cmd, args=(payload,), daemon=True).start()
+            self._busy_until = time.time() + 20
 
     async def adjust(self, delta: int) -> dict:
         base = self.state["brightness"] if self.state["power"] else 0
@@ -178,6 +198,7 @@ class LampBridge:
 
     def _set_conn(self, connected: bool, port) -> None:
         self.state.update(connected=connected, port=port)
+        self._busy_until, self._pending = 0.0, None
         self._notify()
 
     def _apply_msg(self, msg: dict) -> None:
@@ -194,6 +215,16 @@ class LampBridge:
                 upd["mode"] = msg["mode"]
             upd["estimated"] = bool(msg.get("estimated", False))
             upd["src"] = msg.get("src", "esp32")
+            if self._pending:
+                # a newer wish is queued and already shown: don't flash back to the one still running
+                upd = {k: upd[k] for k in ("estimated",)}
+            if "busy" in msg:
+                self._flow = True
+                if msg["busy"]:
+                    self._busy_until = time.time() + 20
+                else:
+                    self._busy_until = 0.0
+                    self._flush_pending()
             self.state.update(upd)
         elif evt == "log":
             log.info("esp32: %s", msg.get("msg"))

@@ -71,6 +71,9 @@ greet_after_absent_min = 10
 port = "auto"                     # auto (ttyUSB*/ttyACM*) | sim | /dev/ttyUSB0 | /dev/serial0
 baud = 115200
 auto_light = true                 # raise brightness when the desk is dark
+study_mode = "neutral"            # study light: "bật đèn" from off, "đèn học", starting a study session
+study_brightness = 60
+study_light_on_start = true       # switch to the study light when a study session starts
 
 # ---------------- voice ----------------
 [voice]

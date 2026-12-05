@@ -6,7 +6,8 @@ import unicodedata
 
 # (phrases, action). Actions are interpreted by Brain.exec_command.
 COMMANDS: list[tuple[list[str], dict]] = [
-    (["bật đèn", "mở đèn"], {"lamp": {"power": True}}),
+    (["bật đèn", "mở đèn"], {"lamp": {"power": True}}),  # from off: comes up as the study light
+    (["đèn học", "bật đèn học", "chế độ học", "ánh sáng học tập", "ánh sáng chuẩn"], {"lamp_preset": "study"}),
     (["tắt đèn"], {"lamp": {"power": False}}),
     (["tăng sáng", "sáng hơn", "sáng lên", "tăng độ sáng"], {"lamp_delta": 20}),
     (["giảm sáng", "tối hơn", "tối lại", "giảm độ sáng"], {"lamp_delta": -20}),

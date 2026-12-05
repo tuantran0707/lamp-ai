@@ -141,7 +141,7 @@ class Brain:
         return {
             "name": self.name, "child": self.child_name(), "face": self.face, "speaking": self.speaking,
             "study": self.engine.study, "study_since": self.study_since,
-            "lamp": self.lamp.state, "voice": self.voice.status, "listening": self.voice.state == "listening",
+            "lamp": self.lamp.state, "study_light": self.study_light(), "voice": self.voice.status, "listening": self.voice.state == "listening",
             "vision": {"online": self.vision_online(), "fps": self.vision_fps,
                        "present": snap["present"], "calibrating": self.engine.calib is not None,
                        "has_baseline": snap["has_baseline"], "flags": snap["flags"], "phone": snap["phone"]},
@@ -327,11 +327,34 @@ class Brain:
         await self.say(reply, expr=expr)
         return reply
 
+    # ---- lamp ---------------------------------------------------------------
+    def study_light(self) -> dict:
+        """The light recommended for studying: neutral colour, 60% (configurable in [lamp])."""
+        mode = self.lamp_cfg.get("study_mode", "neutral")
+        return {"mode": mode if mode in ("warm", "neutral", "cool") else "neutral",
+                "brightness": max(1, min(100, int(self.lamp_cfg.get("study_brightness", 60))))}
+
+    def study_light_settings(self) -> dict:
+        light = self.study_light()
+        return {"study_mode": light["mode"], "study_brightness": light["brightness"]}
+
+    async def set_lamp(self, power=None, brightness=None, mode=None, src: str = "app") -> dict:
+        """Every lamp request goes through here: a plain "turn on" from off comes up as the study light."""
+        if power is True and brightness is None and mode is None and not self.lamp.state["power"]:
+            light = self.study_light()
+            brightness, mode = light["brightness"], light["mode"]
+        return await self.lamp.set(power=power, brightness=brightness, mode=mode, src=src)
+
     async def exec_command(self, action: dict, heard: str = "") -> str:
         log.info("command %s (%r)", action, heard)
         reply = phrases.pick("lamp_ok")
         if "lamp" in action:
-            await self.lamp.set(**action["lamp"], src="voice")
+            await self.set_lamp(**action["lamp"], src="voice")
+        elif "lamp_preset" in action:
+            light = self.study_light()
+            await self.lamp.set(power=True, **light, src="voice")
+            reply = phrases.pick("lamp_study", brightness=light["brightness"],
+                                 light={"warm": "vàng", "cool": "trắng"}.get(light["mode"], "trung tính"))
         elif "lamp_delta" in action:
             await self.lamp.adjust(int(action["lamp_delta"]))
         elif "study" in action:
@@ -359,7 +382,7 @@ class Brain:
 
     async def call_tool(self, name: str, args: dict) -> str:
         if name == "set_lamp":
-            st = await self.lamp.set(power=args.get("power"), brightness=args.get("brightness"),
+            st = await self.set_lamp(power=args.get("power"), brightness=args.get("brightness"),
                                      mode=args.get("mode"), src="ai")
             return json.dumps({"ok": True, "power": st["power"], "brightness": st["brightness"],
                                "mode": st["mode"]})
@@ -378,6 +401,8 @@ class Brain:
         if on:
             self.engine.set_study(True, now)
             self.study_since = now
+            if self.lamp_cfg.get("study_light_on_start", True):
+                await self.lamp.set(power=True, **self.study_light(), src="study")
             self.store.log_event("study_start")
             await self.broadcast_state()
             if announce:
@@ -405,8 +430,10 @@ class Brain:
     async def on_ui_message(self, data: dict) -> None:
         typ = data.get("type")
         if typ == "lamp":
-            await self.lamp.set(power=data.get("power"), brightness=data.get("brightness"),
+            await self.set_lamp(power=data.get("power"), brightness=data.get("brightness"),
                                 mode=data.get("mode"), src="screen")
+        elif typ == "lamp_preset":
+            await self.lamp.set(power=True, **self.study_light(), src="screen")
         elif typ == "lamp_delta":
             await self.lamp.adjust(int(data.get("delta", 0)))
         elif typ == "study":

@@ -59,6 +59,7 @@ button svg { width: 24px; height: 24px; }
 .mode { font-size: 15px; }
 .mode i { width: 16px; height: 16px; border-radius: 50%; display: inline-block; }
 .mode.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
+.mode.preset { font-weight: 600; }
 .wide { min-width: 132px; }
 
 #chat-modal { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: flex-start;
