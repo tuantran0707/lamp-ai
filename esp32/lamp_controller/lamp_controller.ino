@@ -37,6 +37,8 @@ static void sendJson(JsonDocument& d) {
   LINK.print('\n');
 }
 
+static bool driverBusy();  // still pressing out a command: the Pi holds its next one back
+
 static void sendState(const char* src) {
   JsonDocument d;
   d["evt"] = "state";
@@ -45,6 +47,7 @@ static void sendState(const char* src) {
   d["mode"] = MODE_NAMES[st.mode];
   d["src"] = src;
   d["estimated"] = st.estimated;
+  d["busy"] = driverBusy();
   sendJson(d);
 }
 
@@ -90,6 +93,7 @@ static bool isTouched(uint32_t v) {
 }
 
 static const char* driverName() { return "pwm"; }
+static bool driverBusy() { return false; }  // fades never block a new command
 
 static void driverBegin() {
   st.power = prefs.getBool("power", true);
@@ -163,8 +167,10 @@ static Step q[24];
 static int qHead = 0, qLen = 0;
 static bool pressing = false, nextUp = SIM_FIRST_HOLD_UP;
 static uint32_t stepT = 0;
+static bool padPassing = false;  // the user's finger on the base's pad is driving the opto
 
 static const char* driverName() { return "touchsim"; }
+static bool driverBusy() { return pressing || qLen > 0 || padPassing; }
 
 // The lamp's tap cycle (config SIM_CYCLE). A state is a mode 0..2, or 3 for off.
 static const int8_t CYCLE[] = SIM_CYCLE;
@@ -265,7 +271,7 @@ static void driverApply(int power, int bright, int mode, const char* src) {
 // Touch pad on the base: while the queue is idle, the finger goes straight through to the lamp
 // (press while touched), then the estimate follows the lamp's rules: a short touch is a tap (next
 // mode), a long one a brightness ramp. Touches during a queued Pi command are ignored.
-static bool padDown = false, padPassing = false;
+static bool padDown = false;
 static uint32_t padAt = 0;
 
 static void padLoop() {
@@ -312,6 +318,7 @@ static void driverLoop() {
     stepT = now + q[qHead].releaseMs;
     qHead = (qHead + 1) % 24;
     qLen--;
+    if (qLen == 0) sendState("done");  // the Pi may send its next command now
   }
 }
 #endif
