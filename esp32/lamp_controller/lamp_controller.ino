@@ -166,6 +166,18 @@ static uint32_t stepT = 0;
 
 static const char* driverName() { return "touchsim"; }
 
+// The lamp's tap cycle (config SIM_CYCLE). A state is a mode 0..2, or 3 for off.
+static const int8_t CYCLE[] = SIM_CYCLE;
+static const int CYCLE_N = sizeof(CYCLE) / sizeof(CYCLE[0]);
+static int cyclePos(int s) {
+  for (int i = 0; i < CYCLE_N; i++)
+    if (CYCLE[i] == s) return i;
+  return -1;
+}
+static int curState() { return st.power ? st.mode : 3; }
+static void setState(int s) { st.power = s != 3; if (s != 3) st.mode = s; }
+static int nextState(int s) { return CYCLE[(cyclePos(s) + 1) % CYCLE_N]; }  // -1 + 1 = first
+
 static void simPress(bool on) {
 #if SIM_OPEN_DRAIN
   if (on) { pinMode(PIN_SIM, OUTPUT); digitalWrite(PIN_SIM, LOW); }  // "finger" = pull to GND
@@ -210,6 +222,8 @@ static void driverBegin() {
   pinMode(PIN_PAD, PAD_ACTIVE_HIGH ? INPUT_PULLDOWN : INPUT_PULLUP);
 #endif
   st.bright = SIM_BOOT_BRIGHT;
+  st.mode = nextState(3) == 3 ? 0 : nextState(3);  // the colour a tap turns it on in
+  st.power = SIM_BOOT_POWER;
   st.estimated = true;
 }
 
@@ -228,21 +242,20 @@ static void driverAssume(JsonDocument& d) {
 }
 
 static void driverApply(int power, int bright, int mode, const char* src) {
-  const int n = SIM_MODES_INCLUDE_OFF ? 4 : 3;
-  int cur = st.power ? st.mode : 3;
-  int tgt = cur;
-  if (mode >= 0) tgt = mode;
-  if (power == 0) {
-    if (SIM_MODES_INCLUDE_OFF) tgt = 3;
-    else sendLog("power off is not supported by this lamp in touchsim mode");
-  } else if (power == 1 && cur == 3) {
-    tgt = mode >= 0 ? mode : 0;
-  }
-  if (tgt != cur && (tgt < 3 || SIM_MODES_INCLUDE_OFF)) {
-    int taps = (tgt - cur + n) % n;
-    for (int i = 0; i < taps; i++) push(SIM_TAP_MS, SIM_RELEASE_MS);
-    st.power = tgt != 3;
-    if (tgt != 3) st.mode = tgt;
+  int cur = curState();
+  int tgt = mode >= 0 ? mode : cur;
+  if (power == 0) tgt = 3;
+  else if (power == 1 && cur == 3 && mode < 0) tgt = nextState(3);  // on, in the colour it comes up in
+  if (tgt != cur) {
+    int pc = cyclePos(cur), pt = cyclePos(tgt);
+    if (pc < 0 || pt < 0) {
+      sendLog(tgt == 3 ? "power off is not supported by this lamp in touchsim mode"
+                       : "state not reachable by tapping (check SIM_CYCLE)");
+    } else {
+      int taps = (pt - pc + CYCLE_N) % CYCLE_N;
+      for (int i = 0; i < taps; i++) push(SIM_TAP_MS, SIM_RELEASE_MS);
+      setState(tgt);
+    }
   }
   if (bright >= 0 && st.power) planBright(bright);
   markChanged(src);
@@ -272,11 +285,7 @@ static void padLoop() {
     uint32_t held = now - padAt;
     if (held < 40) return;         // glitch, not a touch
     if (held < SIM_HOLD_DETECT_MS) {
-      const int n = SIM_MODES_INCLUDE_OFF ? 4 : 3;
-      int cur = (st.power || !SIM_MODES_INCLUDE_OFF) ? st.mode : 3;
-      int nxt = (cur + 1) % n;
-      st.power = nxt != 3;
-      if (nxt != 3) st.mode = nxt;
+      setState(nextState(curState()));
     } else {
       int d = (int)((held - SIM_HOLD_DETECT_MS) * (99.0f / SIM_RAMP_FULL_MS));
       st.bright = constrain(st.bright + (nextUp ? d : -d), 1, 100);

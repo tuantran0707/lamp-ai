@@ -52,11 +52,16 @@ static const float MODE_MIX[3][2] = {{1.0f, 0.0f}, {0.6f, 0.6f}, {0.0f, 1.0f}};
 #define SIM_ACTIVE_LOW false       // true for opto modules wired VCC->LED->IN (LED lights when IN is LOW)
 #define SIM_TAP_MS 150
 #define SIM_RELEASE_MS 350
-#define SIM_HOLD_DETECT_MS 500     // how long the original lamp waits before ramping (measure!)
-#define SIM_RAMP_FULL_MS 3000      // time from min to max while holding (measure!)
-#define SIM_FIRST_HOLD_UP true     // first hold after power-on increases brightness
-#define SIM_MODES_INCLUDE_OFF false // true if tapping the original lamp cycles ... -> off
-#define SIM_BOOT_BRIGHT 50
+#define SIM_HOLD_DETECT_MS 500     // how long the original lamp waits before ramping
+#define SIM_RAMP_FULL_MS 3300      // min to max while holding. APE-01LED (2026-12-06): a 3 s hold falls
+                                   // short, 4 s reaches the end, so wait + ramp is about 3.5-4 s
+#define SIM_FIRST_HOLD_UP false    // first hold after power-on: APE-01LED dims (measured 2026-12-06)
+// The order a tap steps through, as states: 0 warm, 1 neutral, 2 cool, 3 off.
+// Sunhouse APE-01LED (measured 2026-12-06): off -> cool -> warm -> neutral -> off.
+// Leave 3 out if tapping never turns the lamp off.
+#define SIM_CYCLE {3, 2, 0, 1}
+#define SIM_BOOT_POWER false       // the lamp comes up off when its 12 V is applied
+#define SIM_BOOT_BRIGHT 60         // brightness it turns on at (it remembers the last one)
 // Touch pad on top of the 3D-printed base: a TTP223 module under the dimple (VCC 3V3, GND, OUT -> PIN_PAD).
 // The ESP32 passes the finger through to the lamp, so taps by hand keep the estimated state right.
 // -1 disables it. Unconnected is safe: the pin is pulled to the released level.
