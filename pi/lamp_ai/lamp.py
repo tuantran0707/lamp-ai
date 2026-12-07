@@ -23,6 +23,10 @@ log = logging.getLogger("lamp")
 MODES = ("warm", "neutral", "cool")
 
 
+class LampCommandError(Exception):
+    """The bridge could not confirm the requested state."""
+
+
 class LampBridge:
     def __init__(self, cfg: dict, on_change):
         self.cfg = cfg
@@ -30,11 +34,13 @@ class LampBridge:
         self.state = {"connected": False, "port": None, "power": True, "brightness": 60,
                       "mode": "neutral", "driver": None, "estimated": False, "fw": None, "src": "init"}
         self._ser = None
-        # Flow control: firmware that reports "busy" is pressing out a command for seconds (touchsim);
-        # commands arriving meanwhile are merged into one and sent when it reports it is done.
-        self._flow = False
-        self._busy_until = 0.0
-        self._pending: dict | None = None
+        self._command_lock = asyncio.Lock()
+        self._idle = asyncio.Event()
+        self._idle.set()
+        self._result: asyncio.Future | None = None
+        self._readback: asyncio.Future | None = None
+        self._accepted = False
+        self._needs_readback = False
         self._wlock = threading.Lock()
         self._loop: asyncio.AbstractEventLoop | None = None
         self._stop = threading.Event()
@@ -52,7 +58,14 @@ class LampBridge:
         self._stop.set()
 
     # ---- public API (async, called from the event loop) ------------------
-    async def set(self, power=None, brightness=None, mode=None, src: str = "app") -> dict:
+    async def set(self, power=None, brightness=None, mode=None, src: str = "app",
+                  require_hardware: bool = False, delta: int | None = None) -> dict:
+        async with self._command_lock:
+            if delta is not None:
+                brightness = (self.state["brightness"] if self.state["power"] else 0) + delta
+            return await self._set(power, brightness, mode, src, require_hardware)
+
+    async def _set(self, power, brightness, mode, src: str, require_hardware: bool) -> dict:
         upd: dict = {}
         if brightness is not None or mode in MODES:
             if brightness is not None:
@@ -64,37 +77,46 @@ class LampBridge:
         if mode in MODES:
             upd["mode"] = mode
         if not upd:
-            return self.state
-        self.state.update(upd, src=src)
-        self._notify()
-        if self._ser is not None:
-            payload = {"cmd": "set"}
-            if "power" in upd:
-                payload["power"] = upd["power"]
-            if "brightness" in upd:
-                payload["bright"] = upd["brightness"]
-            if "mode" in upd:
-                payload["mode"] = upd["mode"]
-            if self._flow and time.time() < self._busy_until:
-                self._pending = {**(self._pending or {}), **payload}  # latest wish wins
-            else:
-                await asyncio.to_thread(self._send_cmd, payload)
-        return self.state
+            return dict(self.state)
+        if self._ser is None or not self.state["connected"]:
+            if require_hardware and self.cfg.get("port") != "sim":
+                raise LampCommandError("disconnected")
+            self.state.update(upd, src=src)
+            self._notify()
+            return dict(self.state)
 
-    def _send_cmd(self, payload: dict) -> None:
-        if self._flow:
-            self._busy_until = time.time() + 20  # until the ESP32 says it is done (or 20 s, if it never does)
-        self._send(payload)
+        payload = {"cmd": "set", **{("bright" if k == "brightness" else k): v for k, v in upd.items()}}
+        loop = asyncio.get_running_loop()
+        try:
+            async with asyncio.timeout(14):
+                if self._needs_readback:
+                    self._readback = loop.create_future()
+                    if not await asyncio.to_thread(self._send, {"cmd": "get"}):
+                        raise LampCommandError("serial write")
+                    if not await self._readback:
+                        raise LampCommandError("disconnected")
+                    self._needs_readback = False
+                await self._idle.wait()
+                self._result = loop.create_future()
+                self._accepted = False
+                self._needs_readback = True
+                if not await asyncio.to_thread(self._send, payload):
+                    raise LampCommandError("serial write")
+                confirmed = await self._result
+                if confirmed is None:
+                    raise LampCommandError("disconnected")
+                self._needs_readback = False
+                if any(confirmed[key] != value for key, value in upd.items()):
+                    raise LampCommandError("unexpected lamp state")
+                return confirmed
+        except TimeoutError as exc:
+            self._needs_readback = True
+            raise LampCommandError("confirmation timed out") from exc
+        finally:
+            self._result = self._readback = None
 
-    def _flush_pending(self) -> None:
-        if self._pending and self._ser is not None:
-            payload, self._pending = self._pending, None
-            threading.Thread(target=self._send_cmd, args=(payload,), daemon=True).start()
-            self._busy_until = time.time() + 20
-
-    async def adjust(self, delta: int) -> dict:
-        base = self.state["brightness"] if self.state["power"] else 0
-        return await self.set(power=True, brightness=base + delta)
+    async def adjust(self, delta: int, src: str = "app", require_hardware: bool = False) -> dict:
+        return await self.set(power=True, delta=delta, src=src, require_hardware=require_hardware)
 
     async def indicator(self, name: str, on: bool) -> None:
         if self._ser is not None:
@@ -121,7 +143,7 @@ class LampBridge:
                 time.sleep(3)
                 continue
             try:
-                ser = serial.Serial(port, int(self.cfg.get("baud", 115200)), timeout=0.5)
+                ser = serial.Serial(port, int(self.cfg.get("baud", 115200)), timeout=0.5, write_timeout=1)
             except Exception as e:  # busy / permission
                 log.debug("cannot open %s: %s", port, e)
                 self._bad_until[port] = now + 30
@@ -168,15 +190,19 @@ class LampBridge:
                 return True
         return False
 
-    def _send(self, obj: dict) -> None:
+    def _send(self, obj: dict) -> bool:
         ser = self._ser
         if ser is None:
-            return
+            return False
         with self._wlock:
+            if ser is not self._ser:
+                return False
             try:
                 ser.write((json.dumps(obj) + "\n").encode())
+                return True
             except Exception as e:
                 log.warning("lamp write failed: %s", e)
+                return False
 
     @staticmethod
     def _parse(line: bytes) -> dict | None:
@@ -198,12 +224,18 @@ class LampBridge:
 
     def _set_conn(self, connected: bool, port) -> None:
         self.state.update(connected=connected, port=port)
-        self._busy_until, self._pending = 0.0, None
+        self._idle.set()
+        self._needs_readback = connected
+        if not connected:
+            if self._result is not None and not self._result.done():
+                self._result.set_result(None)
+            if self._readback is not None and not self._readback.done():
+                self._readback.set_result(False)
         self._notify()
 
     def _apply_msg(self, msg: dict) -> None:
         evt = msg.get("evt")
-        if evt == "hello":
+        if evt in ("hello", "pong"):
             self.state.update(fw=msg.get("fw"), driver=msg.get("driver"))
         elif evt == "state":
             upd = {}
@@ -215,17 +247,21 @@ class LampBridge:
                 upd["mode"] = msg["mode"]
             upd["estimated"] = bool(msg.get("estimated", False))
             upd["src"] = msg.get("src", "esp32")
-            if self._pending:
-                # a newer wish is queued and already shown: don't flash back to the one still running
-                upd = {k: upd[k] for k in ("estimated",)}
-            if "busy" in msg:
-                self._flow = True
-                if msg["busy"]:
-                    self._busy_until = time.time() + 20
-                else:
-                    self._busy_until = 0.0
-                    self._flush_pending()
-            self.state.update(upd)
+            busy = bool(msg.get("busy"))
+            if busy:
+                self._idle.clear()
+            else:
+                self._idle.set()
+                self.state.update(upd)
+            source = upd["src"]
+            if source == "get" and self._readback is not None and not self._readback.done():
+                self._readback.set_result(True)
+            if self._result is not None and not self._result.done():
+                if source == "pi":
+                    self._accepted = True
+                if self._accepted and not busy and source in ("pi", "done"):
+                    if {"power", "brightness", "mode"} <= upd.keys():
+                        self._result.set_result(dict(self.state))
         elif evt == "log":
             log.info("esp32: %s", msg.get("msg"))
             return

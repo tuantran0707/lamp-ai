@@ -18,7 +18,7 @@ from aiohttp import web
 from . import commands, phrases
 from .config import ROOT_DIR, load_config, section
 from .english import English
-from .lamp import LampBridge
+from .lamp import LampBridge, LampCommandError
 from .llm import ChatAgent
 from .media import KIND_LABEL, AudioPlayer, Library
 from .rules import Event, RuleEngine, merge_stats
@@ -63,6 +63,10 @@ class Brain:
         self.agent = ChatAgent(self.llm_cfg, self.store, self, self.name)
         self.clients: dict = {}  # websocket -> is_parent
         self.speech_lock = asyncio.Lock()
+        self._lamp_feedback_lock = asyncio.Lock()
+        self.lamp_feedback: dict | None = None
+        self._feedback_clear: asyncio.TimerHandle | None = None
+        self.lamp_reply_playing = False
         self.speaking = False
         self.face = "idle"
         self.study_since: float | None = None
@@ -99,6 +103,8 @@ class Brain:
         log.info("brain started (llm=%s, tts=%s, stt=%s)", self.agent.available, self.tts.provider, self.stt.provider)
 
     async def shutdown(self) -> None:
+        if self._feedback_clear is not None:
+            self._feedback_clear.cancel()
         for t in [*self._tasks, getattr(self, "_prewarm_task", None)]:
             if t:
                 t.cancel()
@@ -164,9 +170,13 @@ class Brain:
     def state(self) -> dict:
         snap = self.engine.snapshot
         return {
-            "name": self.name, "child": self.child_name(), "face": self.face, "speaking": self.speaking,
+            "name": self.name, "child": self.child_name(),
+            "face": "listening" if self.voice.listening else self.face, "speaking": self.speaking,
             "study": self.engine.study, "study_since": self.study_since,
-            "lamp": self.lamp.state, "study_light": self.study_light(), "voice": self.voice.status, "listening": self.voice.state == "listening",
+            "lamp": self.lamp.state, "study_light": self.study_light(),
+            "voice": self.voice.status, "listening": self.voice.listening,
+            "voice_phase": self.voice.phase, "lamp_feedback": self.lamp_feedback,
+            "lamp_reply_playing": self.lamp_reply_playing,
             "vision": {"online": self.vision_online(), "fps": self.vision_fps,
                        "present": snap["present"], "calibrating": self.engine.calib is not None,
                        "has_baseline": snap["has_baseline"], "flags": snap["flags"], "phone": snap["phone"]},
@@ -203,24 +213,36 @@ class Brain:
         log.info("voice status: %s", status)
         self._spawn(self.broadcast_state())
 
-    def on_listening(self) -> None:
-        self._spawn(self._listening_feedback())
+    def on_listening(self, requested_at: float) -> None:
+        if self.lamp_feedback and self.lamp_feedback["phase"] != "working":
+            self.lamp_feedback = None
+        self._spawn(self._listening_feedback(requested_at))
 
-    async def _listening_feedback(self) -> None:
-        if not self._listen_hold:          # music and videos make way while the child talks
-            self._listen_hold = True
-            await self.audio.hold()
-            if self.video and self.video.get("playing"):
-                self._video_paused_for_voice = True
-                await self.broadcast({"type": "media_cmd", "action": "pause"})
-        await self.set_face("listening")
-        if self.player.available:
-            await self.player.play(self.beep)
+    def on_wake_preview(self) -> None:
+        self._spawn(self.broadcast_state())
+
+    def on_voice_activity(self) -> None:
+        self._spawn(self.broadcast_state())
+
+    async def _listening_feedback(self, requested_at: float) -> None:
+        try:
+            await self.broadcast_state()
+            if not self._listen_hold:          # music and videos make way while the child talks
+                self._listen_hold = True
+                await self.audio.hold()
+                if self.video and self.video.get("playing"):
+                    self._video_paused_for_voice = True
+                    await self.broadcast({"type": "media_cmd", "action": "pause"})
+            if self.player.available:
+                await self.player.play(self.beep)
+        finally:
+            self.voice.begin_capture(requested_at)
 
     def on_listen_done(self) -> None:
         self._spawn(self._end_listen_hold())
 
     async def _end_listen_hold(self) -> None:
+        await self.broadcast_state()
         if self._listen_hold:
             self._listen_hold = False
             await self.audio.release()
@@ -267,8 +289,11 @@ class Brain:
             lamp = self.lamp.state
             if not self.lamp_cfg.get("auto_light", True) or (lamp["power"] and lamp["brightness"] >= 90):
                 return
-            await self.lamp.set(power=True, brightness=min(100, max(lamp["brightness"] + 25, 70)),
-                                mode=None if lamp["power"] else self.study_light()["mode"], src="auto")
+            try:
+                await self.lamp.set(power=True, brightness=min(100, max(lamp["brightness"] + 25, 70)),
+                                    mode=None if lamp["power"] else self.study_light()["mode"], src="auto")
+            except LampCommandError as exc:
+                log.warning("automatic lamp command not confirmed: %s", exc)
         key = f"posture.{ev.data.get('type')}" if kind == "posture" else kind
         text = phrases.pick(key, name, **{k: v for k, v in ev.data.items() if k != "type"})
         if not text:
@@ -278,7 +303,8 @@ class Brain:
         await self.say(text, expr=EVENT_EXPR.get(kind, "speaking"))
 
     # ---- speech -------------------------------------------------------------
-    async def say(self, text, expr: str = "speaking", after: str = "idle", caption: bool = True) -> None:
+    async def say(self, text, expr: str = "speaking", after: str = "idle", caption: bool = True,
+                  on_playback=None) -> None:
         """Speak Vietnamese text, or a list of (lang, text) parts such as [("en", "apple"), ("vi", "quả táo")]."""
         if isinstance(text, str):
             chunks = [("vi", text)]
@@ -290,7 +316,7 @@ class Brain:
         async with self.speech_lock:
             self.speaking = self.voice.speaking = True
             self.face = expr
-            if caption:
+            if caption and on_playback is None:
                 await self.broadcast({"type": "caption", "who": "lumi", "text": shown})
             await self.broadcast_state()
             self._interrupted = False
@@ -307,7 +333,10 @@ class Brain:
                     if self._interrupted:
                         break
                     if wav and self.player.available:
-                        await self.player.play(wav)
+                        if on_playback is not None and i == 0:
+                            await self.player.play(wav, on_start=on_playback)
+                        else:
+                            await self.player.play(wav)
                     else:
                         await asyncio.sleep(min(8.0, 1.0 + len(parts[i][1]) * 0.05))
                     if self._interrupted:
@@ -342,7 +371,8 @@ class Brain:
                 return
             await asyncio.sleep(3)  # let a "Nghe thử" right after a settings change go first
             name = self.store.profile().get("name") or "bạn"
-            todo: list[str] = []
+            todo = [p for text in phrases.LAMP_FEEDBACK.values() for p in self.tts.split(text)
+                    if not self.tts.cached(p)]
             for key, options in phrases.PHRASES.items():
                 for opt in options:
                     if "{" in opt.replace("{name}", ""):
@@ -353,8 +383,7 @@ class Brain:
             if todo:
                 log.info("pre-rendering %d phrases with %s", len(todo), self.tts.provider)
             for part in todo:
-                while self.speaking:
-                    await asyncio.sleep(1)
+                await self._wait_quiet()
                 await self.tts.synth(part)
             if todo:
                 log.info("phrase pre-rendering done")
@@ -374,8 +403,7 @@ class Brain:
         if todo:
             log.info("pre-rendering %d English word sounds", len(todo))
         for lang, s in todo:
-            while self.speaking:
-                await asyncio.sleep(1)
+            await self._wait_quiet()
             await self.tts.synth(s, lang)
         for item in self.library.items("books"):
             if item["story"] and not self.library.book_ready(item):
@@ -383,7 +411,8 @@ class Brain:
                 await self.broadcast_state()
 
     async def _wait_quiet(self) -> None:
-        while self.speaking:
+        while (self.speaking or self.voice.listening or self.voice.state == "busy"
+               or (self.lamp_feedback or {}).get("phase") == "working"):
             await asyncio.sleep(1)
 
     def _book_voice_tag(self) -> str:
@@ -397,15 +426,21 @@ class Brain:
             return
         await self.handle_utterance(text, source="voice")
 
+    async def on_unclear_power(self) -> str:
+        reply = phrases.LAMP_FEEDBACK["unclear_power"]
+        await self.say(reply, expr="concerned")
+        return reply
+
     async def handle_utterance(self, text: str, source: str = "screen") -> str:
         text = (text or "").strip()[:500]
         if not text:
             return ""
         await self.broadcast({"type": "caption", "who": "child", "text": text})
         _, rest = commands.strip_wake(text, self.voice.wakes)
-        cmd = commands.match_command(rest or text)
+        match = commands.match_spoken_command if source == "voice" else commands.match_command
+        cmd = match(rest or text)
         if cmd:
-            return await self.exec_command(cmd[1], heard=text)
+            return await self.exec_command(cmd[1], heard=rest or text, source=source)
         await self.set_face("thinking")
         ctx = self.context()
         reply, expr = await self.agent.chat(text, ctx)
@@ -424,34 +459,112 @@ class Brain:
         light = self.study_light()
         return {"study_mode": light["mode"], "study_brightness": light["brightness"]}
 
-    async def set_lamp(self, power=None, brightness=None, mode=None, src: str = "app") -> dict:
+    async def set_lamp(self, power=None, brightness=None, mode=None, src: str = "app",
+                       require_hardware: bool = False) -> dict:
         """Every lamp request goes through here: a plain "turn on" from off comes up as the study light."""
         if power is True and brightness is None and mode is None and not self.lamp.state["power"]:
             light = self.study_light()
             brightness, mode = light["brightness"], light["mode"]
-        return await self.lamp.set(power=power, brightness=brightness, mode=mode, src=src)
+        return await self.lamp.set(power=power, brightness=brightness, mode=mode, src=src,
+                                   require_hardware=require_hardware)
 
-    async def adjust_lamp(self, delta: int, src: str = "app") -> dict:
+    async def adjust_lamp(self, delta: int, src: str = "app", require_hardware: bool = False) -> dict:
         """Brighter / dimmer. From off, "brighter" turns on the study light instead of a dim cool white."""
         if not self.lamp.state["power"]:
             if delta <= 0:
-                return self.lamp.state
-            return await self.set_lamp(power=True, src=src)
-        return await self.lamp.adjust(delta)
+                return dict(self.lamp.state)
+            return await self.set_lamp(power=True, src=src, require_hardware=require_hardware)
+        return await self.lamp.adjust(delta, src=src, require_hardware=require_hardware)
 
-    async def exec_command(self, action: dict, heard: str = "") -> str:
+    def _clear_lamp_feedback(self) -> None:
+        self.lamp_feedback = None
+        self._spawn(self.broadcast_state())
+
+    async def run_lamp_command(self, action: dict, src: str, announce: bool = True) -> str:
+        async with self._lamp_feedback_lock:
+            if self._feedback_clear is not None:
+                self._feedback_clear.cancel()
+            started = time.monotonic()
+            before = dict(self.lamp.state)
+            target = action.get("lamp", {})
+            delta = action.get("lamp_delta")
+            working = "Đang chỉnh đèn…"
+            if delta:
+                working = "Đang tăng độ sáng…" if delta > 0 else "Đang giảm độ sáng…"
+            elif "lamp_preset" in action:
+                working = "Đang bật đèn học…"
+            elif target.get("power") is False:
+                working = "Đang tắt đèn…"
+            elif target.get("power") is True:
+                working = "Đang bật đèn…"
+            if announce and self.speaking:
+                self.stop_speaking()
+            self.lamp_feedback = {"phase": "working", "text": working}
+            await self.broadcast_state()
+            ok = False
+            try:
+                if not before["connected"] and self.lamp_cfg.get("port") != "sim":
+                    raise LampCommandError("disconnected")
+                if delta is not None:
+                    result = await self.adjust_lamp(delta, src=src, require_hardware=True)
+                else:
+                    if "lamp_preset" in action:
+                        target = {"power": True, **self.study_light()}
+                    result = await self.set_lamp(**target, src=src, require_hardware=True)
+                if not result["connected"]:
+                    key = "simulated"
+                elif "lamp_preset" in action:
+                    key = "study"
+                elif not result["power"]:
+                    key = "already_off" if not before["power"] else "off"
+                elif not before["power"]:
+                    key = "on"
+                elif result["brightness"] != before["brightness"] and (delta is not None or "brightness" in target):
+                    key = "brighter" if result["brightness"] > before["brightness"] else "dimmer"
+                elif target.get("mode"):
+                    key = result["mode"]
+                elif "brightness" in target or delta:
+                    key = "unchanged"
+                else:
+                    key = "already_on"
+                ok = True
+            except LampCommandError as exc:
+                log.warning("lamp command not confirmed: %s", exc)
+                key = "disconnected" if str(exc) == "disconnected" else "unconfirmed"
+            confirmed = time.monotonic()
+            text = phrases.LAMP_FEEDBACK[key]
+            log.info("lamp feedback src=%s result=%s action_ms=%.0f", src, key, (confirmed - started) * 1000)
+            self.lamp_feedback = {"phase": "done" if ok else "error", "text": text}
+            await self.broadcast_state()
+
+            async def playback_started() -> None:
+                self.lamp_reply_playing = True
+                log.info("lamp reply playback src=%s after_result_ms=%.0f", src,
+                         (time.monotonic() - confirmed) * 1000)
+                await self.broadcast_state()
+
+            try:
+                if announce:
+                    await self.say(text, expr="happy" if ok else "concerned", caption=False,
+                                   on_playback=playback_started)
+            finally:
+                self.lamp_reply_playing = False
+                self._feedback_clear = asyncio.get_running_loop().call_later(4, self._clear_lamp_feedback)
+                await self.broadcast_state()
+            return text
+
+    async def exec_command(self, action: dict, heard: str = "", source: str = "voice") -> str:
         log.info("command %s (%r)", action, heard)
         reply = phrases.pick("lamp_ok")
-        if "lamp" in action:
-            await self.set_lamp(**action["lamp"], src="voice")
-        elif "lamp_preset" in action:
-            light = self.study_light()
-            await self.lamp.set(power=True, **light, src="voice")
-            reply = phrases.pick("lamp_study", brightness=light["brightness"],
-                                 light={"warm": "vàng", "cool": "trắng"}.get(light["mode"], "trung tính"))
-        elif "lamp_delta" in action:
-            await self.adjust_lamp(int(action["lamp_delta"]), src="voice")
-        elif "study" in action:
+        if (source == "voice" and commands.normalize(heard) == "bật đèn"
+                and action.get("lamp") == {"power": True}
+                and self.lamp.state["connected"] and self.lamp.state["power"]):
+            reply = phrases.LAMP_FEEDBACK["already_on_try_off"]
+            await self.say(reply)
+            return reply
+        if any(key in action for key in ("lamp", "lamp_preset", "lamp_delta")):
+            return await self.run_lamp_command(action, src=source)
+        if "study" in action:
             await self.set_study(bool(action["study"]))
             return ""
         elif "time" in action:
@@ -490,8 +603,11 @@ class Brain:
 
     async def call_tool(self, name: str, args: dict) -> str:
         if name == "set_lamp":
-            st = await self.set_lamp(power=args.get("power"), brightness=args.get("brightness"),
-                                     mode=args.get("mode"), src="ai")
+            try:
+                st = await self.set_lamp(power=args.get("power"), brightness=args.get("brightness"),
+                                         mode=args.get("mode"), src="ai", require_hardware=True)
+            except LampCommandError:
+                return json.dumps({"ok": False, "error": "lamp state unconfirmed"})
             return json.dumps({"ok": True, "power": st["power"], "brightness": st["brightness"],
                                "mode": st["mode"]})
         if name == "set_study_mode":
@@ -510,7 +626,10 @@ class Brain:
             self.engine.set_study(True, now)
             self.study_since = now
             if self.lamp_cfg.get("study_light_on_start", True):
-                await self.lamp.set(power=True, **self.study_light(), src="study")
+                try:
+                    await self.lamp.set(power=True, **self.study_light(), src="study")
+                except LampCommandError as exc:
+                    log.warning("study lamp command not confirmed: %s", exc)
             self.store.log_event("study_start")
             await self.broadcast_state()
             if announce:
@@ -693,12 +812,14 @@ class Brain:
     async def on_ui_message(self, data: dict) -> None:
         typ = data.get("type")
         if typ == "lamp":
-            await self.set_lamp(power=data.get("power"), brightness=data.get("brightness"),
-                                mode=data.get("mode"), src="screen")
+            target = {key: data[key] for key in ("power", "brightness", "mode") if data.get(key) is not None}
+            if target:
+                await self.run_lamp_command({"lamp": target}, src="screen",
+                                            announce=not data.get("silent", False))
         elif typ == "lamp_preset":
-            await self.lamp.set(power=True, **self.study_light(), src="screen")
+            await self.run_lamp_command({"lamp_preset": "study"}, src="screen")
         elif typ == "lamp_delta":
-            await self.adjust_lamp(int(data.get("delta", 0)), src="screen")
+            await self.run_lamp_command({"lamp_delta": int(data.get("delta", 0))}, src="screen")
         elif typ == "study":
             self._spawn(self.set_study(bool(data.get("on"))))
         elif typ == "talk":
@@ -718,7 +839,8 @@ class Brain:
         elif typ == "media_ctl":
             await self.media_control(str(data.get("action", "")), data.get("pos"))
         elif typ == "media_volume":
-            await self.set_media_volume(int(data.get("volume", self.audio.volume)))
+            volume = self.audio.volume + int(data["delta"]) if "delta" in data else int(data.get("volume", self.audio.volume))
+            await self.set_media_volume(volume)
         elif typ == "app":
             app = data.get("app")
             app = app if app in ("words", "games", "videos", "books", "music") else None

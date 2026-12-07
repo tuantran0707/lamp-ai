@@ -6,9 +6,9 @@ import unicodedata
 
 # (phrases, action). Actions are interpreted by Brain.exec_command.
 COMMANDS: list[tuple[list[str], dict]] = [
-    (["bật đèn", "mở đèn"], {"lamp": {"power": True}}),  # from off: comes up as the study light
+    (["bật đèn", "mở đèn", "mở đèn lên"], {"lamp": {"power": True}}),
     (["đèn học", "bật đèn học", "chế độ học", "ánh sáng học tập", "ánh sáng chuẩn"], {"lamp_preset": "study"}),
-    (["tắt đèn"], {"lamp": {"power": False}}),
+    (["tắt đèn", "tắt bóng đèn", "tắt đèn đi", "cho đèn tắt"], {"lamp": {"power": False}}),
     (["tăng sáng", "sáng hơn", "sáng lên", "tăng độ sáng"], {"lamp_delta": 20}),
     (["giảm sáng", "tối hơn", "tối lại", "giảm độ sáng"], {"lamp_delta": -20}),
     (["sáng nhất", "sáng tối đa"], {"lamp": {"power": True, "brightness": 100}}),
@@ -35,6 +35,14 @@ COMMANDS: list[tuple[list[str], dict]] = [
     (["nhỏ lại", "nhỏ hơn", "vặn nhỏ"], {"media_vol": -15}),
     (["về màn hình chính", "thoát ra"], {"app": None}),
 ]
+
+POWER_VERBS = frozenset(("bật", "mở", "tắt"))
+POWER_PHRASES = {
+    phrase: action["lamp"]["power"]
+    for phrases, action in COMMANDS
+    if action.get("lamp", {}).keys() == {"power"}
+    for phrase in phrases
+}
 
 
 def all_phrases() -> list[str]:
@@ -69,3 +77,12 @@ def strip_wake(text: str, wakes: list[str]) -> tuple[bool, str]:
         if w and (t == w or t.startswith(w + " ")):
             return True, t[len(w):].strip()
     return False, t
+
+
+def match_spoken_command(text: str) -> tuple[str, dict] | None:
+    """Require the full phrase for on/off so extra or negated speech cannot toggle the light."""
+    normalized = normalize(text)
+    match = match_command(normalized)
+    if match and match[0] in POWER_PHRASES and normalized not in POWER_PHRASES:
+        return None
+    return match

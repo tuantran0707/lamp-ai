@@ -37,8 +37,8 @@ ffmpeg = "ffmpeg"
 enabled = true
 pose_model = "/opt/lamp-ai/models/movenet_lightning_int8.tflite"
 detector_model = "/opt/lamp-ai/models/efficientdet_lite0_int8.tflite"
-pose_fps = 8
-detector_interval_s = 1.0
+pose_fps = 4
+detector_interval_s = 2.0
 threads = 2
 phone_min_score = 0.40
 report_url = "http://127.0.0.1:8080/api/internal/vision"
@@ -92,10 +92,10 @@ tts = "auto"                      # auto: Azure if key > Piper (offline neural) 
 azure_voice = "vi-VN-HoaiMyNeural"
 piper_model = "/opt/lamp-ai/models/piper/vi_VN-vais1000-medium.onnx"
 # defaults below can be changed from the parent page (Cài đặt > Giọng nói)
-volume_boost_db = 12              # software loudness (ReSpeaker Lite has no volume knob); 0 = off, max 18
-speed = 94                        # speaking speed, % (70-140)
-pitch = 114                       # voice pitch, % (90-125): higher = brighter, gentler
-expressive = 0.9                  # Piper intonation variation (0.3 flat - 1.5 lively)
+volume_boost_db = 6               # gentle compression for the ReSpeaker Lite
+speed = 92                        # native timing for Piper Vietnamese
+pitch = 100                       # preserve the original pitch of the voice
+expressive = 0.65                 # soften variation between syllables
 
 # ---------------- chat (Claude) ----------------
 [llm]

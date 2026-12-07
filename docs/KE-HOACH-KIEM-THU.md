@@ -1,6 +1,6 @@
 # Kế hoạch kiểm thử LUMI LAMPS 2.0
 
-Tài liệu hướng dẫn nhóm đo các chỉ số cần điền vào Phụ lục 3 (Bảng 3.2, Bảng 4.1) và Phụ lục 4. Mỗi thử nghiệm có: mục đích, cách làm, phiếu ghi và công thức tính. Phiếu ghi mẫu (CSV, mở bằng Excel) nằm trong `docs/kiem-thu/`; chương trình `docs/kiem-thu/tinh_chi_so.py` tính chỉ số từ phiếu.
+Tài liệu hướng dẫn nhóm đo các chỉ số cần điền vào Phụ lục 3 (Bảng 3.2, Bảng 4.1) và Phụ lục 4. Mỗi thử nghiệm có: mục đích, cách làm, phiếu ghi và công thức tính. Phiếu ghi mẫu (CSV, mở bằng Excel) nằm trong `docs/kiem-thu/`; chương trình `docs/kiem-thu/tinh_chi_so.py` tính chỉ số từ phiếu. Các thử nghiệm TN10–TN14 (bổ sung ngày 06/12/2026 cho màn hình cảm ứng, Góc vui học, đèn học, loa) dùng bảng ghi ngay trong tài liệu này; mọi ô kết quả đang ghi “chưa đo” cho đến khi nhóm thực hiện.
 
 ## Nguyên tắc
 
@@ -17,6 +17,16 @@ Tài liệu hướng dẫn nhóm đo các chỉ số cần điền vào Phụ l�
 - Đồng hồ bấm giây (điện thoại). Bấm khi người thử bắt đầu tình huống, dừng khi Lumi bắt đầu nói.
 - **Cài đặt khi thử** (trang phụ huynh → Cài đặt) để không phải chờ lâu giữa các lượt: “Khoảng cách tối thiểu giữa 2 lần nhắc” = 10 s; “Nhắc lại cùng lỗi sau” = 10 s; “Nhắc lại sau” (điện thoại) = 10 s. Ghi các giá trị đã đổi vào phiếu. **Đổi lại giá trị mặc định (60 s, 300 s, 180 s) sau khi thử xong.**
 - Mỗi người thử: nói “Lu mi ơi, bắt đầu học”, ngồi thẳng 5 giây cho Lumi ghi nhớ tư thế chuẩn.
+- Nhớ rằng giá trị đã lưu trên trang phụ huynh ghi đè giá trị trong tệp cấu hình TOML; vì vậy đổi và đổi lại các ngưỡng **trên trang phụ huynh**, không sửa tệp TOML.
+
+### Kiểm tra trước khi thử (mỗi lần lắp hoặc di chuyển đèn)
+
+| Mục kiểm tra | Cách làm | Đạt khi | Kết quả | Ngày, người kiểm tra |
+|---|---|---|---|---|
+| Hướng ảnh camera (`hflip`, `vflip`) | Theo `TAI-LIEU-HE-THONG.md` mục 9.6: người thử giơ tay phải, xem camera trực tiếp và khung xương trên trang phụ huynh | Đầu ở phía trên ảnh; tay phải hiện ở bên trái ảnh (không soi gương) | chưa đo | |
+| Khung hình | Người thử ngồi thẳng ở vị trí học | Thấy đủ đầu và hai vai | chưa đo | |
+| Đèn và ESP32 | Trang phụ huynh → Tổng quan → Thiết bị | ESP32 đã kết nối (không ở chế độ giả lập); bấm “Đèn học” thì đèn sáng trung tính | chưa đo | |
+| Loa, micro | “Nghe thử” trong Cài đặt; gọi “Lu mi ơi” | Nghe rõ, không rè; Lumi bíp khi được gọi | chưa đo | |
 
 ## Điều kiện thử
 
@@ -158,13 +168,19 @@ Ghi: đạt / không đạt, thời gian thực tế. Đổi lại giá trị m�
 
 So sánh với mức tham khảo trong TCVN 7114-1:2008 (ISO 8995-1) cho lớp học và cho công việc đọc, viết (nhóm kiểm tra lại giá trị trong văn bản tiêu chuẩn trước khi trích dẫn).
 
-**Tự tăng sáng.** Đang ngồi trước đèn, giảm ánh sáng phòng cho đến khi bàn tối. Bấm đồng hồ, ghi thời gian đến lúc đèn tự tăng sáng (theo thiết kế khoảng 24 s) và độ rọi trước/sau. Lặp 10 lần. Phần này cần khối điều khiển đèn (ESP32) đã lắp; trước đó chỉ kiểm tra được trên trạng thái đèn giả lập trong trang phụ huynh.
+**Tự tăng sáng.** Đang ngồi trước đèn, giảm ánh sáng phòng cho đến khi bàn tối. Bấm đồng hồ, ghi thời gian đến lúc đèn tự tăng sáng (theo thiết kế khoảng 24 s cho đến khi Pi ra lệnh, cộng thời gian ESP32 chạm/giữ, vài giây) và độ rọi trước/sau. Lặp 10 lần, trong đó một số lượt bắt đầu khi **đèn đang tắt** (thiết kế: đèn bật lên với màu đèn học, độ sáng ít nhất 70%) và một lượt khi đèn đã ≥ 90% (thiết kế: không đổi). Phần này cần khối điều khiển đèn (ESP32) đã lắp; trước đó chỉ kiểm tra được trên trạng thái đèn giả lập trong trang phụ huynh.
+
+**Đèn học (trung tính 60%).** Đo độ rọi 5 điểm như bảng trên ở chế độ đèn học. So sánh với mức tham khảo đã dùng ở trên.
+
+| Chế độ | Độ sáng | Điểm giữa (lx) | Góc 1 | Góc 2 | Góc 3 | Góc 4 | Trung bình | Độ đồng đều |
+|---|---|---|---|---|---|---|---|---|
+| Đèn học (trung tính) | 60% | chưa đo | chưa đo | chưa đo | chưa đo | chưa đo | chưa đo | chưa đo |
 
 ---
 
 ## TN6. Giọng nói
 
-**Cách làm.** Mỗi lệnh trong bảng 13 lệnh (`TAI-LIEU-HE-THONG.md`, mục 7.7) nói “Lu mi ơi, <lệnh>” 10 lần ở mỗi điều kiện:
+**Cách làm.** Mỗi nhóm lệnh trong bảng 26 nhóm lệnh (`TAI-LIEU-HE-THONG.md`, mục 7.7; nhóm 1–14 về đèn, giờ học, tư thế; nhóm 15–26 về Góc vui học) nói “Lu mi ơi, <lệnh>” 10 lần ở mỗi điều kiện. Nếu không đủ thời gian, ưu tiên 14 nhóm đầu và ghi rõ trong báo cáo các nhóm chưa thử. Với nhóm 15–26, ghi thêm trường hợp Lumi không nhận được câu vì từ không có trong từ điển Vosk (ví dụ “video”, “game”) và thử câu thay thế:
 
 | Khoảng cách | Tiếng ồn |
 |---|---|
@@ -178,7 +194,7 @@ Ghi `thuc_hien_dung` = 1 nếu Lumi làm đúng lệnh; `thoi_gian_phan_hoi_s` =
 
 **Trò chuyện (nếu đã có khóa API).** Hỏi 20 câu, đo thời gian từ lúc nói xong đến lúc Lumi bắt đầu trả lời.
 
-**Phiếu.** `docs/kiem-thu/phieu-giong-noi.csv`. **Tính:** `python docs/kiem-thu/tinh_chi_so.py giong-noi docs/kiem-thu/phieu-giong-noi.csv`
+**Phiếu.** `docs/kiem-thu/phieu-giong-noi.csv`. **Tính:** `python docs/kiem-thu/tinh_chi_so.py giong-noi docs/kiem-thu/phieu-giong-noi.csv`. Với các lệnh mới, ghi mã lệnh theo số nhóm trong mục 7.7 của tài liệu hệ thống (ví dụ `nhom15_mo_nhac`).
 
 ---
 
@@ -198,7 +214,7 @@ Hệ thống không dùng dịch vụ đám mây cho dữ liệu học tập: th
 
 ## TN8. Vận hành liên tục
 
-Chạy liên tục 2 giờ ở chế độ học (có người ngồi hoặc không), trong đó có 30 phút mở video trên trang phụ huynh. Mỗi 10 phút ghi nhiệt độ CPU:
+Chạy liên tục 2 giờ ở chế độ học (có người ngồi hoặc không), trong đó có 30 phút mở video trên trang phụ huynh. Nếu có thời gian, chạy thêm 30 phút ngoài giờ học có phát video trên màn hình Lumi hoặc phát nhạc, ghi riêng nhiệt độ và tốc độ AI tư thế (trang phụ huynh, ô Thiết bị) trong khoảng đó. Mỗi 10 phút ghi nhiệt độ CPU:
 
 ```bash
 vcgencmd measure_temp
@@ -228,11 +244,106 @@ Phụ huynh (nếu có): trang phụ huynh dễ dùng; thống kê hữu ích; y
 
 Báo cáo: số người tham gia, điểm trung bình từng câu, ý kiến góp ý. Phiếu khảo sát không ghi họ tên.
 
+Có thể bổ sung 2 câu cho Góc vui học (nếu học sinh đã dùng): 6. Em thích học từ mới và chơi trò chơi tiếng Anh cùng Lumi. 7. Giới hạn thời gian chơi mỗi ngày là hợp lý.
+
 ---
 
-## Kết quả kiểm thử trên máy tính (30/11/2026)
+## TN10. Thao tác trên màn hình cảm ứng
 
-Ba phép kiểm thử dưới đây chạy trên máy tính, không cần Raspberry Pi và không có người thử, dùng đúng mã nguồn của sản phẩm (phiên bản tại commit `1d3a989`). Kết quả này **không thay thế** các thử nghiệm với người thật TN1–TN9: nó kiểm tra phần thuật toán, còn TN1–TN9 kiểm tra cả camera, mô hình AI, micro và người dùng thật. Chạy lại được bất cứ lúc nào bằng các lệnh ghi dưới mỗi mục.
+**Mục đích.** Đo **tỉ lệ thao tác cảm ứng thành công** (chỉ tiêu trong mẫu Phụ lục 3, Bảng 3.2 và 4.1).
+
+**Định nghĩa.** Một thao tác là một lần chạm có chủ đích vào một nút hoặc thẻ. Thao tác **thành công** khi màn hình phản hồi đúng chức năng của nút trong vòng 1 giây và chỉ một lần (không phải chạm lại, không kích hoạt nút bên cạnh).
+
+**Cách làm.** Người thử (mã HSxx) làm lần lượt các thao tác dưới đây, mỗi thao tác 10 lần; người quan sát ghi số lần thành công. Ngồi ở tư thế học bình thường, chạm bằng ngón trỏ.
+
+| Mã | Thao tác | Số lần thử | Thành công | Ghi chú |
+|---|---|---|---|---|
+| `den_bat_tat` | Nút bật/tắt đèn | 10 | chưa đo | |
+| `den_sang` | Nút +, − độ sáng; kéo thanh độ sáng | 10 | chưa đo | |
+| `den_mau` | Chọn màu ánh sáng; nút “Đèn học” | 10 | chưa đo | |
+| `hoc` | Bắt đầu / kết thúc giờ học | 10 | chưa đo | |
+| `noi` | Nút nói; bàn phím gõ câu | 10 | chưa đo | |
+| `vui_hoc` | Mở Góc vui học, mở từng mục, nút quay lại | 10 | chưa đo | |
+| `the_tu` | Lật thẻ từ, nút nghe lại, “Mình nhớ rồi” | 10 | chưa đo | |
+| `tro_choi` | Chọn hình (Nghe và chọn hình), lật thẻ (Lật thẻ ghép cặp), chạm chữ cái (Xếp chữ thành từ) | 10 | chưa đo | Các nút sát mép màn hình ghi riêng |
+| `phat` | Tạm dừng/phát tiếp, dừng, to/nhỏ khi nghe nhạc, truyện, video | 10 | chưa đo | |
+
+**Tính.** Tỉ lệ thao tác cảm ứng thành công = tổng số lần thành công ÷ tổng số lần thử (ghi kèm n). Ghi riêng các thao tác dưới 90% để cải tiến giao diện.
+
+---
+
+## TN11. Chức năng Góc vui học
+
+**Mục đích.** Xác nhận từng chức năng mới chạy đúng trên thiết bị thật (đạt / không đạt), ghi thời gian chờ.
+
+| Mã | Kiểm tra | Kết quả mong đợi theo thiết kế | Kết quả | Thời gian chờ (s) |
+|---|---|---|---|---|
+| `sach_noi_1` | Mở một truyện đi kèm lần đầu sau khi cài | Lumi báo đang chuẩn bị (nếu chưa đọc sẵn), sau đó phát; chữ truyện hiện trên màn hình | chưa đo | chưa đo |
+| `sach_noi_2` | Nghe một truyện có từ tiếng Anh `[[…]]` | Câu đang đọc được tô sáng đúng; từ tiếng Anh đọc bằng giọng Anh | chưa đo | – |
+| `sach_noi_3` | Mở lại truyện đã nghe | Phát ngay (đã lưu đệm) | chưa đo | chưa đo |
+| `nhac` | Nói “Lu mi ơi, mở nhạc”; “bài tiếp”; “tạm dừng”; “tiếp tục”; “tắt nhạc” | Lumi đọc tên bài rồi phát; các lệnh điều khiển đúng | chưa đo | – |
+| `video` | Mở Xem video, chọn một video; nói “Lu mi ơi, tạm dừng” | Video phát trên màn hình có tiếng; lệnh tạm dừng có tác dụng; tên tác giả, giấy phép hiện dưới danh sách | chưa đo | – |
+| `tu_moi` | Mở Học từ mới, chọn một chủ đề, xem 5 thẻ | Hình, từ, nghĩa, câu ví dụ đúng; Lumi đọc từ bằng giọng Anh, nghĩa bằng giọng Việt | chưa đo | – |
+| `tro_choi_4` | Chơi đủ 4 trò: Nghe và chọn hình, Lật thẻ ghép cặp, Xếp chữ thành từ, Đố nhanh 60 giây | Mỗi trò kết thúc có điểm; kết quả hiện ở thẻ Giải trí & học của trang phụ huynh | chưa đo | – |
+| `ky_luc` | Chơi lại một trò với điểm cao hơn | Kỷ lục được cập nhật; khuôn mặt Lumi ngạc nhiên | chưa đo | – |
+| `da_thuoc` | Trả lời đúng một từ nhiều lần (đúng − sai ≥ 3), hoặc bấm “Mình nhớ rồi” | Từ được tính “đã thuộc” trên trang phụ huynh | chưa đo | – |
+| `tai_len` | Phụ huynh tải lên một tệp nhạc, một truyện `.txt`, một video; rồi xóa | Xuất hiện trong danh sách trên màn hình; xóa được; nội dung đi kèm không xóa được | chưa đo | – |
+| `khong_mang` | Rút Internet của router, mở lại màn hình và trang phụ huynh | Phông chữ tiếng Việt hiển thị đúng; Góc vui học vẫn dùng được | chưa đo | – |
+
+---
+
+## TN12. Chính sách sử dụng và ưu tiên giọng Lumi
+
+| Mã | Cách làm | Kết quả mong đợi theo thiết kế | Kết quả |
+|---|---|---|---|
+| `chan_gio_hoc` | Bắt đầu giờ học (mặc định không cho phép), thử mở trò chơi, video, sách nói bằng màn hình và bằng lệnh nói | Ba mục bị khóa, Lumi giải thích; nghe nhạc và học từ mới vẫn mở được | chưa đo |
+| `dang_choi_vao_hoc` | Đang chơi trò chơi thì bắt đầu giờ học | Góc vui học tự đóng, Lumi nhắc | chưa đo |
+| `cho_phep` | Bật “Cho xem video, chơi game, nghe truyện trong giờ học”, thử lại | Mở được | chưa đo |
+| `gioi_han` | Đặt giới hạn 5 phút, chơi trò chơi/xem video đến khi hết | Khi đủ 5 phút, Góc vui học đóng, Lumi nhắc; trò chơi và video bị khóa; số phút trên trang phụ huynh khớp đồng hồ bấm | chưa đo |
+| `am_luong` | Nói “to lên”, “nhỏ lại” khi đang phát nhạc | Âm lượng tăng/giảm 15%, Lumi đọc mức âm lượng | chưa đo |
+| `uu_tien_giong` | Đang phát nhạc/truyện/video thì gọi “Lu mi ơi” rồi hỏi một câu | Nội dung tạm dừng khi Lumi nghe; nhạc, truyện tạm dừng khi Lumi nói; phát tiếp sau đó | chưa đo |
+
+Đổi lại giá trị mặc định (không cho phép trong giờ học, 45 phút) sau khi thử.
+
+---
+
+## TN13. Đèn học và điều khiển đèn qua ESP32
+
+Cần khối điều khiển đèn đã lắp (đấu nối PC817 đang chờ xác nhận lắp đặt thực tế).
+
+| Mã | Cách làm | Kết quả mong đợi theo thiết kế | Kết quả (đạt / không đạt, số lần) | Thời gian đến khi đèn ổn định (s) |
+|---|---|---|---|---|
+| `bat_tu_tat` | Đèn tắt, nói “Lu mi ơi, bật đèn” | Đèn bật màu trung tính, khoảng 60% | chưa đo | chưa đo |
+| `den_hoc_noi` | Nói “Lu mi ơi, đèn học” từ các trạng thái khác nhau | Đèn về trung tính 60%, Lumi đọc màu và độ sáng | chưa đo | chưa đo |
+| `den_hoc_nut` | Bấm nút “Đèn học” trên màn hình | Như trên | chưa đo | chưa đo |
+| `vao_hoc` | Bắt đầu giờ học khi đèn đang vàng 100% | Đèn chuyển sang trung tính 60% | chưa đo | chưa đo |
+| `tang_tu_tat` | Đèn tắt, nói “Lu mi ơi, tăng sáng” | Đèn bật đèn học (không phải trắng mờ) | chưa đo | chưa đo |
+| `doi_mau` | Lần lượt “đèn vàng”, “đèn trắng”, “đèn trung tính”, “tắt đèn” (20 lượt) | Màu đèn thật khớp với trạng thái hiện trên trang phụ huynh | chưa đo | chưa đo |
+| `bam_lien_tuc` | Bấm “+” trên màn hình 10 lần liên tiếp nhanh | Đèn không bị lệch trạng thái; ESP32 không bỏ lệnh (Pi chờ “done”) | chưa đo | chưa đo |
+| `cham_de` | Chạm điểm chạm trên nóc đế 10 lần (chạm ngắn và giữ) | Đèn đổi theo vòng tắt → trắng → vàng → trung tính; trạng thái trên trang phụ huynh khớp | chưa đo | – |
+
+**Tính.** Tỉ lệ trạng thái đèn khớp = số lượt màu/độ sáng thật khớp trạng thái hiển thị ÷ số lượt.
+
+---
+
+## TN14. Độ rõ giọng nói qua loa
+
+**Mục đích.** Kiểm tra cách xử lý giọng mới (lọc thông cao, nâng vùng phụ âm, nén biên độ) với loa 8 Ω, 2 W.
+
+**Cách làm.** Người nghe (mã) ngồi ở vị trí học, cách đèn khoảng 0,5 m. Lumi đọc 10 câu nhắc và 10 từ tiếng Anh ở mức tăng âm mặc định (12 dB) và mức cao nhất (18 dB). Người nghe viết lại câu/từ nghe được, đánh dấu nếu nghe thấy rè.
+
+| Mức tăng âm | Số câu/từ | Số câu/từ nghe đúng | Số lần nghe rè | Mức âm đo tại vị trí ngồi (dB, nếu có máy đo) |
+|---|---|---|---|---|
+| 12 dB | 20 | chưa đo | chưa đo | chưa đo |
+| 18 dB | 20 | chưa đo | chưa đo | chưa đo |
+
+Ghi chú: ngày 06/12/2026 học sinh đã nghe thử loa sau khi đổi cách xử lý và nhận xét nghe được, không còn rè; đây là nhận xét định tính, chưa phải kết quả đo theo bảng trên.
+
+---
+
+## Kết quả kiểm thử trên máy tính (30/11/2026; KT-A chạy lại ngày 06/12/2026)
+
+Ba phép kiểm thử dưới đây chạy trên máy tính, không cần Raspberry Pi và không có người thử, dùng đúng mã nguồn của sản phẩm (phiên bản tại commit `1d3a989`; riêng KT-A được chạy lại ngày 06/12/2026 với mã nguồn mới, xem bên dưới). Kết quả này **không thay thế** các thử nghiệm với người thật TN1–TN9: nó kiểm tra phần thuật toán, còn TN1–TN9 kiểm tra cả camera, mô hình AI, micro và người dùng thật. Chạy lại được bất cứ lúc nào bằng các lệnh ghi dưới mỗi mục.
 
 ### KT-A. Kiểm thử tự động
 
@@ -240,7 +351,9 @@ Ba phép kiểm thử dưới đây chạy trên máy tính, không cần Raspbe
 cd pi && python -m pytest -q
 ```
 
-**Kết quả:** 16/16 bài đạt (thời gian chạy 12,9 s). Các bài kiểm tra lệnh nói, bộ luật nhắc nhở với đồng hồ giả lập, bộ trò chuyện (không gọi mạng) và các API web.
+**Kết quả lần 1 (30/11/2026, commit `1d3a989`):** 16/16 bài đạt (thời gian chạy 12,9 s). Các bài kiểm tra lệnh nói, bộ luật nhắc nhở với đồng hồ giả lập, bộ trò chuyện (không gọi mạng) và các API web.
+
+**Kết quả lần 2 (06/12/2026, mã nguồn sau commit `53d7730` cùng các thay đổi Góc vui học chưa commit):** 22/22 bài đạt (thời gian chạy 33,2 s, trên máy tính Windows). Thêm 6 bài so với lần 1: 5 bài của `test_media.py` (lệnh giải trí, đọc truyện, thư viện và sách nói, tiến độ tiếng Anh, chính sách trong giờ học và API) và 1 bài đèn học trong `test_web.py`.
 
 ### KT-B. Mô phỏng bộ lọc thời gian (bổ trợ cho TN2)
 
@@ -288,7 +401,7 @@ Các kịch bản:
 python docs/kiem-thu/kiem_thu_lenh_van_ban.py
 ```
 
-**Cách làm.** Mỗi câu thử đi qua đúng hai hàm của sản phẩm: bỏ câu gọi (“lu mi ơi”, “đèn ơi”) và nhận ra lệnh hay chuyển sang trò chuyện (`pi/lamp_ai/commands.py`). Bộ câu thử gồm 58 câu: 38 câu theo mẫu lệnh của 13 nhóm lệnh, 10 câu nói tự nhiên khác mẫu, 10 câu trò chuyện (không được hiểu nhầm thành lệnh). Phép thử không đo nhận dạng giọng nói (micro, khoảng cách, tiếng ồn); phần đó thuộc TN6.
+**Cách làm.** Mỗi câu thử đi qua đúng hai hàm của sản phẩm: bỏ câu gọi (“lu mi ơi”, “đèn ơi”) và nhận ra lệnh hay chuyển sang trò chuyện (`pi/lamp_ai/commands.py`). Bộ câu thử gồm 58 câu: 38 câu theo mẫu lệnh của 13 nhóm lệnh có tại thời điểm chạy (30/11/2026), 10 câu nói tự nhiên khác mẫu, 10 câu trò chuyện (không được hiểu nhầm thành lệnh). Phép thử không đo nhận dạng giọng nói (micro, khoảng cách, tiếng ồn); phần đó thuộc TN6. Các nhóm lệnh thêm sau ngày 30/11/2026 (đèn học và 12 nhóm của Góc vui học, nay tổng cộng 26 nhóm) **chưa có trong bộ câu thử này**: kết quả cho các nhóm mới là “chưa đo” (các lệnh giải trí có bài kiểm thử tự động riêng trong `test_media.py`, xem KT-A).
 
 **Bảng KT-C1.** Kết quả
 
@@ -324,5 +437,7 @@ Với một loại tình huống X (ví dụ “cúi đầu”):
 | F1 trung bình | Trung bình cộng F1 của các loại | Chỉ số chung, dùng cho Bảng 3.2 |
 | Tỉ lệ cảnh báo sai | Số lượt `ngan` có nhắc ÷ số lượt `ngan` | Dùng cho TN2 |
 | Độ trễ trung bình | Trung bình `thoi_gian_nhac_s` các lượt nhận diện đúng | Thời gian phản hồi cảnh báo |
+| Tỉ lệ thao tác cảm ứng thành công | Số lần chạm thành công ÷ tổng số lần chạm (TN10) | Dùng cho Bảng 3.2, 4.1 |
+| Số tình huống AI nhận diện thành công | Số tình huống (trong 7 tình huống tư thế của TN1 và 5 tình huống điện thoại của TN3) đạt Recall ≥ ngưỡng nhóm chọn | Dùng cho Phụ lục 4; ghi rõ ngưỡng đã chọn |
 
 Khi báo cáo, ghi kèm số lượt (n) và điều kiện thử; nếu số lượt ít (dưới 20 mỗi loại), nêu rõ kết quả chỉ mang tính sơ bộ.

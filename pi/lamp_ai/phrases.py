@@ -4,6 +4,25 @@ from __future__ import annotations
 import datetime as dt
 import random
 
+LAMP_FEEDBACK = {
+    "on": "Đèn sáng rồi nhé.",
+    "off": "Tắt đèn rồi nhé.",
+    "already_on": "Đèn đang bật rồi.",
+    "already_off": "Đèn đang tắt rồi.",
+    "brighter": "Sáng hơn rồi nhé.",
+    "dimmer": "Mình giảm sáng rồi.",
+    "unchanged": "Độ sáng vẫn giữ nguyên.",
+    "study": "Mình đã bật chế độ đèn học.",
+    "warm": "Mình đã chỉnh đèn sang màu vàng.",
+    "neutral": "Mình đã chỉnh đèn sang màu trung tính.",
+    "cool": "Mình đã chỉnh đèn sang màu trắng.",
+    "simulated": "Đã cập nhật đèn mô phỏng.",
+    "disconnected": "Mình chưa kết nối được với đèn.",
+    "unconfirmed": "Mình chưa xác nhận được đèn đã chỉnh đúng.",
+    "unclear_power": "Bạn nói tắt bóng đèn hoặc mở đèn nhé.",
+    "already_on_try_off": "Đèn đang bật. Nếu muốn tắt, bạn nói tắt bóng đèn nhé.",
+}
+
 PHRASES: dict[str, list[str]] = {
     "posture.too_close": [
         "{name} ơi, mặt bạn đang gần trang vở quá rồi. Ngồi lùi ra một chút cho mắt đỡ mỏi nhé!",
@@ -36,7 +55,7 @@ PHRASES: dict[str, list[str]] = {
         "{minutes} phút tập trung rồi đó, tuyệt vời! Nghỉ năm phút, uống chút nước cho khỏe nha.",
     ],
     "praise": [
-        "Bạn ngồi đúng tư thế {minutes} phút liền rồi, tuyệt vời ông mặt trời!",
+        "Bạn ngồi ngay ngắn được {minutes} phút rồi đấy.",
         "{name} ơi, bạn ngồi học ngay ngắn quá, mình rất tự hào về bạn!",
         "Tư thế chuẩn lắm! Cứ giữ như vậy nhé {name}.",
     ],

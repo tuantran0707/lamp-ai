@@ -1,0 +1,443 @@
+# 1. VẤN ĐỀ NGHIÊN CỨU HOẶC CẦN GIẢI QUYẾT
+
+## 1.1. Lí do chọn đề tài
+
+Trong bối cảnh cuộc Cách mạng công nghiệp lần thứ tư, sự phát triển của trí tuệ nhân tạo (AI), Internet vạn vật (IoT) và hệ thống nhúng đang từng bước chuyển đổi những thiết bị truyền thống thành các hệ thống thông minh có khả năng thu nhận, xử lí thông tin và tương tác với người sử dụng. Trong giáo dục, việc ứng dụng những công nghệ này vào môi trường tự học mở ra hướng phát triển các thiết bị không chỉ đáp ứng nhu cầu sử dụng thông thường mà còn có khả năng đồng hành cùng người học.
+
+Đối với học sinh, chất lượng tự học không chỉ phụ thuộc vào kiến thức và phương pháp học tập mà còn liên quan đến điều kiện chiếu sáng, tư thế ngồi, khả năng tập trung và việc phân bố thời gian học tập, nghỉ ngơi hợp lí. Tuy nhiên, trong quá trình tự học tại nhà, chúng em đôi khi chưa nhận ra những thói quen chưa phù hợp như cúi đầu quá thấp, ngồi quá gần bàn học, sử dụng điện thoại ngoài mục đích học tập hoặc học liên tục mà quên nghỉ ngơi. Trong khi đó, phụ huynh không phải lúc nào cũng có điều kiện theo dõi và nhắc nhở trực tiếp. Thực tế này đặt ra nhu cầu về một giải pháp giúp học sinh tự nhận biết và chủ động điều chỉnh hành vi, thay vì chỉ phụ thuộc vào sự giám sát từ bên ngoài.
+
+Qua tìm hiểu, nhóm nhận thấy các sản phẩm đèn học thông minh được khảo sát chủ yếu hướng đến cải thiện điều kiện chiếu sáng và tự động hóa việc điều khiển. Những tiến bộ của công nghệ thị giác máy tính, nhận dạng giọng nói và xử lí dữ liệu trên thiết bị nhúng cho phép mở rộng chức năng của đèn học theo hướng nhận diện và tương tác với người học. Vấn đề đặt ra là làm thế nào để các chức năng này phối hợp hiệu quả trong một hệ thống thống nhất, thích ứng với từng người học và hạn chế những cảnh báo không cần thiết.
+
+Từ thực tiễn đó, nhóm hình thành ý tưởng phát triển chiếc đèn học quen thuộc thành một người bạn đồng hành thông minh: không chỉ cung cấp ánh sáng mà còn có khả năng nhận diện, nhắc nhở, động viên và kết nối người học với gia đình. Với mong muốn hiện thực hóa ý tưởng này, nhóm lựa chọn thực hiện dự án “LUMI LAMPS 4.0 - Người bạn kết nối ánh sáng, trí tuệ và cảm xúc”, hướng tới thiết kế, chế tạo và kiểm chứng một thiết bị hỗ trợ học tập thông minh, gần gũi, có tính khả thi và phù hợp với nhu cầu tự học của học sinh trong thời đại số.
+
+## 1.2. Tổng quan nghiên cứu và các giải pháp hiện có
+
+Hiện nay, các thiết bị hỗ trợ học tập được phát triển theo nhiều hướng, từ tự động điều chỉnh ánh sáng đến nhận diện tư thế và tương tác thông minh. Tiêu biểu là một số sản phẩm và công trình nghiên cứu sau:
+
+**Bảng 1. So sánh một số giải pháp hiện có**
+
+| **Giải pháp** | **Ưu điểm** | **Hạn chế** |
+|----|----|----|
+| Đèn BenQ e-Reading \[1\] | Tự động điều chỉnh độ sáng theo môi trường. | Chủ yếu tập trung vào chức năng chiếu sáng. |
+| Smart Desk Lamp \[2\] | Kết hợp chiếu sáng và cảnh báo tư thế. | Cần gắn cảm biến lên cơ thể. |
+| Đèn thông minh sử dụng STM32 (2024) \[3\] | Tích hợp nhắc tư thế và điều khiển thông minh. | Chưa thể hiện khả năng nhận diện điện thoại bằng hình ảnh. |
+| MoveNet và EfficientDet-Lite0 \[4\], \[5\] | Nhận diện điểm mốc cơ thể và phát hiện vật thể. | Cần bổ sung thuật toán phân tích trạng thái và xử lí cảnh báo. |
+
+Qua tìm hiểu, nhóm nhận thấy các giải pháp trên đã đạt được những kết quả nhất định về chiếu sáng, nhận diện và tự động hóa. Tuy nhiên, việc phối hợp các chức năng này trong một hệ thống thống nhất, thích ứng với từng người học và đưa ra phản hồi phù hợp vẫn là vấn đề cần tiếp tục nghiên cứu. Đây là cơ sở để nhóm kế thừa, phát triển và đề xuất giải pháp kĩ thuật cho LUMI LAMPS 4.0.
+
+**1.3. Khoảng trống nghiên cứu và vấn đề kĩ thuật đặt ra**
+
+Từ các giải pháp và công nghệ đã tìm hiểu, nhóm xác định ba vấn đề kĩ thuật cần giải quyết:
+
+Thứ nhất, khả năng phối hợp đa chức năng: việc thực hiện đồng thời nhận diện tư thế, phát hiện điện thoại, xử lí giọng nói, hiển thị và kết nối trên máy tính nhúng đòi hỏi tổ chức hệ thống phù hợp với tài nguyên tính toán.
+
+Thứ hai, độ tin cậy của cảnh báo: sự khác biệt về vóc dáng, góc quan sát và các chuyển động tức thời như cúi nhặt bút hoặc lật trang vở có thể gây nhận diện sai. Vì vậy, cần hiệu chuẩn theo từng người học và xác nhận trạng thái kéo dài trước khi cảnh báo.
+
+Thứ ba, kết nối và quyền riêng tư: cần cung cấp thông tin học tập cho phụ huynh, đồng thời kiểm soát quyền truy cập hình ảnh và duy trì các chức năng thiết yếu khi không có Internet.
+
+Vấn đề nghiên cứu tập trung vào việc phối hợp các chức năng trên cùng một thiết bị, nâng cao độ tin cậy của phản hồi và bảo vệ dữ liệu cá nhân.
+
+## 1.4. Tính mới và tính sáng tạo của dự án
+
+**a) Tính mới**
+
+Trong phạm vi các giải pháp đã khảo sát, dự án tiếp cận bài toán hỗ trợ tự học theo chu trình nhận diện - xác nhận trạng thái - phản hồi - thống kê. Điểm mới được đề xuất tập trung vào cơ chế lựa chọn thời điểm và hình thức phản hồi phù hợp, thay vì chỉ phát hiện trạng thái bất thường.
+
+**b) Tính sáng tạo**
+
+\- Hiệu chuẩn tư thế cá nhân: ghi nhận tư thế tham chiếu trong 5 giây, kết hợp làm mượt dữ liệu, xác nhận trạng thái kéo dài và giới hạn tần suất cảnh báo.
+
+\- Phát hiện điện thoại theo ngữ cảnh: kết hợp vị trí điện thoại với cổ tay hoặc khuôn mặt để giảm nhầm lẫn với điện thoại đặt trên bàn.
+
+\- Tận dụng cụm đèn thương mại: sử dụng ESP32 kết hợp linh kiện cách li quang PC817 để mô phỏng thao tác chạm, hạn chế thay đổi mạch chiếu sáng có sẵn.
+
+\- Tương tác ngoại tuyến: nhận lệnh và phát lời nói tiếng Việt ngay trên thiết bị; trò chuyện AI trực tuyến là chức năng tùy chọn.
+
+\- Bảo vệ thông tin: hệ thống không lưu bản ghi video; phụ huynh phải đăng nhập để xem trực tiếp và học sinh được thông báo khi có người xem.
+
+Tính khả thi của các giải pháp được đánh giá thông qua kiểm thử và đối chiếu với các tiêu chí kĩ thuật đã xác định.
+
+## 1.5. Câu hỏi và mục tiêu nghiên cứu
+
+Câu hỏi nghiên cứu: Làm thế nào để thiết kế hệ thống đèn học tích hợp AI và IoT có khả năng nhận diện phù hợp với từng người học, phản hồi đúng thời điểm, đáp ứng yêu cầu về độ tin cậy, ổn định, an toàn, quyền riêng tư và chi phí?
+
+Mục tiêu: Thiết kế, chế tạo và kiểm chứng nguyên mẫu LUMI LAMPS 4.0; đánh giá khả năng phối hợp chức năng, hiệu quả lọc cảnh báo và mức độ đáp ứng các tiêu chí kĩ thuật; đề xuất cải tiến và tối ưu chi phí.
+
+## 1.6. Tiêu chí và ràng buộc kĩ thuật
+
+**a) Tiêu chí của giải pháp**
+
+*Bảng 2. Các tiêu chí đánh giá giải pháp kĩ thuật*
+
+| **Tiêu chí** | **Yêu cầu cần đạt** |
+|----|----|
+| Chiếu sáng | Ba chế độ màu, điều chỉnh sáng, tự tăng sáng khi tối. |
+| Nhận diện tư thế | Năm dạng tư thế sai, tư thế đúng, rời bàn; F1 trung bình ≥ 0,85. |
+| Lọc cảnh báo | Giảm nhắc sai khi cử động 2–8 giây; ngưỡng duy trì mặc định 20 giây. |
+| Điện thoại | Phân biệt điện thoại đặt bàn với điện thoại gần tay/mặt. |
+| Quản lí phiên học | Nhắc nghỉ sau 45 phút; khen ngồi đúng 15 phút; ghi nhận rời bàn. |
+| Giọng nói | 13 nhóm lệnh; lệnh thiết yếu ngoại tuyến; phản hồi dưới 2 giây. |
+| Kết nối, riêng tư | Đăng nhập, chỉ báo đang xem, không ghi hình; 100% sự kiện hiển thị đúng. |
+| Ổn định, an toàn | Vận hành liên tục 4 giờ; nguồn thấp áp, tản nhiệt và vỏ bảo vệ. |
+
+**b) Ràng buộc kĩ thuật**
+
+Tài nguyên phần cứng: năng lực tính toán giới hạn của Raspberry Pi 4 đòi hỏi lựa chọn mô hình AI nhẹ và phân chia nhiệm vụ xử lí hợp lí.
+
+Điều kiện nhận diện: ánh sáng, góc camera, vóc dáng và vật che khuất có thể ảnh hưởng kết quả. Camera phía trước không đo trực tiếp độ cong cột sống.
+
+Độ trễ phản hồi: thời gian xác nhận ngắn có thể làm tăng cảnh báo sai, trong khi thời gian xác nhận dài có thể làm chậm phản hồi. Cần lựa chọn ngưỡng phù hợp thông qua kiểm thử đối chứng.
+
+Điều kiện triển khai: duy trì các chức năng thiết yếu ngoại tuyến, kiểm soát truy cập hình ảnh, bảo đảm yêu cầu về nguồn điện, tản nhiệt và kết cấu. Chi phí dự toán sau tối ưu là 3.300.000 đồng.
+
+# 2. THIẾT KẾ VÀ PHƯƠNG PHÁP NGHIÊN CỨU
+
+## 2.1. Cơ sở khoa học và định hướng thiết kế
+
+Nhóm vận dụng phương pháp thiết kế kĩ thuật kết hợp kiểm thử. MoveNet Lightning xác định 17 điểm mốc cơ thể; EfficientDet-Lite0 nhận diện vật thể thuộc 80 lớp COCO, trong đó có điện thoại. Hai mô hình chạy trên Raspberry Pi bằng LiteRT. Các đặc trưng hình học tương đối về khoảng cách, tỉ lệ và góc là cơ sở phân tích tư thế sau hiệu chuẩn \[3\]-\[5\].
+
+## 2.2. Phân tích, so sánh và lựa chọn giải pháp kĩ thuật
+
+*Bảng 3. Phân tích, so sánh và lựa chọn giải pháp kĩ thuật*
+
+| **Nội dung** | **Phương án xem xét** | **Giải pháp và lí do lựa chọn** |
+|----|----|----|
+| Bộ xử lí | Pi 4 / Pi 5 | Pi 4 (4 GB): cân đối tài nguyên, nguồn và chi phí. |
+| Tư thế | Tọa độ cố định / MediaPipe / MoveNet | MoveNet 17 điểm và hiệu chuẩn cá nhân: đủ điểm cần thiết, mô hình nhẹ. |
+| Điện thoại | Chỉ phát hiện vật thể / kết hợp điểm mốc | EfficientDet-Lite0 và vị trí tay, mặt: giảm nhầm điện thoại đặt bàn. |
+| Cảnh báo | Tức thời / 5 s / lọc và xác nhận | Làm mượt τ = 3 s, duy trì 20 s và giới hạn tần suất nhắc; dùng 0/5/20 s để đối chứng. |
+| Chiếu sáng | PWM/MOSFET / đèn có sẵn | ESP32 + PC817 mô phỏng chạm, tận dụng đèn Sunhouse; PWM dự phòng. |
+| Hiển thị | OLED / cảm ứng | Cảm ứng 5 inch: đủ không gian biểu cảm và thao tác. |
+| Giọng nói | Dịch vụ mạng / xử lí tại thiết bị | Vosk, Piper chạy ngoại tuyến; từ đánh thức và nút nói. |
+| Kết nối | Đám mây / Wi-Fi nội bộ | Web nội bộ: đăng nhập, thống kê, video trực tiếp không ghi hình. |
+| Trò chuyện | Không tích hợp / mô hình trực tuyến | Claude tùy chọn, cần Internet; không phụ thuộc với chức năng thiết yếu. |
+
+## 2.3. Thiết kế nguyên mẫu LUMI LAMPS 4.0
+
+**a) Thiết kế tổng thể và phần cứng**
+
+<img src="PHU-LUC-3-NGUYEN-VAN-media/media/image1.png" style="width:6.18648in;height:5.35369in" />
+
+*Hình 1. Sơ đồ khối tổng thể hệ thống LUMI LAMPS 4.0*
+
+Raspberry Pi 4 đảm nhiệm xử lí trung tâm, tiếp nhận dữ liệu từ camera và microphone, điều phối hiển thị, âm thanh và điều khiển đèn. Camera cung cấp hai luồng ảnh: 1280 × 720 pixel cho video và 384 × 216 pixel cho AI. Phương án điều khiển sử dụng ESP32 – PC817 để mô phỏng thao tác chạm, tận dụng mạch chiếu sáng có sẵn.
+
+*Bảng 4. Danh mục linh kiện chính và chức năng*
+
+| **Linh kiện** | **Thông số chính** | **Chức năng** |
+|----|----|----|
+| Raspberry Pi 4 | Model B, RAM 4 GB | Xử lí trung tâm |
+| Camera Pi v2 | IMX219, 8 MP | Thu hình cho AI và video |
+| Màn hình cảm ứng | 5 inch, 800 × 480 | Hiển thị, thao tác |
+| ReSpeaker Lite; loa | 2 micro; 2 loa 40 mm, 3 W | Thu và phát tiếng nói |
+| ESP32; PC817; TTP223 | USB serial; cách li quang; cảm ứng | Điều khiển đèn, nhận chạm |
+| Cụm đèn LED | Sunhouse APE-01LED, 12 V | Chiếu sáng |
+| Nguồn và tản nhiệt | 12 V-3 A; hạ áp 5 V-5 A; quạt 5 V | Cấp nguồn, làm mát |
+
+**b) Kết cấu cơ khí và kiến trúc phần mềm**
+
+| <img src="PHU-LUC-3-NGUYEN-VAN-media/media/image2.png" style="width:2.95276in;height:1.9685in" /> | <img src="PHU-LUC-3-NGUYEN-VAN-media/media/image3.png" style="width:2.95276in;height:1.9685in" /> |
+|----|----|
+
+*Hình 2. Mô hình thiết kế 3D và bố trí linh kiện trong đế đèn*
+
+Đế đèn được thiết kế với kích thước 290 × 149 × 152 mm, sử dụng vật liệu PETG trắng. Mặt trước nghiêng 18° tạo góc quan sát màn hình phù hợp. Kết cấu bố trí camera, microphone, loa, hai ống cắm bút và khe thông gió như Hình 2.
+
+<img src="PHU-LUC-3-NGUYEN-VAN-media/media/image4.png" style="width:6.37654in;height:4.94732in" />
+
+*Hình 3. Sơ đồ kiến trúc phần mềm của hệ thống*
+
+Kiến trúc phần mềm gồm hai dịch vụ hoạt động song song: dịch vụ camera thực hiện xử lí hình ảnh và phát video; dịch vụ chính tiếp nhận kết quả nhận diện, điều phối phản hồi, quản lí phiên học, giao diện và giao tiếp với ESP32. Cách phân chia này nhằm hạn chế ảnh hưởng giữa các nhiệm vụ xử lí.
+
+Giao diện web dành cho phụ huynh gồm trang đăng nhập và hồ sơ người học, cho phép thiết lập môn học, mục tiêu và nội dung tương tác phù hợp với từng học sinh.
+
+<img src="PHU-LUC-3-NGUYEN-VAN-media/media/image5.jpg" style="width:6.22047in;height:1.40212in" />
+
+*Hình 4. Giao diện đăng nhập (trái) và hồ sơ người học (phải)*
+
+**c) Dự toán kinh phí chế tạo nguyên mẫu**
+
+Nhằm nâng cao khả năng tiếp cận sản phẩm, nhóm đề xuất sử dụng linh kiện đã qua sử dụng được tuyển chọn tại chợ trời và tận dụng cụm đèn có sẵn.
+
+*Bảng 5. Dự toán kinh phí chế tạo nguyên mẫu*
+
+| **Thiết bị, vật liệu, dịch vụ** | **Tối ưu (đ)** |
+|---------------------------------|----------------|
+| Raspberry Pi 4                  | 1.200.000      |
+| Màn hình 5 inch                 | 550.000        |
+| Camera                          | 200.000        |
+| Microphone USB                  | 400.000        |
+| Cảm biến ánh sáng               | 35.000         |
+| Chao, cần và cụm LED tận dụng   | 0              |
+| ESP32, mạch, linh kiện phụ      | 100.000        |
+| Nguồn, dây, vỏ, tản nhiệt       | 250.000        |
+| Loa                             | 60.000         |
+| In 3D, gia công cơ khí          | 265.000        |
+| Phần mềm, công cụ hỗ trợ        | 240.000        |
+| Tổng cộng                       | 3.300.000      |
+
+## 2.4. Thiết kế thuật toán và cơ chế hoạt động
+
+**a) Hiệu chuẩn và nhận diện tư thế**
+
+Ở bước hiệu chuẩn, người học duy trì tư thế ngồi chuẩn trong 5 giây để hệ thống xác lập giá trị tham chiếu. Với tốc độ thiết kế 8 lần/giây, hệ thống thu khoảng 40 mẫu, lấy trung vị từ ít nhất 5 mẫu hợp lệ và sử dụng điểm mốc có độ tin cậy từ 0,3. Các đặc trưng tư thế hiện tại được đối chiếu với giá trị tham chiếu cá nhân.
+
+*Bảng 6. Đặc trưng hình học và ngưỡng nhận diện tư thế*
+
+| **Đặc trưng** | **Cách tính** | **Điều kiện sai** |
+|----|----|----|
+| Khoảng cách hai mắt d | Khoảng cách hai mắt ÷ chiều rộng ảnh | Quá gần: d \> 1,30·d₀ |
+| Chiều cao đầu h | (y trung điểm hai vai - y mũi) ÷ độ rộng vai | Cúi đầu: h \< 0,60·h₀ |
+| Góc nghiêng đầu α | Góc đường nối hai mắt với phương ngang | Nghiêng đầu: \|α − α₀\| \> 15° |
+| Góc nghiêng vai β | Góc đường nối hai vai với phương ngang | Lệch vai: \|β − β₀\| \> 10° |
+| Tay gần mặt | Cổ tay cách mũi \< 2,2 lần khoảng cách hai mắt | Chống cằm |
+
+**b) Lọc trạng thái và cảnh báo**
+
+Để hạn chế cảnh báo sai do chuyển động tức thời, nhóm áp dụng bộ lọc làm mượt theo thời gian trước khi xác nhận trạng thái. Gọi x = 1 khi nhận diện sai, x = 0 khi nhận diện đúng; v là giá trị sau khi làm mượt:
+
+v ← v + (1 − e^(−Δt/τ)) × (x − v), với τ = 3 s.
+
+Trạng thái sai được kích hoạt khi v ≥ 0,6 và kết thúc khi v ≤ 0,4. Cảnh báo được phát khi trạng thái sai tiếp tục duy trì 20 giây; khoảng cách giữa hai lời nhắc tối thiểu 60 giây, với cùng một lỗi là 300 giây. Theo tính toán lí thuyết, lỗi duy trì liên tục từ v = 0 có độ trễ khoảng 22,8 giây nếu không bị giới hạn tần suất; lỗi kéo dài 1 giây chỉ làm v tăng khoảng 0,28.
+
+| <img src="PHU-LUC-3-NGUYEN-VAN-media/media/image6.png" style="width:2.50025in;height:3.50579in" /> | <img src="PHU-LUC-3-NGUYEN-VAN-media/media/image7.png" style="width:2.3339in;height:3.50085in" /> |
+|----|----|
+
+*Hình 5. Lưu đồ hiệu chuẩn và đánh giá tư thế*
+
+**c) Phát hiện điện thoại và các chức năng hỗ trợ**
+
+| <img src="PHU-LUC-3-NGUYEN-VAN-media/media/image8.png" style="width:2.00787in;height:2.99132in" /> | <img src="PHU-LUC-3-NGUYEN-VAN-media/media/image9.png" style="width:2.00787in;height:2.48976in" /> |
+|----|----|
+
+*Hình 6. Lưu đồ phát hiện điện thoại và quản lí phiên học*
+
+EfficientDet-Lite0 phát hiện điện thoại mỗi giây với ngưỡng tin cậy 0,40. Vị trí điện thoại được đối chiếu với cổ tay hoặc mũi để xác định dấu hiệu sử dụng, kết hợp làm mượt (τ = 2 giây) và xác nhận trong 10 giây. Vosk và Piper đảm nhiệm nhận lệnh và tổng hợp tiếng Việt; màn hình hiển thị tám biểu cảm. Trang phụ huynh hoạt động trong mạng Wi-Fi gia đình, yêu cầu đăng nhập và thông báo khi có người xem video. Claude là chức năng tùy chọn cần Internet.
+
+## 2.5. Phương pháp nghiên cứu và kiểm chứng giải pháp
+
+Khung kiểm chứng gồm tám nội dung TN1–TN8: tư thế, lọc cảnh báo, điện thoại, phiên học, chiếu sáng, giọng nói, kết nối và độ ổn định. Các biến khảo sát gồm ánh sáng, góc camera, người thử và tiếng ồn. Phép đối chứng sử dụng các ngưỡng 0, 5 và 20 giây. Khung đánh giá sử dụng Accuracy, Precision, Recall, F1, tỉ lệ cảnh báo sai và độ trễ; quy trình thử nghiệm với người học yêu cầu sự tự nguyện, đồng ý của phụ huynh và mã hóa thông tin.
+
+# 3. THỰC HIỆN, CHẾ TẠO VÀ KIỂM TRA
+
+## 3.1. Quá trình chế tạo nguyên mẫu
+
+Quá trình phát triển nguyên mẫu gồm lựa chọn linh kiện, thiết kế cơ khí, lập trình các phân hệ, tích hợp phần mềm trên Raspberry Pi và kiểm thử. Các mốc thực hiện được trình bày trong Bảng 7.
+
+*Bảng 7. Tiến trình nghiên cứu và chế tạo nguyên mẫu*
+
+| **Thời gian** | **Công việc và minh chứng** |
+|:--:|----|
+| 15–19/11/2026 | Chọn Raspberry Pi, camera, micro, màn hình; nghiên cứu phương án ESP32–PC817. |
+| 19–23/11/2026 | Thiết kế 8 phiên bản đế 3D; xuất mô hình STEP/STL. |
+| 21–24/11/2026 | Xây dựng dịch vụ camera, luật nhắc nhở, giọng nói, web, firmware; cài phần mềm lên Pi. |
+| 29/11/2026 | Hoàn thiện trang phụ huynh, Piper, tản nhiệt và tự phục hồi camera. |
+| 30/11/2026 | Kiểm thử tự động, mô phỏng bộ lọc, hiểu lệnh trên văn bản và kiểm tra mô hình 3D. |
+
+<img src="PHU-LUC-3-NGUYEN-VAN-media/media/image10.png" style="width:5.90551in;height:2.59037in" />
+
+*Hình 7. Quá trình cải tiến thiết kế đế đèn qua tám phiên bản*
+
+Qua tám phiên bản thiết kế, kết cấu đế được điều chỉnh từ hộp bo tròn sang đế tích hợp hai ống cắm bút, mặt trước nghiêng và cổ đèn ở giữa; vị trí camera và microphone cũng được bố trí lại. Phần mềm được tích hợp và chạy thử trên Raspberry Pi. Thiết kế đế và phương án điều khiển ESP32 – PC817 hướng tới sự đồng bộ giữa các phân hệ cơ khí, điện tử và phần mềm.
+
+## 3.2. Tổ chức thực nghiệm và kết quả kiểm thử
+
+**a) Kiểm tra mô hình 3D trên máy tính**
+
+*Bảng 8. Kết quả kiểm tra mô hình thiết kế 3D trên máy tính*
+
+| **Nội dung kiểm tra** | **Kết quả** |
+|----|----|
+| Lắp màn hình 5 inch | Vừa khít, vùng hiển thị không bị che; đầu cắm HDMI và micro USB bẻ góc còn cách vỏ 4,6 mm và 5,7 mm |
+| Đường âm thanh tới 2 micro | Không bị chắn (thể tích bị chắn 0 mm³) |
+| Góc nhìn camera (62,2° × 48,8°) | Không bị vỏ che (0 mm³) |
+| Khe hở linh kiện tới vỏ | Nhỏ nhất 0,2 mm (jack nguồn), không linh kiện nào chạm vỏ |
+| Khả năng in (FDM, PETG) | Thân đế khoảng 573 g nhựa, cần vật đỡ cho trần và máy in có bàn in từ 300 mm; tấm đáy khoảng 306 g |
+
+| <img src="PHU-LUC-3-NGUYEN-VAN-media/media/image11.png" style="width:2.87402in;height:1.91601in" /> | <img src="PHU-LUC-3-NGUYEN-VAN-media/media/image12.png" style="width:2.87402in;height:2.15551in" /> |
+|----|----|
+
+*Hình 8. Bản vẽ tách lớp và mặt cắt kết cấu đế đèn*
+
+Kết quả kiểm tra hình học cho thấy camera đặt ngang ở độ cao 12,75 cm có thể không thu đủ phần đầu ở khoảng cách 40-50 cm. Nhóm lựa chọn phương án điều chỉnh góc camera hướng lên 15° nhằm mở rộng vùng quan sát, tăng khả năng thu nhận các điểm mốc cơ thể và tối ưu kết cấu đế đèn.
+
+**b) Kiểm thử phần mềm và số liệu vận hành**
+
+*Bảng 9. Kết quả kiểm thử phần mềm và vận hành hệ thống*
+
+| **Nội dung**              | **Kết quả ghi nhận**                  |
+|---------------------------|---------------------------------------|
+| Kiểm thử tự động phần mềm | 16/16 bài đạt (30/11/2026).           |
+| Tốc độ AI tư thế trên Pi  | Khoảng 7,8 lần/giây (tháng 11/2026).  |
+| Nhiệt độ CPU có quạt      | 58-66 °C (tháng 11/2026).             |
+| Video sau cải tiến        | 20 phút không gián đoạn (29/11/2026). |
+
+Giao diện chạy thử hiển thị tốc độ 6,7-7,2 FPS, hình ảnh camera, điểm mốc nhận diện tư thế, bảng điều khiển đèn, chức năng gửi lời nhắn và nhật kí hoạt động. Việc tích hợp các chức năng trên cùng một nền tảng thể hiện tính đồng bộ của thiết kế phần mềm, tạo thuận lợi cho quản lí học tập, cá nhân hóa và kết nối phụ huynh với học sinh.
+
+<img src="PHU-LUC-3-NGUYEN-VAN-media/media/image13.jpg" style="width:6.22047in;height:1.39983in" />
+
+*Hình 9. Giao diện chạy thử camera AI, điều khiển đèn và nhắn tin*
+
+**c) Kiểm thử đối chứng cơ chế lọc cảnh báo**
+
+Ngày 30/11/2026, nhóm thực hiện mô phỏng đối chứng bộ lọc với 200 lượt mỗi cấu hình, giả định tỉ lệ nhận diện nhầm là 5% hoặc 15% số khung hình. Ba ngưỡng xác nhận 0, 5 và 20 giây đều sử dụng bước làm mượt, nhằm đánh giá ảnh hưởng của thời gian xác nhận đến cảnh báo sai và độ trễ.
+
+*Bảng 10. Kết quả mô phỏng đối chứng cơ chế lọc cảnh báo*
+
+| **Tình huống mô phỏng**      | **0 s** | **5 s** | **20 s** |
+|------------------------------|---------|---------|----------|
+| Cúi 3 s, nhầm 5%             | 87%     | 0%      | 0%       |
+| Cúi 3 s, nhầm 15%            | 60%     | 0%      | 0%       |
+| Cúi 8 s, nhầm 5%             | 100%    | 100%    | 0%       |
+| Ngồi đúng 5 phút, nhầm 15%   | 14%     | 0,5%    | 0%       |
+| Độ trễ, lỗi kéo dài, nhầm 5% | 2,8 s   | 7,9 s   | 22,8 s   |
+
+Kết quả mô phỏng cho thấy ngưỡng 5 giây hạn chế cảnh báo khi cúi 3 giây, trong khi ngưỡng 20 giây không ghi nhận cảnh báo sai trong các kịch bản khảo sát, kể cả khi cúi 8 giây. Độ trễ đối với lỗi kéo dài khoảng 22,8 giây trong điều kiện mô phỏng tương ứng. Đây là cơ sở lựa chọn ngưỡng cảnh báo phù hợp cho hệ thống.
+
+**d) Kiểm thử hiểu lệnh tiếng Việt trên văn bản**
+
+*Bảng 11. Kết quả kiểm thử khả năng hiểu lệnh tiếng Việt trên văn bản*
+
+| **Nhóm câu**                         |  **Kết quả**  |
+|--------------------------------------|:-------------:|
+| Lệnh theo mẫu                        |     38/38     |
+| Câu tự nhiên khác mẫu                |     2/10      |
+| Câu trò chuyện không nhầm thành lệnh |     10/10     |
+| Tổng                                 | 50/58 (86,2%) |
+
+Bộ hiểu lệnh xử lí đúng 50/58 câu văn bản (86,2%), trong đó đạt 38/38 lệnh theo mẫu và 2/10 câu tự nhiên khác mẫu. Kết quả xác định thế mạnh của bộ lệnh chuẩn hóa và định hướng tối ưu khả năng hiểu cách diễn đạt tự nhiên.
+
+## 3.3. Quá trình cải tiến và hoàn thiện sản phẩm
+
+*Bảng 12. Quá trình cải tiến và hoàn thiện giải pháp kĩ thuật*
+
+| **Vấn đề phát hiện** | **Điều chỉnh** | **Kết quả ghi nhận** |
+|----|----|----|
+| Video lỗi khi đồng bộ giờ | Tính mốc thời gian theo tốc độ khung hình thay cho đồng hồ hệ thống. | Không xuất hiện ở các lần chạy sau khi sửa. |
+| Luồng camera bị kẹt | Tự phục hồi ba mức khi ghi bị kẹt, thiếu khung hình hoặc máy chủ không nhận dữ liệu. | Chạy 20 phút không gián đoạn. |
+| Piper tranh tài nguyên CPU | Giới hạn 2 luồng, đọc sẵn câu nhắc, phát theo từng câu. | Câu nhắc phát ngay; AI hình ảnh không bị gián đoạn theo ghi nhận phát triển. |
+| CPU nóng | Bổ sung quạt 5 V. | 58–66 °C khi có quạt. |
+| OLED nhỏ | Thay màn hình cảm ứng 5 inch. | Hiển thị 8 biểu cảm và phụ đề. |
+
+<img src="PHU-LUC-3-NGUYEN-VAN-media/media/image14.png" style="width:3.8348in;height:4.29497in" />
+
+*Hình 10. Lưu đồ tự phục hồi luồng camera*
+
+Quá trình cải tiến được thực hiện thông qua phát hiện lỗi, phân tích nguyên nhân, điều chỉnh và chạy thử lại. Sau cải tiến, luồng video hoạt động liên tục trong 20 phút thử nghiệm không gián đoạn, thể hiện hiệu quả bước đầu của cơ chế tự phục hồi.
+
+**3.4. Đánh giá và bàn luận kết quả**
+
+Trên cơ sở kết quả thiết kế, tích hợp hệ thống, kiểm thử phần mềm và mô phỏng đối chứng, nhóm tiến hành đánh giá mức độ đáp ứng các tiêu chí kĩ thuật đã xác định tại Mục 1.6.
+
+*Bảng 13. Đánh giá kết quả thực hiện các tiêu chí kĩ thuật*
+
+<table>
+<colgroup>
+<col style="width: 15%" />
+<col style="width: 52%" />
+<col style="width: 32%" />
+</colgroup>
+<thead>
+<tr>
+<th>Tiêu chí</th>
+<th>Kết quả đạt được</th>
+<th>Đánh giá</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Chiếu sáng</td>
+<td>Xây dựng phương án điều khiển ba chế độ màu, điều chỉnh độ sáng và tự tăng sáng khi môi trường tối.</td>
+<td>Giải pháp thiết kế phù hợp với yêu cầu chiếu sáng linh hoạt.</td>
+</tr>
+<tr>
+<td>Nhận diện tư thế</td>
+<td>Tích hợp MoveNet Lightning với 17 điểm mốc cơ thể; hiệu chuẩn tư thế cá nhân; tốc độ xử lí đạt 7,8 lần/giây.</td>
+<td>Đáp ứng bước đầu yêu cầu xử lí trên thiết bị nhúng.</td>
+</tr>
+<tr>
+<td>Lọc cảnh báo</td>
+<td>Mô phỏng 200 lượt cho mỗi cấu hình; ngưỡng 20 giây loại bỏ cảnh báo sai trong các kịch bản đã thử, độ trễ trung bình 22,8 giây.</td>
+<td>Cho thấy hiệu quả của cơ chế lọc và xác nhận trạng thái kéo dài trong mô phỏng.</td>
+</tr>
+<tr>
+<td>Phát hiện điện thoại</td>
+<td>Xây dựng thuật toán kết hợp nhận diện vật thể với vị trí cổ tay và khuôn mặt.</td>
+<td>Có khả năng phân tích ngữ cảnh, hướng tới hạn chế cảnh báo nhầm.</td>
+</tr>
+<tr>
+<td>Quản lí học tập</td>
+<td>Tích hợp chức năng nhắc nghỉ, động viên khi ngồi đúng và ghi nhận trạng thái rời bàn.</td>
+<td>Đáp ứng về mặt thiết kế các chức năng quản lí phiên học.</td>
+</tr>
+<tr>
+<td>Tương tác giọng nói</td>
+<td>Tích hợp Vosk, Piper và 13 nhóm lệnh tiếng Việt; kiểm thử hiểu lệnh trên văn bản đạt 86,2%.</td>
+<td>Thể hiện tính khả thi của giải pháp tương tác tiếng Việt.</td>
+</tr>
+<tr>
+<td>Kết nối và quyền riêng tư</td>
+<td>Xây dựng trang quản lí phụ huynh, chức năng đăng nhập, thống kê và chỉ báo người xem trực tiếp.</td>
+<td>Đáp ứng về mặt thiết kế yêu cầu kết nối và kiểm soát truy cập.</td>
+</tr>
+<tr>
+<td>Ổn định và an toàn</td>
+<td>Nhiệt độ CPU ghi nhận từ 58–66°C; luồng video duy trì liên tục 20 phút sau cải tiến; thiết kế sử dụng nguồn thấp áp và tản nhiệt chủ động.</td>
+<td>Ghi nhận kết quả tích cực bước đầu về khả năng vận hành và phục hồi hệ thống.</td>
+</tr>
+</tbody>
+</table>
+
+Kết quả nghiên cứu bước đầu cho thấy giải pháp tích hợp AI, IoT và hệ thống nhúng có tính khả thi. Các phân hệ được tổ chức theo kiến trúc thống nhất, tạo cơ sở phối hợp chức năng chiếu sáng, nhận diện tư thế, phát hiện điện thoại, tương tác và quản lí hoạt động tự học.
+
+# 4. KẾT QUẢ, KẾT LUẬN VÀ KHẢ NĂNG ỨNG DỤNG
+
+## 4.1. Kết quả và kết luận
+
+Dự án LUMI LAMPS 4.0 đã xây dựng thành công mô hình thiết kế đèn học thông minh tích hợp trí tuệ nhân tạo, Internet vạn vật và hệ thống nhúng, hình thành một hệ thống hỗ trợ tự học theo chu trình: nhận diện - phân tích - phản hồi - thống kê.
+
+Kết quả kiểm thử tự động đạt 16/16 bài; tốc độ xử lí nhận diện tư thế đạt 7,8 lần/giây; khả năng hiểu lệnh trên văn bản đạt 86,2%. Kết quả mô phỏng đối chứng cho thấy ngưỡng xác nhận 20 giây có ưu thế trong việc hạn chế cảnh báo sai do những chuyển động nhất thời, với độ trễ phản hồi khoảng 23 giây.
+
+Những kết quả đạt được cho thấy tính khả thi của giải pháp tích hợp đa chức năng trên nền tảng phần cứng nhúng, đồng thời khẳng định giá trị của cơ chế cá nhân hóa nhận diện và lựa chọn thời điểm phản hồi phù hợp với hoạt động tự học.
+
+## 4.2. Giá trị đóng góp của dự án
+
+Về khoa học và kĩ thuật: Dự án đề xuất giải pháp kết hợp hiệu chuẩn tư thế cá nhân, lọc dữ liệu theo thời gian và phân tích ngữ cảnh sử dụng điện thoại nhằm nâng cao độ tin cậy của phản hồi. Việc phối hợp các chức năng AI, IoT và điều khiển chiếu sáng trên cùng một hệ thống góp phần mở rộng khả năng ứng dụng của thiết bị học tập thông minh.
+
+Về giáo dục: LUMI LAMPS 4.0 hướng tới xây dựng môi trường tự học khoa học, hỗ trợ học sinh chủ động điều chỉnh tư thế, duy trì sự tập trung, quản lí thời gian và hình thành thói quen học tập tích cực. Sản phẩm còn tạo điều kiện để phụ huynh đồng hành cùng con thông qua thông tin thống kê hoạt động học tập. Giao diện hồ sơ và lời nhắn hướng tới tăng cường sự đồng hành, động viên của gia đình.
+
+Về kinh tế và môi trường: Việc tận dụng cụm đèn có sẵn, lựa chọn linh kiện phù hợp và tối ưu kết cấu giúp đưa chi phí dự toán chế tạo xuống còn 3.300.000 đồng, góp phần tiết kiệm tài nguyên, hạn chế rác thải điện tử và nâng cao khả năng tiếp cận sản phẩm.
+
+## 4.3. Khả năng ứng dụng
+
+LUMI LAMPS 4.0 có tiềm năng ứng dụng tại các bàn học cá nhân trong gia đình, phòng tự học và không gian học tập tại trường. Thiết kế tích hợp, giao diện trực quan, khả năng tương tác bằng tiếng Việt và xử lí các chức năng thiết yếu ngoại tuyến tạo điều kiện thuận lợi cho học sinh sử dụng trong sinh hoạt hằng ngày.
+
+Kiến trúc phần cứng và phần mềm được tổ chức theo các phân hệ chức năng, thuận lợi cho việc bảo trì, nâng cấp và phát triển thêm các tiện ích phù hợp với nhu cầu của người học.
+
+Sản phẩm không chỉ hướng tới vai trò của một thiết bị chiếu sáng mà còn là người bạn đồng hành thông minh, hỗ trợ học sinh từng bước xây dựng năng lực tự học, tính tự giác và ý thức làm chủ công nghệ.
+
+## 4.4. Hạn chế và hướng phát triển
+
+Do đặc điểm của hệ thống thị giác máy tính, khả năng nhận diện còn chịu ảnh hưởng của điều kiện ánh sáng, góc quan sát và mức độ che khuất. Camera phía trước chủ yếu phân tích các đặc trưng hình học của tư thế, trong khi khả năng hiểu lệnh tự nhiên và trò chuyện mở rộng còn phụ thuộc vào tài nguyên xử lí và điều kiện kết nối.
+
+Nhóm tập trung tối ưu góc camera, nâng cao độ chính xác nhận diện, khả năng hiểu ngôn ngữ tự nhiên và tương tác âm thanh; đồng thời mở rộng thử nghiệm với người học. Các nội dung xác nhận tiếp theo gồm độ chính xác F1, vận hành liên tục 2 giờ, lắp ráp cơ khí, an toàn và điều khiển đèn qua PC817, gửi và phát lời nhắn. Nhóm định hướng phát triển Pomodoro, cá nhân hóa nhắc nhở và kết nối từ xa gắn với bảo vệ quyền riêng tư.
+
+Với định hướng lấy người học làm trung tâm, LUMI LAMPS 4.0 hướng tới kết nối ánh sáng của công nghệ, trí tuệ của khoa học và sự gần gũi trong tương tác, góp phần kiến tạo môi trường học tập thông minh, chủ động và nhân văn.
+
+# TÀI LIỆU THAM KHẢO
+
+\[1\] World Health Organization. WHO guidelines on physical activity and sedentary behaviour. Geneva: WHO, 2020.
+
+\[2\] Stothart, C.; Mitchum, A.; Yehnert, C. The attentional cost of receiving a cell phone notification. Journal of Experimental Psychology: Human Perception and Performance, 41(4), 893–897, 2015.
+
+\[3\] Google Research. MoveNet: Ultra fast and accurate pose detection model. TensorFlow Hub / TensorFlow Blog, 2021.
+
+\[4\] Tan, M.; Pang, R.; Le, Q. V. EfficientDet: Scalable and Efficient Object Detection. Proceedings of CVPR, 2020.
+
+\[5\] Lin, T.-Y. và cộng sự. Microsoft COCO: Common Objects in Context. Proceedings of ECCV, 2014.
+
+\[6\] Raspberry Pi Ltd. Raspberry Pi 4 Model B – Product brief; Raspberry Pi Camera Documentation.
+
+\[7\] Alpha Cephei. Vosk Speech Recognition Toolkit.
+
+\[8\] Rhasspy. Piper – A fast, local neural text to speech system.

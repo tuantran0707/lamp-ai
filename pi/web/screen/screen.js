@@ -3,14 +3,14 @@ import { initApps } from './apps.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
-const face = new Face($('#face'));
+const kiosk = new URLSearchParams(location.search).has('kiosk');
+const face = new Face($('#face'), { lowPower: kiosk });
 face.start();
-if (new URLSearchParams(location.search).has('kiosk')) document.body.classList.add('kiosk');
+if (kiosk) document.body.classList.add('kiosk');
 
 let ws = null;
 let state = null;
 let dragging = false;
-let brightTimer = null;
 let captionTimer = null;
 let toastTimer = null;
 let greetName = '';
@@ -28,6 +28,10 @@ function connect() {
   };
   ws.onclose = () => {
     face.setExpression('sleepy');
+    face.setSpeaking(false);
+    $('#activity').classList.add('hidden');
+    $('#btn-talk').classList.remove('on');
+    $('#talk-label').textContent = 'Nói chuyện';
     setChip('#chip-ai', 'off');
     setTimeout(connect, 2000);
   };
@@ -48,7 +52,7 @@ function applyState(s) {
   state = s;
   apps.onState(s);
   face.setExpression(s.face);
-  face.setSpeaking(s.speaking);
+  face.setSpeaking(s.lamp_feedback ? s.lamp_reply_playing : s.speaking);
   setChip('#chip-cam', s.vision.online ? 'ok' : 'off');
   setChip('#chip-mic', s.voice === 'ready' ? 'ok' : s.voice === 'ready_no_wake' ? 'warn' : 'off');
   setChip('#chip-lamp', s.lamp.connected ? 'ok' : 'warn', s.lamp.connected ? 'ESP32' : 'Chế độ giả lập');
@@ -58,7 +62,10 @@ function applyState(s) {
   $('#btn-power').classList.toggle('on', s.lamp.power);
   if (!dragging) {
     $('#bright').value = s.lamp.brightness;
-    $('#bright-val').textContent = `${s.lamp.brightness}%`;
+    $('#bright-val').textContent = `${s.lamp.connected && s.lamp.estimated ? '≈' : ''}${s.lamp.brightness}%`;
+  }
+  for (const ctrl of $$('.lamp button, .lamp input, .modes button')) {
+    ctrl.disabled = s.lamp_feedback?.phase === 'working';
   }
   const sl = s.study_light || { mode: 'neutral', brightness: 60 };
   const isStudyLight = s.lamp.power && s.lamp.mode === sl.mode && Math.abs(s.lamp.brightness - sl.brightness) <= 5;
@@ -70,7 +77,44 @@ function applyState(s) {
   $('#study-label').textContent = s.study ? 'Kết thúc học' : 'Bắt đầu học';
   greetName = s.child || '';
   $('#btn-talk').classList.toggle('on', s.listening);
+  $('#talk-label').textContent = s.voice_phase === 'arming' ? 'Chuẩn bị nghe'
+    : s.listening ? 'Đang nghe' : 'Nói chuyện';
+  showActivity(s);
   updateBadge();
+}
+
+const voiceActivity = {
+  wake: ['●', 'Đã nghe tiếng gọi'],
+  arming: ['…', 'Chuẩn bị nghe'],
+  listening: ['●', 'Đang nghe · Bạn nói đi'],
+  recording: ['▮▮▮', 'Đang nghe lời bạn'],
+  pause: ['●', 'Đang chờ bạn nói tiếp'],
+  processing: ['…', 'Đã nghe xong · Đang xử lý'],
+};
+
+function showActivity(s) {
+  const el = $('#activity');
+  const voice = voiceActivity[s.voice_phase];
+  const lamp = s.lamp_feedback;
+  let activity;
+  if (voice && s.voice_phase !== 'processing') {
+    activity = [s.voice_phase, ...voice];
+  } else if (lamp) {
+    const icon = { working: '…', done: '✓', error: '!' }[lamp.phase];
+    activity = [s.lamp_reply_playing && lamp.phase === 'done' ? 'speaking' : lamp.phase,
+      s.lamp_reply_playing ? '🔊' : icon, lamp.text];
+  } else if (voice && !s.speaking) {
+    activity = [s.voice_phase, ...voice];
+  }
+  el.classList.toggle('hidden', !activity);
+  if (activity) {
+    const [phase, icon, label] = activity;
+    el.dataset.phase = phase;
+    const text = $('#activity-label');
+    const symbol = $('#activity-icon');
+    if (text.textContent !== label) text.textContent = label;
+    if (symbol.textContent !== icon) symbol.textContent = icon;
+  }
 }
 
 function updateBadge() {
@@ -112,11 +156,14 @@ $('#btn-dim').onclick = () => send({ type: 'lamp_delta', delta: -10 });
 $('#btn-bright').onclick = () => send({ type: 'lamp_delta', delta: 10 });
 const slider = $('#bright');
 slider.addEventListener('pointerdown', () => { dragging = true; });
-slider.addEventListener('pointerup', () => { dragging = false; });
+for (const event of ['pointerup', 'pointercancel', 'blur']) {
+  slider.addEventListener(event, () => { dragging = false; });
+}
 slider.addEventListener('input', () => {
   $('#bright-val').textContent = `${slider.value}%`;
-  clearTimeout(brightTimer);
-  brightTimer = setTimeout(() => send({ type: 'lamp', brightness: Number(slider.value) }), 150);
+});
+slider.addEventListener('change', () => {
+  send({ type: 'lamp', brightness: Number(slider.value), silent: true });
 });
 $$('.mode[data-mode]').forEach((b) => { b.onclick = () => send({ type: 'lamp', mode: b.dataset.mode }); });
 $('#btn-study-light').onclick = () => send({ type: 'lamp_preset' });

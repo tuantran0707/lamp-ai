@@ -79,4 +79,4 @@ TTP223: VCC ── 3V3 ESP32 ;  GND ── GND ESP32 ;  OUT ── GPIO32
 
 Khi hàng đợi lệnh rảnh, ESP32 đóng PC817 suốt lúc ngón tay chạm, đèn phản ứng như được chạm trực tiếp. Khi nhả tay, ESP32 cập nhật trạng thái ước tính (chạm ngắn hơn `SIM_HOLD_DETECT_MS`: màu kế tiếp; giữ lâu hơn: đổi độ sáng) và gửi trạng thái với `"src":"touch"`. Chạm trong lúc đang chạy lệnh từ Pi bị bỏ qua. Mô-đun kích mức thấp thì đặt `PAD_ACTIVE_HIGH false`; không dùng thì đặt `PIN_PAD -1`.
 
-Trạng thái đèn là **ước tính** (`estimated: true`). Để biết chính xác, có thể gắn thêm cảm biến ánh sáng BH1750.
+Trạng thái đèn là **ước tính** (`estimated: true`). Hệ thống có cảm biến BH1750 GY-302 để đo độ rọi xung quanh; tuy nhiên firmware hiện tại chưa đọc cảm biến này. Số đo lux có thể bổ sung thông tin về ánh sáng môi trường sau khi tích hợp, nhưng không trực tiếp xác nhận màu hoặc trạng thái bật/tắt của đèn.

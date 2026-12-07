@@ -260,3 +260,20 @@
 @media (prefers-reduced-motion: reduce) {
   #apps *, #apps *::before, #apps *::after { animation: none !important; transition: none !important; }
 }
+
+/* Transport controls share the same touch geometry in the reader and video player. */
+.media-volume { display: inline-flex; align-items: center; gap: 4px; padding: 3px;
+  border: 1px solid var(--line); border-radius: 16px; background: #101a2b; }
+.media-volume span { display: grid; text-align: center; min-width: 54px; color: var(--muted); font-size: 12px; }
+.media-volume output { color: #def9ef; font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pbar button, .vbar button, #apps-back { min-width: 56px; height: 54px; touch-action: manipulation; }
+.media-volume button { font-size: 23px; }
+.pbar .big { width: auto; min-width: 96px; border-radius: 14px; font-size: 16px; background: #344f74; }
+.pbar button:active, .vbar button:active, #apps-back:active { background: #43858d; transform: scale(.95); }
+#now-playing button:not(#np-title) { min-width: 46px; height: 46px; }
+#activity:not(.hidden) ~ #now-playing { top: auto; bottom: 6px; left: 10px; }
+#stage:has(#now-playing:not(.hidden)) #caption { bottom: 60px; }
+@media (max-width: 620px) {
+  .pbar, .vbar { flex-wrap: wrap; justify-content: center; gap: 5px; }
+  .vbar input { min-width: 90px; }
+}

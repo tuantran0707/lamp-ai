@@ -12,9 +12,11 @@ const PRESETS = {
 const BG = '#0b1020';
 
 export class Face {
-  constructor(canvas) {
+  constructor(canvas, { lowPower = false } = {}) {
     this.c = canvas;
     this.ctx = canvas.getContext('2d');
+    this.lowPower = lowPower;
+    this.frameInterval = lowPower ? 49 : 33;
     this.expr = 'idle';
     this.speaking = false;
     this.p = structuredClone(PRESETS.idle);
@@ -29,7 +31,7 @@ export class Face {
   }
 
   resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, this.lowPower ? 1 : 2);
     const r = this.c.getBoundingClientRect();
     this.c.width = Math.max(1, Math.round(r.width * dpr));
     this.c.height = Math.max(1, Math.round(r.height * dpr));
@@ -40,7 +42,10 @@ export class Face {
 
   start() {
     const tick = (now) => {
-      if (now - this.last >= 33) { this.draw(now, Math.min(0.1, (now - this.last) / 1000)); this.last = now; }
+      if (now - this.last >= this.frameInterval) {
+        this.draw(now, Math.min(0.1, (now - this.last) / 1000));
+        this.last = now;
+      }
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
@@ -92,13 +97,24 @@ export class Face {
       const x = cx + side * u * 0.42 + lx;
       ctx.save();
       ctx.shadowColor = col(0.8);
-      ctx.shadowBlur = u * 0.08;
+      ctx.shadowBlur = this.lowPower ? 0 : u * 0.025;
       if (p.happy < 0.98) {  // normal rounded eye
         ctx.globalAlpha = 1 - p.happy;
         ctx.fillStyle = col();
         ctx.beginPath();
         ctx.roundRect(x - ew / 2, eyeY - eh / 2, ew, eh, Math.min(ew, eh) * 0.45);
         ctx.fill();
+        if (eh > ew * 0.42) {
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = '#183248';
+          ctx.beginPath();
+          ctx.ellipse(x + lx * 0.4, eyeY, ew * 0.26, eh * 0.33, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#fff9ee';
+          ctx.beginPath();
+          ctx.ellipse(x + lx * 0.4 - ew * 0.08, eyeY - eh * 0.13, ew * 0.08, eh * 0.07, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
       if (p.happy > 0.02) {  // ^ ^ happy eyes
         ctx.globalAlpha = p.happy;
@@ -110,6 +126,10 @@ export class Face {
         ctx.stroke();
       }
       ctx.restore();
+      ctx.fillStyle = `rgba(251, 153, 175, ${0.44 + 0.32 * p.happy})`;
+      ctx.beginPath();
+      ctx.ellipse(x + side * ew * 0.48, cy + u * 0.16, ew * 0.34, u * 0.035, side * -0.14, 0, Math.PI * 2);
+      ctx.fill();
       if (p.lid > 0.02) {  // eyelid
         ctx.fillStyle = BG;
         ctx.fillRect(x - ew, eyeY - eh / 2 - u * 0.2, ew * 2, u * 0.2 + eh * p.lid);
@@ -135,7 +155,7 @@ export class Face {
     const my = cy + u * 0.36, mw = u * 0.2, curve = p.mouth * u * 0.16;
     ctx.save();
     ctx.shadowColor = col(0.6);
-    ctx.shadowBlur = u * 0.05;
+    ctx.shadowBlur = this.lowPower ? 0 : u * 0.05;
     ctx.beginPath();
     ctx.moveTo(cx - mw, my);
     ctx.quadraticCurveTo(cx, my + curve, cx + mw, my);

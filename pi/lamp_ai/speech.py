@@ -303,17 +303,22 @@ class TTS:
                 from piper import PiperVoice
                 t0 = time.time()
                 model = self.piper_model_en if lang == "en" else self.piper_model
-                voice = PiperVoice.load(str(model))
                 threads = int(self.cfg.get("piper_threads", 2))
-                if threads > 0:  # onnxruntime grabs every core by default and starves the camera AI
-                    try:
-                        import onnxruntime as ort
-                        so = ort.SessionOptions()
-                        so.intra_op_num_threads, so.inter_op_num_threads = threads, 1
-                        voice.session = ort.InferenceSession(str(model), sess_options=so,
-                                                             providers=["CPUExecutionProvider"])
-                    except Exception as e:
-                        log.warning("could not limit piper threads: %s", e)
+                if threads > 0:
+                    import onnxruntime as ort
+                    from piper.config import PiperConfig
+
+                    with Path(f"{model}.json").open(encoding="utf-8") as config_file:
+                        config = PiperConfig.from_dict(json.load(config_file))
+                    options = ort.SessionOptions()
+                    options.intra_op_num_threads = threads
+                    options.inter_op_num_threads = 1
+                    options.add_session_config_entry("session.intra_op.allow_spinning", "0")
+                    session = ort.InferenceSession(str(model), sess_options=options,
+                                                   providers=["CPUExecutionProvider"])
+                    voice = PiperVoice(session=session, config=config)
+                else:
+                    voice = PiperVoice.load(str(model))
                 setattr(self, attr, voice)
                 log.info("piper voice %s loaded in %.1fs (%s threads)", model.name,
                          time.time() - t0, threads or "all")
@@ -337,7 +342,11 @@ class TTS:
         from piper import SynthesisConfig
         voice = self._piper_voice()
         factor = self.pitch / 100
-        cfg = SynthesisConfig(length_scale=round(0.92 * factor * 100 / self.speed, 3),
+        # Give short acknowledgements a little more space; questions stay conversational.
+        cadence = 0.98 if len(text.split()) <= 8 else 0.92
+        if text.rstrip().endswith("?"):
+            cadence *= 0.97
+        cfg = SynthesisConfig(length_scale=round(cadence * factor * 100 / self.speed, 3),
                               noise_scale=float(self.cfg.get("piper_noise_scale", 0.75)),
                               noise_w_scale=self.expressive)
         buf = io.BytesIO()
@@ -354,11 +363,19 @@ class TTS:
             tag = f"en|{self.en_provider()}|{self.piper_model_en.name}|{self.en_speed}|{self.gain_db}|v{LOUDER_VERSION}"
         else:
             tag = (f"{self.provider}|{self.voice}|{self.piper_model.name}|{self.speed}|{self.pitch}|"
-                   f"{self.expressive}|{self.gain_db}|v{LOUDER_VERSION}")
+                   f"{self.expressive}|{self.gain_db}|vi2|v{LOUDER_VERSION}")
         return self.cache_dir / (hashlib.sha1(f"{tag}|{text}".encode()).hexdigest()[:24] + ".wav")
 
     def cached(self, text: str, lang: str = "vi") -> bool:
-        return self.cache_path((text or "").strip(), lang).exists()
+        return self._has_audio(self.cache_path((text or "").strip(), lang))
+
+    @staticmethod
+    def _has_audio(path: Path) -> bool:
+        try:
+            with wave.open(str(path), "rb") as wav:
+                return wav.getnframes() > 0 and bool(wav.readframes(1))
+        except (FileNotFoundError, EOFError, wave.Error):
+            return False
 
     async def synth(self, text: str, lang: str = "vi") -> Path | None:
         text = (text or "").strip()
@@ -367,7 +384,7 @@ class TTS:
         if not self.provider or not text:
             return None
         path = self.cache_path(text)
-        if path.exists():
+        if self._has_audio(path):
             os.utime(path)
             return path
         data = None
@@ -395,7 +412,7 @@ class TTS:
         if not provider or not text:
             return None
         path = self.cache_path(text, "en")
-        if path.exists():
+        if self._has_audio(path):
             os.utime(path)
             return path
         data = None
@@ -492,11 +509,11 @@ class Player:
             self._dev, self._dev_t = pick_output(self.cfg), time.time()
         return self._dev
 
-    async def play(self, path: Path) -> None:
+    async def play(self, path: Path, on_start=None) -> None:
         if not self.available:
             return
         dev = self.device()
-        rc, err = await self._aplay(dev, path)
+        rc, err = await self._aplay(dev, path, on_start=on_start)
         if rc not in (0, -15) and dev != "default" and "busy" in err.lower():
             # the screen is playing a video through PipeWire, which holds the speaker:
             # play through PipeWire too (it mixes both) instead of losing the sentence
@@ -505,14 +522,19 @@ class Player:
             log.warning("aplay (%s) failed: %s", dev, err.strip())
             self._dev = None
 
-    async def _aplay(self, dev: str, path: Path, env: dict | None = None) -> tuple[int, str]:
+    async def _aplay(self, dev: str, path: Path, env: dict | None = None, on_start=None) -> tuple[int, str]:
         args = ["aplay", "-q"] + (["-D", dev] if dev != "default" else []) + [str(path)]
-        self.proc = await asyncio.create_subprocess_exec(
+        proc = await asyncio.create_subprocess_exec(
             *args, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE, env=env)
-        _, err = await self.proc.communicate()
-        rc = self.proc.returncode
-        self.proc = None
-        return rc, err.decode(errors="ignore")
+        self.proc = proc
+        try:
+            if on_start is not None and proc.returncode is None:
+                await on_start()
+            _, err = await proc.communicate()
+            return proc.returncode, err.decode(errors="ignore")
+        finally:
+            if self.proc is proc:
+                self.proc = None
 
     def stop(self) -> None:
         if self.proc and self.proc.returncode is None:

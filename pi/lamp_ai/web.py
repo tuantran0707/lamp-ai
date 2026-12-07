@@ -171,7 +171,10 @@ def make_app(brain, cfg: dict) -> web.Application:
                     except ValueError:
                         continue
                     try:
-                        await brain.on_ui_message(data)
+                        if data.get("type") in ("lamp", "lamp_delta", "lamp_preset"):
+                            brain._spawn(brain.on_ui_message(data))
+                        else:
+                            await brain.on_ui_message(data)
                     except Exception:
                         log.exception("ui message %s", data)
         finally:

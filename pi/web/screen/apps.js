@@ -178,6 +178,30 @@ export function initApps({ send }) {
     fill();
   }
 
+  function volumeControls() {
+    const group = h('div', 'media-volume');
+    group.innerHTML = `<button aria-label="Giảm âm lượng">−</button>
+      <span>Âm lượng<output aria-live="polite"></output></span>
+      <button aria-label="Tăng âm lượng">+</button>`;
+    const [down, up] = group.querySelectorAll('button');
+    group.querySelector('output').textContent = (state?.fun?.volume ?? 70) + '%';
+    down.onclick = () => send({ type: 'media_volume', delta: -10 });
+    up.onclick = () => send({ type: 'media_volume', delta: 10 });
+    return group;
+  }
+
+  function displayVolume(value) {
+    root.querySelectorAll('.media-volume output').forEach((out) => {
+      if (out.textContent !== value + '%') out.textContent = value + '%';
+    });
+    if (video) video.volume = value / 100;
+  }
+
+  root.addEventListener('click', (event) => {
+    const button = event.target.closest('.pbar button, .vbar button, #apps-back');
+    if (button) button.animate([{ backgroundColor: '#43858d' }, { backgroundColor: 'transparent' }], 260);
+  });
+
   function playerBar() {
     const bar = h('div', 'pbar');
     bar.innerHTML = `
@@ -185,15 +209,13 @@ export function initApps({ send }) {
       <button data-a="toggle" class="big" aria-label="Phát / tạm dừng">⏯</button>
       <button data-a="next" aria-label="Bài tiếp">⏭</button>
       <span class="pbar-time">0:00 / 0:00</span>
-      <button data-a="vdown" aria-label="Nhỏ lại">🔉</button>
-      <button data-a="vup" aria-label="To lên">🔊</button>
-      <button data-a="stop" aria-label="Dừng">⏹</button>`;
+      <button data-a="stop" aria-label="Dừng">Dừng</button>`;
+    bar.insertBefore(volumeControls(), bar.lastElementChild);
     bar.onclick = (e) => {
       const a = e.target.closest('button')?.dataset.a;
       const m = state && state.media;
       if (!a) return;
       if (a === 'toggle') send({ type: 'media_ctl', action: m && !m.paused ? 'pause' : 'resume' });
-      else if (a === 'vup' || a === 'vdown') send({ type: 'media_volume', volume: (state?.fun?.volume ?? 70) + (a === 'vup' ? 10 : -10) });
       else send({ type: 'media_ctl', action: a });
     };
     return bar;
@@ -263,8 +285,10 @@ export function initApps({ send }) {
     const time = h('span', 'vtime', '');
     const seek = h('input');
     seek.type = 'range'; seek.min = 0; seek.max = 1000; seek.value = 0;
-    const closeB = h('button', null, '✕');
-    bar.append(tog, seek, time, closeB);
+    const closeB = h('button', null, 'Đóng');
+    tog.setAttribute('aria-label', 'Phát hoặc tạm dừng video');
+    seek.setAttribute('aria-label', 'Vị trí phát video');
+    bar.append(tog, seek, time, volumeControls(), closeB);
     box.append(video, bar);
     root.append(box);
     const report = () => send({ type: 'video', id: v.id, title: v.title, playing: !video.paused && !video.ended });
@@ -498,7 +522,8 @@ export function initApps({ send }) {
     }
     document.querySelectorAll('#apps .pbar').forEach((bar) => {
       bar.querySelector('.pbar-time').textContent = m ? `${fmt(pos)} / ${fmt(m.duration)}` : '0:00 / 0:00';
-      bar.querySelector('[data-a=toggle]').textContent = m && !m.paused ? '⏸' : '▶';
+      bar.querySelector('[data-a=toggle]').textContent = m && !m.paused ? 'Tạm dừng' : 'Phát';
+      for (const button of bar.querySelectorAll('[data-a]')) button.disabled = !m;
     });
     if (reader && reader.spans.length && m && m.id === reader.id) {
       let k = 0;
@@ -526,6 +551,7 @@ export function initApps({ send }) {
     onState(s) {
       const prevBlocked = state?.fun?.blocked?.join();
       state = s;
+      if (s.fun) displayVolume(s.fun.volume);
       markPlaying();
       if (view === 'home' && prevBlocked !== s.fun?.blocked?.join()) open('home');
     },
@@ -533,11 +559,13 @@ export function initApps({ send }) {
       if (msg.type === 'app') {
         if (msg.open) open(msg.open);
         else if (view) close();
+      } else if (msg.type === 'media_cmd' && msg.action === 'volume') {
+        if (state?.fun) state.fun.volume = msg.volume;
+        displayVolume(msg.volume);
       } else if (msg.type === 'media_cmd' && video) {
         if (msg.action === 'pause') video.pause();
         else if (msg.action === 'resume') video.play();
         else if (msg.action === 'stop') closeVideo();
-        else if (msg.action === 'volume') video.volume = Math.min(1, msg.volume / 100);
       } else if (msg.type === 'media_cmd' && msg.action === 'stop' && view === 'videos') {
         closeVideo();
       } else if (msg.type === 'library') {
