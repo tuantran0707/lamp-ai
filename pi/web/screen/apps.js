@@ -20,6 +20,8 @@ const TITLES = { home: 'Góc vui học', books: 'Sách nói', music: 'Nghe nhạ
 export function initApps({ send }) {
   const root = $('#apps');
   const body = $('#apps-body');
+  const player = $('#apps-player');
+  const notice = $('#apps-notice');
   const title = $('#apps-title');
   const mini = $('#now-playing');
   let state = null;
@@ -29,6 +31,15 @@ export function initApps({ send }) {
   let reader = null;         // { id, marks, spans }
   let video = null;          // <video> element while one is open
   let gameRunning = false;
+  let noticeTimer;
+
+  function sendControl(message) {
+    if (send(message)) return;
+    notice.textContent = 'Mất kết nối với Lumi. Bạn thử lại nhé.';
+    notice.classList.remove('hidden');
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(() => notice.classList.add('hidden'), 2400);
+  }
 
   const api = async (path) => (await fetch(path, { cache: 'no-store' })).json();
   const speak = (parts, caption = true) => send({ type: 'speak', parts, caption, interrupt: true });
@@ -54,6 +65,7 @@ export function initApps({ send }) {
     $('#apps-back').textContent = id === 'home' ? '✕' : '←';
     send({ type: 'app', app: id === 'home' ? null : id });
     body.replaceChildren();
+    player.replaceChildren();
     body.scrollTop = 0;
     ({ home: renderHome, books: renderBooks, music: renderMusic, videos: renderVideos, words: renderTopics, games: renderGames }[id] || renderHome)();
   }
@@ -154,8 +166,9 @@ export function initApps({ send }) {
     title.textContent = b.title;
     const wrap = h('div', 'reader');
     const text = h('div', 'reader-text');
-    wrap.append(text, playerBar());
+    wrap.append(text);
     body.append(wrap);
+    player.replaceChildren(playerBar());
     reader = { id: b.id, marks: [], spans: [] };
     const fill = async () => {
       const book = await api(`/api/media/book/${b.id}`);
@@ -181,32 +194,41 @@ export function initApps({ send }) {
   function volumeControls() {
     const group = h('div', 'media-volume');
     group.innerHTML = `<button aria-label="Giảm âm lượng">−</button>
-      <span>Âm lượng<output aria-live="polite"></output></span>
+      <span>Âm lượng<output aria-live="polite"></output><i aria-hidden="true"></i></span>
       <button aria-label="Tăng âm lượng">+</button>`;
     const [down, up] = group.querySelectorAll('button');
-    group.querySelector('output').textContent = (state?.fun?.volume ?? 70) + '%';
-    down.onclick = () => send({ type: 'media_volume', delta: -10 });
-    up.onclick = () => send({ type: 'media_volume', delta: 10 });
+    updateVolume(group, state?.fun?.volume);
+    down.onclick = () => sendControl({ type: 'media_volume', delta: -10 });
+    up.onclick = () => sendControl({ type: 'media_volume', delta: 10 });
     return group;
   }
 
+  function updateVolume(group, value) {
+    const label = Number.isFinite(value) ? value + '%' : '–';
+    const out = group.querySelector('output');
+    if (out.textContent !== label) out.textContent = label;
+    group.style.setProperty('--volume', Number.isFinite(value) ? label : '0%');
+  }
+
   function displayVolume(value) {
-    root.querySelectorAll('.media-volume output').forEach((out) => {
-      if (out.textContent !== value + '%') out.textContent = value + '%';
-    });
+    if (!Number.isFinite(value)) return;
+    root.querySelectorAll('.media-volume').forEach((group) => updateVolume(group, value));
     if (video) video.volume = value / 100;
   }
 
   root.addEventListener('click', (event) => {
     const button = event.target.closest('.pbar button, .vbar button, #apps-back');
-    if (button) button.animate([{ backgroundColor: '#43858d' }, { backgroundColor: 'transparent' }], 260);
-  });
+    if (button) button.animate([
+      { filter: 'brightness(1.65)', transform: 'scale(.96)' },
+      { filter: 'brightness(1)', transform: 'scale(1)' },
+    ], 200);
+  }, { capture: true });
 
   function playerBar() {
     const bar = h('div', 'pbar');
     bar.innerHTML = `
       <button data-a="prev" aria-label="Bài trước">⏮</button>
-      <button data-a="toggle" class="big" aria-label="Phát / tạm dừng">⏯</button>
+      <button data-a="toggle" class="big">Phát</button>
       <button data-a="next" aria-label="Bài tiếp">⏭</button>
       <span class="pbar-time">0:00 / 0:00</span>
       <button data-a="stop" aria-label="Dừng">Dừng</button>`;
@@ -215,9 +237,10 @@ export function initApps({ send }) {
       const a = e.target.closest('button')?.dataset.a;
       const m = state && state.media;
       if (!a) return;
-      if (a === 'toggle') send({ type: 'media_ctl', action: m && !m.paused ? 'pause' : 'resume' });
-      else send({ type: 'media_ctl', action: a });
+      const action = a === 'toggle' ? (m && !m.paused ? 'pause' : 'resume') : a;
+      sendControl({ type: 'media_ctl', action });
     };
+    updateTransport(bar, state?.media);
     return bar;
   }
 
@@ -242,7 +265,7 @@ export function initApps({ send }) {
       list.append(row);
     });
     body.append(list);
-    if (l.music.length) body.append(playerBar());
+    if (l.music.length) player.replaceChildren(playerBar());
     const credits = l.music.filter((m) => m.license).map((m) => `${m.title}: ${m.author || '?'} (${m.license})`);
     if (credits.length) body.append(h('div', 'credits', 'Nguồn: ' + credits.join(' · ')));
     markPlaying();
@@ -281,19 +304,18 @@ export function initApps({ send }) {
     video.playsInline = true;
     video.volume = Math.min(1, (state?.fun?.volume ?? 70) / 100);
     const bar = h('div', 'vbar');
-    const tog = h('button', null, '⏸');
+    const tog = h('button', 'video-toggle', 'Phát');
     const time = h('span', 'vtime', '');
     const seek = h('input');
     seek.type = 'range'; seek.min = 0; seek.max = 1000; seek.value = 0;
     const closeB = h('button', null, 'Đóng');
-    tog.setAttribute('aria-label', 'Phát hoặc tạm dừng video');
     seek.setAttribute('aria-label', 'Vị trí phát video');
     bar.append(tog, seek, time, volumeControls(), closeB);
     box.append(video, bar);
     root.append(box);
     const report = () => send({ type: 'video', id: v.id, title: v.title, playing: !video.paused && !video.ended });
-    video.onplay = () => { tog.textContent = '⏸'; report(); };
-    video.onpause = () => { tog.textContent = '▶'; report(); };
+    video.onplay = () => { tog.textContent = 'Tạm dừng'; report(); };
+    video.onpause = () => { tog.textContent = 'Phát'; report(); };
     video.onended = () => closeVideo();
     video.ontimeupdate = () => {
       if (!video.duration) return;
@@ -308,6 +330,7 @@ export function initApps({ send }) {
 
   function closeVideo(report = true) {
     if (!video) return;
+    video.onplay = video.onpause = video.onended = video.ontimeupdate = null;
     video.pause();
     video.removeAttribute('src');
     video.load();
@@ -511,6 +534,14 @@ export function initApps({ send }) {
     });
   }
 
+  function updateTransport(bar, media, position = media?.pos) {
+    bar.querySelector('.pbar-time').textContent = media
+      ? (media.duration ? `${fmt(position)} / ${fmt(media.duration)}` : fmt(position))
+      : 'Chưa phát';
+    bar.querySelector('[data-a=toggle]').textContent = media && !media.paused ? 'Tạm dừng' : 'Phát';
+    for (const button of bar.querySelectorAll('[data-a]')) button.disabled = !media;
+  }
+
   function tick() {
     const m = state && state.media;
     const pos = m ? m.pos + (m.paused || m.held ? 0 : Date.now() / 1000 - m.t) : 0;
@@ -520,11 +551,8 @@ export function initApps({ send }) {
       $('#np-toggle').textContent = m.paused ? '▶' : '⏸';
       $('#np-time').textContent = m.duration ? `${fmt(pos)} / ${fmt(m.duration)}` : fmt(pos);
     }
-    document.querySelectorAll('#apps .pbar').forEach((bar) => {
-      bar.querySelector('.pbar-time').textContent = m ? `${fmt(pos)} / ${fmt(m.duration)}` : '0:00 / 0:00';
-      bar.querySelector('[data-a=toggle]').textContent = m && !m.paused ? 'Tạm dừng' : 'Phát';
-      for (const button of bar.querySelectorAll('[data-a]')) button.disabled = !m;
-    });
+    const bar = player.firstElementChild;
+    if (bar) updateTransport(bar, m, pos);
     if (reader && reader.spans.length && m && m.id === reader.id) {
       let k = 0;
       while (k + 1 < reader.marks.length && reader.marks[k + 1][0] <= pos) k++;
@@ -552,6 +580,7 @@ export function initApps({ send }) {
       const prevBlocked = state?.fun?.blocked?.join();
       state = s;
       if (s.fun) displayVolume(s.fun.volume);
+      if (player.firstElementChild) updateTransport(player.firstElementChild, s.media);
       markPlaying();
       if (view === 'home' && prevBlocked !== s.fun?.blocked?.join()) open('home');
     },

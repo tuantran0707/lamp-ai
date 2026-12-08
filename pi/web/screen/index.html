@@ -38,7 +38,7 @@
   </main>
 
   <footer id="controls">
-    <div class="group lamp">
+    <div class="group lamp" role="group" aria-label="Độ sáng">
       <button id="btn-power" class="round" aria-label="Bật tắt đèn">
         <svg viewBox="0 0 24 24"><path d="M12 3v8M7 6.5a7 7 0 1 0 10 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
       </button>
@@ -47,7 +47,7 @@
       <button id="btn-bright" class="round" aria-label="Tăng sáng">+</button>
       <span id="bright-val">60%</span>
     </div>
-    <div class="group modes">
+    <div class="group modes" role="group" aria-label="Chế độ ánh sáng">
       <button class="mode preset" id="btn-study-light" aria-label="Đèn học: trung tính 60%"><i style="background:#fff0d0"></i>Đèn học</button>
       <button class="mode" data-mode="warm"><i style="background:#ffc46b"></i>Vàng</button>
       <button class="mode" data-mode="neutral"><i style="background:#fff0d0"></i>Trung tính</button>
@@ -55,7 +55,10 @@
     </div>
     <div class="group actions">
       <button id="btn-apps" class="apps-btn" aria-label="Góc vui học"><img src="/static/screen/icons/1f3ae.svg" alt="">Vui học</button>
-      <button id="btn-study" class="wide"><span id="study-label">Bắt đầu học</span></button>
+      <button id="btn-study" class="wide">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19c-2-2-5-2-9-2V5c4 0 7 0 9 2 2-2 5-2 9-2v12c-4 0-7 0-9 2Zm0 0V7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        <span id="study-label">Bắt đầu học</span>
+      </button>
       <button id="btn-talk" class="wide primary">
         <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         <span id="talk-label">Nói chuyện</span>
@@ -90,6 +93,8 @@
     <h1 id="apps-title">Góc vui học</h1>
   </header>
   <div id="apps-body"></div>
+  <div id="apps-player"></div>
+  <div id="apps-notice" role="status" class="hidden"></div>
 </div>
 
 <script type="module" src="/static/screen/screen.js"></script>

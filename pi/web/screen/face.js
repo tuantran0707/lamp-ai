@@ -1,9 +1,9 @@
 // Procedural robot face for the 5" screen. No images, just canvas drawing.
 const PRESETS = {
-  idle:      { eyeH: 1.0,  eyeW: 1.0,  lid: 0,    happy: 0, brow: 0,    mouth: 0.25,  open: 0,    rgb: [94, 231, 255] },
+  idle:      { eyeH: 1.0,  eyeW: 1.0,  lid: 0,    happy: 0, brow: 0,    mouth: 0.42,  open: 0,    rgb: [133, 229, 239] },
   speaking:  { eyeH: 1.0,  eyeW: 1.0,  lid: 0,    happy: 0, brow: 0,    mouth: 0.3,   open: 0,    rgb: [94, 231, 255] },
   happy:     { eyeH: 1.0,  eyeW: 1.05, lid: 0,    happy: 1, brow: 0,    mouth: 0.85,  open: 0.12, rgb: [125, 255, 178] },
-  listening: { eyeH: 1.18, eyeW: 1.08, lid: 0,    happy: 0, brow: 0.3,  mouth: 0.05,  open: 0.16, rgb: [94, 231, 255] },
+  listening: { eyeH: 1.18, eyeW: 1.08, lid: 0,    happy: 0, brow: 0.42, mouth: 0.22,  open: 0.08, rgb: [94, 231, 255] },
   thinking:  { eyeH: 0.8,  eyeW: 1.0,  lid: 0.15, happy: 0, brow: 0.3,  mouth: 0,     open: 0,    rgb: [182, 156, 255] },
   concerned: { eyeH: 0.92, eyeW: 0.95, lid: 0.1,  happy: 0, brow: -0.8, mouth: -0.35, open: 0,    rgb: [255, 195, 94] },
   sleepy:    { eyeH: 0.24, eyeW: 1.0,  lid: 0.55, happy: 0, brow: 0,    mouth: 0,     open: 0,    rgb: [94, 143, 255] },
@@ -102,7 +102,7 @@ export class Face {
         ctx.globalAlpha = 1 - p.happy;
         ctx.fillStyle = col();
         ctx.beginPath();
-        ctx.roundRect(x - ew / 2, eyeY - eh / 2, ew, eh, Math.min(ew, eh) * 0.45);
+        ctx.ellipse(x, eyeY, ew / 2, eh / 2, 0, 0, Math.PI * 2);
         ctx.fill();
         if (eh > ew * 0.42) {
           ctx.shadowBlur = 0;
@@ -114,12 +114,15 @@ export class Face {
           ctx.beginPath();
           ctx.ellipse(x + lx * 0.4 - ew * 0.08, eyeY - eh * 0.13, ew * 0.08, eh * 0.07, 0, 0, Math.PI * 2);
           ctx.fill();
+          ctx.beginPath();
+          ctx.arc(x + lx * 0.4 + ew * 0.1, eyeY + eh * 0.15, ew * 0.035, 0, Math.PI * 2);
+          ctx.fill();
         }
       }
       if (p.happy > 0.02) {  // ^ ^ happy eyes
         ctx.globalAlpha = p.happy;
         ctx.strokeStyle = col();
-        ctx.lineWidth = u * 0.075;
+        ctx.lineWidth = u * 0.06;
         ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.arc(x, eyeY + ew * 0.25, ew * 0.45, Math.PI * 1.12, Math.PI * 1.88);
@@ -144,7 +147,7 @@ export class Face {
         ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(inner, yi);
-        ctx.lineTo(outer, yo);
+        ctx.quadraticCurveTo(x, Math.min(yi, yo) - u * 0.045, outer, yo);
         ctx.stroke();
       }
     }
@@ -152,7 +155,7 @@ export class Face {
     // mouth
     let open = p.open;
     if (this.speaking) open = Math.max(open, 0.1 + 0.3 * Math.abs(Math.sin(t * 13) * Math.sin(t * 7.3 + 1)));
-    const my = cy + u * 0.36, mw = u * 0.2, curve = p.mouth * u * 0.16;
+    const my = cy + u * 0.31, mw = u * (0.14 + 0.09 * p.happy), curve = p.mouth * u * 0.20;
     ctx.save();
     ctx.shadowColor = col(0.6);
     ctx.shadowBlur = this.lowPower ? 0 : u * 0.05;
@@ -185,7 +188,9 @@ export class Face {
     } else if (this.expr === 'listening') {
       for (let i = 0; i < 5; i++) {
         const h = u * (0.04 + 0.08 * Math.abs(Math.sin(t * 9 + i * 1.3)));
-        ctx.fillRect(cx - u * 0.2 + i * u * 0.1 - u * 0.02, my + u * 0.2 - h / 2, u * 0.04, h);
+        ctx.beginPath();
+        ctx.roundRect(cx + (i - 2) * u * 0.065 - u * 0.014, my + u * 0.22 - h / 2, u * 0.028, h, u * 0.014);
+        ctx.fill();
       }
     } else if (this.expr === 'sleepy') {
       ctx.font = `${Math.round(u * 0.12)}px sans-serif`;

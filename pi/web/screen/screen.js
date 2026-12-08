@@ -36,7 +36,11 @@ function connect() {
     setTimeout(connect, 2000);
   };
 }
-const send = (obj) => ws && ws.readyState === 1 && ws.send(JSON.stringify(obj));
+function send(obj) {
+  if (ws?.readyState !== WebSocket.OPEN) return false;
+  ws.send(JSON.stringify(obj));
+  return true;
+}
 const apps = initApps({ send });
 connect();
 
@@ -60,6 +64,7 @@ function applyState(s) {
   $('#chip-watch').classList.toggle('hidden', !s.watchers);
 
   $('#btn-power').classList.toggle('on', s.lamp.power);
+  $('#btn-power').setAttribute('aria-pressed', String(s.lamp.power));
   if (!dragging) {
     $('#bright').value = s.lamp.brightness;
     $('#bright-val').textContent = `${s.lamp.connected && s.lamp.estimated ? '≈' : ''}${s.lamp.brightness}%`;
