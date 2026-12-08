@@ -277,6 +277,13 @@
           <div class="card-head"><h2><svg><use href="#i-speaker"/></svg>Giọng nói &amp; âm thanh</h2><span class="badge" id="tts-badge">—</span></div>
           <div class="sliders">
             <div class="field">
+              <label class="field-row" for="v-style">Giọng tiếng Việt</label>
+              <select id="v-style" class="select">
+                <option value="male">Giọng nam</option>
+                <option value="female">Giọng nữ</option>
+              </select>
+            </div>
+            <div class="field">
               <div class="field-row"><span>Âm lượng</span><b id="v-vol-val"></b></div>
               <input type="range" id="v-vol" min="0" max="18" step="1">
               <small class="hint">Vẫn nhỏ ở mức cao nhất? Dùng loa có nguồn riêng, hoặc cắm loa thụ động vào cổng loa (JST) của ReSpeaker.</small>

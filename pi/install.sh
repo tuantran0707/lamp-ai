@@ -59,9 +59,13 @@ fi
 
 # Piper neural Vietnamese voice (offline TTS, used when there is no Azure key)
 install -d "$MODELS/piper"
-PV=https://huggingface.co/rhasspy/piper-voices/resolve/main/vi/vi_VN/vais1000/medium/vi_VN-vais1000-medium
-dl "$PV.onnx" "$MODELS/piper/vi_VN-vais1000-medium.onnx" || echo "!! Không tải được giọng Piper, sẽ dùng espeak"
-dl "$PV.onnx.json" "$MODELS/piper/vi_VN-vais1000-medium.onnx.json" || true
+# These two models use a research-only training lineage. See the publisher's model card.
+PV=https://huggingface.co/vnhellboy/vietnamese-piper-voices/resolve/main/vits-piper-vi_VN-altotram-medium/vi_VN-altotram-medium
+dl "$PV.onnx" "$MODELS/piper/vi_VN-altotram-medium.onnx" || echo "!! Không tải được giọng nữ Piper"
+dl "$PV.onnx.json" "$MODELS/piper/vi_VN-altotram-medium.onnx.json" || true
+PVM=https://huggingface.co/vnhellboy/vietnamese-piper-voices/resolve/main/vits-piper-vi_VN-diemdam-medium/vi_VN-diemdam-medium
+dl "$PVM.onnx" "$MODELS/piper/vi_VN-diemdam-medium.onnx" || echo "!! Không tải được giọng nam Piper"
+dl "$PVM.onnx.json" "$MODELS/piper/vi_VN-diemdam-medium.onnx.json" || true
 # English voice for "Học từ mới" and the English games
 PE=https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium
 dl "$PE.onnx" "$MODELS/piper/en_US-lessac-medium.onnx" || echo "!! Không tải được giọng tiếng Anh, sẽ dùng espeak"

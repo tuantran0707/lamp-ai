@@ -277,7 +277,9 @@ def make_app(brain, cfg: dict) -> web.Application:
                if data.get("llm", {}).get("daily_turn_limit") is not None else None)
         v = data.get("voice") or {}
         voice = {k: float(v[k]) if k == "volume_boost_db" else int(v[k])
-                 for k in ("volume_boost_db", "speed", "pitch") if v.get(k) is not None} or None
+                 for k in ("volume_boost_db", "speed", "pitch") if v.get(k) is not None}
+        if v.get("voice_style") in ("female", "male"):
+            voice["voice_style"] = v["voice_style"]
         f = data.get("fun") if isinstance(data.get("fun"), dict) else {}
         fun = {}
         if "allow_in_study" in f:
@@ -286,7 +288,7 @@ def make_app(brain, cfg: dict) -> web.Application:
             fun["daily_limit_min"] = max(0, min(600, int(f["daily_limit_min"])))
         if f.get("volume") is not None:
             fun["volume"] = max(0, min(100, int(f["volume"])))
-        brain.apply_settings(rules=rules or None, lamp=lamp, llm=llm, voice=voice, fun=fun or None)
+        brain.apply_settings(rules=rules or None, lamp=lamp, llm=llm, voice=voice or None, fun=fun or None)
         return await get_settings(req)
 
     async def p_say(req):

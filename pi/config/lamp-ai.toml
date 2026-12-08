@@ -88,9 +88,15 @@ command_min_conf = 0.75
 listen_timeout_s = 6
 max_utterance_s = 12
 stt = "auto"                      # auto (Azure if key, else Vosk offline) | azure | vosk
-tts = "auto"                      # auto: Azure if key > Piper (offline neural) > espeak-ng | azure | piper | espeak
+tts = "auto"                      # auto: Azure > Piper > espeak | gemini: requires LUMI_GEMINI_TTS_KEY, falls back to Piper
+gemini_tts_model = "gemini-3.8-flash-lite-tts"
+gemini_voice_male = "Charon"
+gemini_voice_female = "Kore"
 azure_voice = "vi-VN-HoaiMyNeural"
-piper_model = "/opt/lamp-ai/models/piper/vi_VN-vais1000-medium.onnx"
+azure_voice_male = "vi-VN-NamMinhNeural"
+voice_style = "male"               # male | female, also selectable in parent settings
+piper_model = "/opt/lamp-ai/models/piper/vi_VN-altotram-medium.onnx"
+piper_model_male = "/opt/lamp-ai/models/piper/vi_VN-diemdam-medium.onnx"
 # defaults below can be changed from the parent page (Cài đặt > Giọng nói)
 volume_boost_db = 6               # gentle compression for the ReSpeaker Lite
 speed = 92                        # native timing for Piper Vietnamese

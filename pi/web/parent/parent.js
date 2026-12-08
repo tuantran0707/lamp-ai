@@ -41,7 +41,12 @@ const EVENT_STYLE = {
   parent_message: ['send', 'info', 'msg'],
 };
 const POSTURE_VI = { too_close: 'cúi sát', head_down: 'cúi đầu', head_tilt: 'nghiêng đầu', shoulder_tilt: 'lệch vai', chin_rest: 'chống cằm' };
-const TTS_VI = { azure: ['Azure · tự nhiên', 'ok'], piper: ['Piper · offline', 'ok'], espeak: ['espeak · giọng máy', 'warn'] };
+const TTS_VI = {
+  gemini: ['Google AI Studio · online', 'ok'],
+  azure: ['Azure · online', 'ok'],
+  piper: ['Piper · offline', 'ok'],
+  espeak: ['espeak · giọng máy', 'warn'],
+};
 const VOICE_VI = {
   ready: ['Sẵn sàng', 'ok'], ready_no_wake: ['Không có từ đánh thức', 'warn'], no_mic: ['Chưa có micro', 'bad'],
   disabled: ['Đang tắt', 'warn'], starting: ['Đang khởi động', 'warn'],
@@ -655,11 +660,17 @@ function voiceLabels() {
   $('#v-pitch-val').textContent = `${$('#v-pitch').value}%`;
 }
 ['#v-vol', '#v-speed', '#v-pitch'].forEach((s) => { $(s).oninput = voiceLabels; });
-const voiceBody = () => ({ volume_boost_db: Number($('#v-vol').value), speed: Number($('#v-speed').value), pitch: Number($('#v-pitch').value) });
+const voiceBody = () => ({
+  voice_style: $('#v-style').value,
+  volume_boost_db: Number($('#v-vol').value),
+  speed: Number($('#v-speed').value),
+  pitch: Number($('#v-pitch').value),
+});
 
 async function loadSettings() {
   const s = await api('settings');
   const v = s.voice || {};
+  $('#v-style').value = v.voice_style ?? 'male';
   $('#v-vol').value = v.volume_boost_db ?? 12;
   $('#v-speed').value = v.speed ?? 100;
   $('#v-pitch').value = v.pitch ?? 100;
@@ -692,8 +703,11 @@ $('#settings-save').onclick = guard(async () => {
   setTimeout(() => { $('#settings-msg').textContent = ''; }, 2500);
 });
 $('#v-test').onclick = guard(async () => {
-  await put('settings', { voice: voiceBody() });
-  await post('say', { text: 'Chào cậu, mình là Lu mi nè. Giọng của mình nghe như thế này, cậu thấy dễ chịu không?', test: true });
+  const result = await put('settings', { voice: voiceBody() });
+  const [label, level] = TTS_VI[result.voice?.provider] || ['Không có giọng', 'warn'];
+  $('#tts-badge').textContent = label;
+  $('#tts-badge').className = `badge ${level}`;
+  await post('say', { text: 'Chào bạn, mình là Lumi. Mình bật đèn rồi nhé. Hôm nay bạn muốn học gì cùng mình?', test: true });
   $('#v-msg').textContent = 'Lumi đang đọc thử. Với giọng offline có thể mất vài giây.';
   setTimeout(() => { $('#v-msg').textContent = ''; }, 8000);
 });

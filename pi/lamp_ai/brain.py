@@ -417,7 +417,7 @@ class Brain:
 
     def _book_voice_tag(self) -> str:
         t = self.tts
-        return f"{t.provider}|{t.speed}|{t.pitch}|{t.gain_db}|{t.en_provider()}|{t.en_speed}"
+        return f"{t.cache_path('').stem}|{t.cache_path('', 'en').stem}"
 
     # ---- utterances & commands ----------------------------------------------
     async def on_heard(self, text: str | None) -> None:

@@ -86,6 +86,7 @@ def _read_wav_mono(path: Path):
 class Library:
     def __init__(self, bundled: Path, user: Path, cache: Path):
         self.bundled, self.user, self.cache = Path(bundled), Path(user), Path(cache)
+        self.voice_tag = ""
         for k in KINDS:
             (self.user / k).mkdir(parents=True, exist_ok=True)
         (self.cache / "thumbs").mkdir(parents=True, exist_ok=True)
@@ -191,7 +192,7 @@ class Library:
     # ---- audiobooks from stories ------------------------------------------
     def book_paths(self, item: dict) -> tuple[Path, Path]:
         text = item["file"].read_bytes() if item["file"].exists() else b""
-        h = hashlib.sha1(text + item["id"].encode() + getattr(self, "voice_tag", "").encode()).hexdigest()[:12]
+        h = hashlib.sha1(text + item["id"].encode() + self.voice_tag.encode()).hexdigest()[:12]
         base = self.cache / "books" / f"{item['id']}-{h}"
         return base.with_suffix(".wav"), base.with_suffix(".json")
 
@@ -209,6 +210,7 @@ class Library:
         """Render a story to one WAV with Lumi's voice (+ English voice for [[words]]).
         `pause` is an optional coroutine factory awaited between sentences (e.g. wait while Lumi talks)."""
         import numpy as np
+        voice_tag = self.voice_tag
         wav, meta_path = self.book_paths(item)
         if wav.exists() and meta_path.exists():
             return wav
@@ -222,6 +224,8 @@ class Library:
                 self._rendering[item["id"]] = n / max(1, len(sentences))
                 if pause:
                     await pause()
+                if voice_tag != self.voice_tag:
+                    return None
                 if chunks:
                     gap = gap_p if pi != last_para else gap_s
                     chunks.append(gap)
@@ -234,7 +238,7 @@ class Library:
                         x = await asyncio.to_thread(_read_wav_mono, path)
                         chunks.append(x)
                         t += len(x) / BOOK_RATE
-            if not chunks:
+            if not chunks or voice_tag != self.voice_tag:
                 return None
             y = np.concatenate(chunks)
             buf = io.BytesIO()

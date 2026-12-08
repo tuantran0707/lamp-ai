@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import hashlib
 import io
 import json
@@ -21,6 +22,11 @@ from xml.sax.saxutils import escape
 
 log = logging.getLogger("speech")
 RESPEAKER_RE = re.compile(r"respeaker|xvf|xu316|seeed|\blite\b", re.I)
+PIPER_MODELS_DIR = Path("/opt/lamp-ai/models/piper")
+GEMINI_VOICE_STYLE = (
+    "Vietnamese (Vietnam), in a warm, relaxed, everyday conversational voice. "
+    "Pause naturally between thoughts. Keep the delivery clear and understated, like a helpful tutor."
+)
 
 
 # ---- device detection ------------------------------------------------------
@@ -130,7 +136,7 @@ def _compress(x, rate: int, threshold_db: float, ratio: float = 4.0):
     return (x * g).astype(np.float32)
 
 
-def louder(data: bytes, gain_db: float) -> bytes:
+def louder(data: bytes, gain_db: float, *, presence_db: float = 5.0) -> bytes:
     """Make speech loud and clear on a small speaker (ReSpeaker Lite has no hardware volume):
     EQ for the speaker (cut bass, lift presence), compress by gain_db so quiet syllables come
     up, then normalise with a gentle limiter on the last few peaks."""
@@ -147,7 +153,7 @@ def louder(data: bytes, gain_db: float) -> bytes:
         if params.nchannels > 1:
             x = x.reshape(-1, params.nchannels).mean(axis=1)
         rate = params.framerate
-        y = _speech_eq(x - x.mean(), rate)
+        y = _speech_eq(x - x.mean(), rate, presence_db=presence_db)
         y /= max(1e-4, float(np.abs(y).max()))
         y = _compress(y, rate, threshold_db=-1.5 * min(gain_db, 18))
         y /= max(1e-4, float(np.percentile(np.abs(y), 99.9)))   # the rarest peaks go to the limiter
@@ -243,33 +249,65 @@ class TTS:
         self.cfg = cfg
         self.cache_dir = Path(cache_dir)
         self.cache_dir.mkdir(parents=True, exist_ok=True)
-        self.voice = cfg.get("azure_voice", "vi-VN-HoaiMyNeural")
+        self.azure_voices = {
+            "female": cfg.get("azure_voice", "vi-VN-HoaiMyNeural"),
+            "male": cfg.get("azure_voice_male", "vi-VN-NamMinhNeural"),
+        }
+        self.gemini_key = os.environ.get("LUMI_GEMINI_TTS_KEY", "")
+        self.gemini_model = cfg.get("gemini_tts_model", "gemini-3.8-flash-lite-tts")
+        self.gemini_voices = {
+            "female": cfg.get("gemini_voice_female", "Kore"),
+            "male": cfg.get("gemini_voice_male", "Charon"),
+        }
+        self._gemini_retry_at = 0.0
         self.key = os.environ.get("AZURE_SPEECH_KEY", "")
         self.region = os.environ.get("AZURE_SPEECH_REGION", "southeastasia")
         self.espeak = shutil.which("espeak-ng")
-        self.piper_model = Path(cfg.get("piper_model", "/opt/lamp-ai/models/piper/vi_VN-vais1000-medium.onnx"))
+        updated_female = PIPER_MODELS_DIR / "vi_VN-altotram-medium.onnx"
+        female = Path(cfg.get("piper_model", updated_female))
+        # Installed config files keep their original values across updates.
+        if (female == PIPER_MODELS_DIR / "vi_VN-vais1000-medium.onnx"
+                and updated_female.is_file() and updated_female.with_suffix(".onnx.json").is_file()):
+            female = updated_female
+        self.piper_models = {
+            "female": female,
+            "male": Path(cfg.get("piper_model_male", PIPER_MODELS_DIR / "vi_VN-diemdam-medium.onnx")),
+        }
         # English voice for vocabulary and games (Piper, offline); espeak-ng en-us as fallback
         self.piper_model_en = Path(cfg.get("piper_model_en", "/opt/lamp-ai/models/piper/en_US-lessac-medium.onnx"))
         self.en_speed = max(60, min(120, int(cfg.get("en_speed", 85))))   # slower for learners
-        self._piper = None
-        self._piper_en = None
+        self._piper = {}
         self._load_lock = threading.Lock()
         self._synth_lock = threading.Lock()
         self.gain_db, self.speed, self.pitch, self.expressive = 12.0, 100, 100, 1.0
-        self.update(volume_boost_db=cfg.get("volume_boost_db", 12), speed=cfg.get("speed", 100),
+        self.voice_style = "male"
+        self.update(voice_style=cfg.get("voice_style"), volume_boost_db=cfg.get("volume_boost_db", 12), speed=cfg.get("speed", 100),
                     pitch=cfg.get("pitch", 100), expressive=cfg.get("expressive", 1.0))
-        want = cfg.get("tts", "auto")
+    @property
+    def voice(self) -> str:
+        return self.azure_voices[self.voice_style]
+
+    @property
+    def piper_model(self) -> Path:
+        return self.piper_models[self.voice_style]
+
+    @property
+    def provider(self) -> str | None:
+        want = self.cfg.get("tts", "auto")
+        if want == "gemini" and self.gemini_key:
+            return "gemini"
         if want in ("auto", "azure") and self.key:
-            self.provider = "azure"
-        elif want in ("auto", "piper") and self.piper_available():
-            self.provider = "piper"
-        elif want in ("auto", "azure", "piper", "espeak") and self.espeak:
-            self.provider = "espeak"
-        else:
-            self.provider = None
+            return "azure"
+        if want in ("auto", "piper", "gemini") and self.piper_available():
+            return "piper"
+        if want in ("auto", "azure", "piper", "espeak", "gemini") and self.espeak:
+            return "espeak"
+        return None
 
     # ---- settings ---------------------------------------------------------
-    def update(self, volume_boost_db=None, speed=None, pitch=None, expressive=None) -> None:
+    def update(self, volume_boost_db=None, speed=None, pitch=None, expressive=None, voice_style=None) -> None:
+        if voice_style in ("female", "male"):
+            self.voice_style = voice_style
         if volume_boost_db is not None:
             self.gain_db = max(0.0, min(18.0, float(volume_boost_db)))
         if speed is not None:
@@ -285,24 +323,24 @@ class TTS:
 
     def settings(self) -> dict:
         return {"volume_boost_db": self.gain_db, "speed": self.speed, "pitch": self.pitch,
-                "provider": self.provider, "piper": self.piper_available()}
+                "provider": self.provider, "piper": self.piper_available(), "voice_style": self.voice_style}
 
     # ---- piper ------------------------------------------------------------
     def piper_available(self, lang: str = "vi") -> bool:
         import importlib.util
         model = self.piper_model_en if lang == "en" else self.piper_model
-        return model.exists() and importlib.util.find_spec("piper") is not None
+        return (model.is_file() and Path(f"{model}.json").is_file()
+                and importlib.util.find_spec("piper") is not None)
 
     def en_provider(self) -> str | None:
         return "piper" if self.piper_available("en") else ("espeak" if self.espeak else None)
 
-    def _piper_voice(self, lang: str = "vi"):
+    def _piper_voice(self, lang: str = "vi", model: Path | None = None):
+        model = model or (self.piper_model_en if lang == "en" else self.piper_model)
         with self._load_lock:
-            attr = "_piper_en" if lang == "en" else "_piper"
-            if getattr(self, attr) is None:
+            if model not in self._piper:
                 from piper import PiperVoice
                 t0 = time.time()
-                model = self.piper_model_en if lang == "en" else self.piper_model
                 threads = int(self.cfg.get("piper_threads", 2))
                 if threads > 0:
                     import onnxruntime as ort
@@ -319,14 +357,18 @@ class TTS:
                     voice = PiperVoice(session=session, config=config)
                 else:
                     voice = PiperVoice.load(str(model))
-                setattr(self, attr, voice)
+                if lang == "vi":
+                    # Keep only the selected Vietnamese model loaded on the Pi.
+                    for old in set(self.piper_models.values()) - {model}:
+                        self._piper.pop(old, None)
+                self._piper[model] = voice
                 log.info("piper voice %s loaded in %.1fs (%s threads)", model.name,
                          time.time() - t0, threads or "all")
-            return getattr(self, attr)
+            return self._piper[model]
 
     async def warmup(self) -> None:
         """Load the neural voice in the background so the first sentence is not delayed by ~7 s."""
-        if self.provider in ("piper", "azure") and self.piper_available():
+        if self.provider in ("piper", "azure", "gemini") and self.piper_available():
             await asyncio.to_thread(self._piper_voice)
 
     def _piper_synth_en(self, text: str) -> bytes:
@@ -338,14 +380,12 @@ class TTS:
             voice.synthesize_wav(text, wf, syn_config=cfg)
         return buf.getvalue()
 
-    def _piper_synth(self, text: str) -> bytes:
+    def _piper_synth(self, text: str, model: Path | None = None) -> bytes:
         from piper import SynthesisConfig
-        voice = self._piper_voice()
+        voice = self._piper_voice(model=model)
         factor = self.pitch / 100
-        # Give short acknowledgements a little more space; questions stay conversational.
-        cadence = 0.98 if len(text.split()) <= 8 else 0.92
-        if text.rstrip().endswith("?"):
-            cadence *= 0.97
+        # Short replies benefit from a little breathing room. Keep longer speech flowing.
+        cadence = 1.0 if len(text.split()) <= 8 else 0.94
         cfg = SynthesisConfig(length_scale=round(cadence * factor * 100 / self.speed, 3),
                               noise_scale=float(self.cfg.get("piper_noise_scale", 0.75)),
                               noise_w_scale=self.expressive)
@@ -358,12 +398,15 @@ class TTS:
     def split(self, text: str) -> list[str]:
         return split_sentences(text or "")
 
-    def cache_path(self, text: str, lang: str = "vi") -> Path:
+    def cache_path(self, text: str, lang: str = "vi", provider: str | None = None) -> Path:
         if lang == "en":
             tag = f"en|{self.en_provider()}|{self.piper_model_en.name}|{self.en_speed}|{self.gain_db}|v{LOUDER_VERSION}"
         else:
-            tag = (f"{self.provider}|{self.voice}|{self.piper_model.name}|{self.speed}|{self.pitch}|"
-                   f"{self.expressive}|{self.gain_db}|vi2|v{LOUDER_VERSION}")
+            provider = provider or self.provider
+            tag = (f"{provider}|{self.voice}|{self.piper_model.name}|{self.speed}|{self.pitch}|"
+                   f"{self.voice_style}|{self.expressive}|{self.gain_db}|vi3|v{LOUDER_VERSION}")
+            if provider == "gemini":
+                tag += f"|{self.gemini_model}|{self.gemini_voices[self.voice_style]}|{GEMINI_VOICE_STYLE}"
         return self.cache_dir / (hashlib.sha1(f"{tag}|{text}".encode()).hexdigest()[:24] + ".wav")
 
     def cached(self, text: str, lang: str = "vi") -> bool:
@@ -381,21 +424,37 @@ class TTS:
         text = (text or "").strip()
         if lang == "en":
             return await self._synth_en(text)
-        if not self.provider or not text:
+        provider, azure_voice, model = self.provider, self.voice, self.piper_model
+        has_piper = self.piper_available()
+        if not provider or not text:
             return None
         path = self.cache_path(text)
         if self._has_audio(path):
             os.utime(path)
             return path
         data = None
-        if self.provider == "azure":
+        if provider == "gemini":
+            local_provider = "piper" if has_piper else "espeak"
+            local_path = self.cache_path(text, provider=local_provider)
+            if time.monotonic() >= self._gemini_retry_at:
+                try:
+                    data = await asyncio.wait_for(
+                        asyncio.to_thread(self._gemini, text, self.gemini_voices[self.voice_style]), timeout=5)
+                except (TimeoutError, OSError, ValueError) as e:
+                    self._gemini_retry_at = time.monotonic() + 20
+                    log.warning("Gemini TTS failed (%s), using the local voice", type(e).__name__)
+            if data is None:
+                provider, path = local_provider, local_path
+                if self._has_audio(path):
+                    return path
+        if provider == "azure":
             try:
-                data = await asyncio.to_thread(self._azure, text)
+                data = await asyncio.to_thread(self._azure, text, azure_voice)
             except Exception as e:
                 log.warning("Azure TTS failed (%s), falling back", e)
-        if data is None and self.provider in ("azure", "piper") and self.piper_available():
+        if data is None and provider in ("azure", "piper") and has_piper:
             try:
-                data = await asyncio.to_thread(self._piper_synth, text)
+                data = await asyncio.to_thread(self._piper_synth, text, model)
             except Exception as e:
                 log.warning("Piper TTS failed (%s), falling back to espeak", e)
         if data is None and self.espeak:
@@ -403,7 +462,7 @@ class TTS:
         if not data:
             return None
         tmp = path.with_suffix(".part")
-        tmp.write_bytes(await asyncio.to_thread(louder, data, self.gain_db))
+        tmp.write_bytes(await asyncio.to_thread(louder, data, self.gain_db, presence_db=2.5))
         tmp.replace(path)
         return path
 
@@ -430,9 +489,9 @@ class TTS:
         tmp.replace(path)
         return path
 
-    def _azure(self, text: str) -> bytes:
+    def _azure(self, text: str, voice: str | None = None) -> bytes:
         pitch = f"{self.pitch - 100:+d}%"
-        ssml = (f"<speak version='1.0' xml:lang='vi-VN'><voice name='{self.voice}'>"
+        ssml = (f"<speak version='1.0' xml:lang='vi-VN'><voice name='{voice or self.voice}'>"
                 f"<prosody rate='{self.rate}' pitch='{pitch}'>{escape(text)}</prosody></voice></speak>")
         req = urllib.request.Request(
             f"https://{self.region}.tts.speech.microsoft.com/cognitiveservices/v1",
@@ -443,6 +502,38 @@ class TTS:
                      "User-Agent": "lamp-ai"})
         with urllib.request.urlopen(req, timeout=15) as r:
             return r.read()
+
+    def _gemini(self, text: str, voice: str) -> bytes:
+        payload = {
+            "model": self.gemini_model,
+            "input": [{"type": "user_input", "content": [{
+                "type": "text", "text": text,
+                "annotations": [{"type": "speech_metadata", "style": GEMINI_VOICE_STYLE}],
+            }]}],
+            "response_format": {"type": "audio", "mime_type": "audio/wav"},
+            "generation_config": {"speech_config": [{"voice": voice}]},
+            "store": False,
+        }
+        req = urllib.request.Request(
+            "https://generativelanguage.googleapis.com/v1beta/interactions",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"x-goog-api-key": self.gemini_key, "Content-Type": "application/json"},
+        )
+        with urllib.request.urlopen(req, timeout=4) as response:
+            result = json.load(response)
+        for step in reversed(result.get("steps") or []):
+            if step.get("type") != "model_output":
+                continue
+            for part in reversed(step.get("content") or []):
+                if part.get("type") == "audio" and part.get("data"):
+                    raw = base64.b64decode(part["data"], validate=True)
+                    try:
+                        with wave.open(io.BytesIO(raw), "rb") as audio:
+                            if audio.getnframes() and audio.readframes(1):
+                                return raw
+                    except (EOFError, wave.Error):
+                        pass
+        raise ValueError("Gemini did not return playable WAV audio")
 
     def _espeak(self, text: str, voice: str = "vi") -> bytes:
         r = subprocess.run([self.espeak, "-v", voice, "-s", str(int(155 * self.speed / 100)),
