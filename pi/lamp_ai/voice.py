@@ -16,11 +16,12 @@ import json
 import logging
 import os
 import time
+from collections import deque
 
 import numpy as np
 
 from . import commands
-from .speech import pick_input
+from .speech import pick_input, vosk_result
 
 log = logging.getLogger("voice")
 RATE = 16000
@@ -48,6 +49,8 @@ class VoiceService:
         self.speaking = False      # set by the brain during playback
         self.noise = 300.0
         self.buf: list[np.ndarray] = []
+        self._pre_roll: deque[np.ndarray] = deque(maxlen=8)  # 240 ms before speech starts
+        self._voiced_frames = 0
         self.listen_started = 0.0
         self.capture_ready = False
         self.voice_started: float | None = None
@@ -105,7 +108,11 @@ class VoiceService:
             return
         vosk.SetLogLevel(-1)
         self.vosk = vosk
-        self.model = vosk.Model(path)
+        try:
+            self.model = vosk.Model(path)
+        except Exception:
+            log.exception("could not load Vosk model at %s", path)
+            return
         self.wakes = [w for w in self.c.get("wake_phrases", []) if self._in_vocab(w)]
         missing = set(self.c.get("wake_phrases", [])) - set(self.wakes)
         if missing:
@@ -177,13 +184,14 @@ class VoiceService:
                 await proc.wait()
 
     async def _on_frame(self, pcm: np.ndarray) -> None:
-        rms = float(np.sqrt(np.mean(pcm.astype(np.float32) ** 2))) + 1e-6
+        rms = float(np.std(pcm, dtype=np.float32))  # exclude DC offset from the noise estimate
         now = time.monotonic()
         if self.state == "idle":
             if self.speaking and not self.c.get("hardware_aec", False):
                 return
             if not self.speaking:
-                self.noise = 0.98 * self.noise + 0.02 * min(rms, self.noise * 3)
+                alpha = 0.02 if rms < self.noise * 1.8 else 0.005
+                self.noise = max(60.0, self.noise + alpha * (min(rms, self.noise * 3) - self.noise))
             if self.wake_rec is not None:
                 listen_started = self.listen_started
                 async with self._wake_lock:
@@ -193,22 +201,31 @@ class VoiceService:
         elif self.state == "listening":
             if not self.capture_ready:
                 return
-            self.buf.append(pcm.copy())
-            if rms > max(self.noise * 3.0, 400.0):
-                if self.voice_started is None:
+            if self.voice_started is None:
+                self._pre_roll.append(pcm.copy())
+                self._voiced_frames = self._voiced_frames + 1 if rms > max(self.noise * 2.5, 300) else 0
+                if self._voiced_frames >= 2:
+                    self.buf.extend(self._pre_roll)
+                    self._pre_roll.clear()
                     self.voice_started = now
-                if not self.voice_active:
                     self.voice_active = True
+                    self.last_voice = now
                     self.brain.on_voice_activity()
-                self.last_voice = now
-            elif self.voice_active and now - self.last_voice >= 0.32:
-                self.voice_active = False
-                self.brain.on_voice_activity()
+            else:
+                self.buf.append(pcm.copy())
+                if rms > max(self.noise * 1.65, 220):
+                    self.last_voice = now
+                    if not self.voice_active:
+                        self.voice_active = True
+                        self.brain.on_voice_activity()
+                elif self.voice_active and now - self.last_voice >= 0.32:
+                    self.voice_active = False
+                    self.brain.on_voice_activity()
             total = now - self.listen_started
             if self.voice_started is None:
                 if total > float(self.c.get("listen_timeout_s", 6)):
                     self._finish(no_speech=True)
-            elif now - self.last_voice > 0.9 or total > float(self.c.get("max_utterance_s", 12)):
+            elif now - self.last_voice > float(self.c.get("end_silence_s", 0.75)) or total > float(self.c.get("max_utterance_s", 12)):
                 self._finish()
 
     def _decode_wake(self, pcm: bytes) -> dict | None:
@@ -272,7 +289,9 @@ class VoiceService:
             self.brain.stop_speaking()
             asyncio.create_task(self.brain.on_unclear_power())
             return
-        if rest and conf >= float(self.c.get("command_min_conf", 0.75)):
+        rest_words = words[-len(rest.split()):] if rest else []
+        command_conf = sum(w.get("conf", 0) for w in rest_words) / len(rest_words) if rest_words else 0.0
+        if rest and "[unk]" not in text and command_conf >= float(self.c.get("command_min_conf", 0.75)):
             cmd = commands.match_spoken_command(rest)
             if cmd:
                 self.brain.stop_speaking()
@@ -289,6 +308,8 @@ class VoiceService:
         self._partial_wake = self._stable_wake = ""
         self._set_wake_preview(False)
         self.buf = []
+        self._pre_roll.clear()
+        self._voiced_frames = 0
         self.listen_started = time.monotonic()
         self.capture_ready = False
         self.voice_started = None
@@ -347,8 +368,7 @@ class VoiceService:
     def _recognize_command(self, pcm: bytes) -> tuple[str | None, bool]:
         rec = self.vosk.KaldiRecognizer(self.model, RATE, self.cmd_grammar)
         rec.SetWords(True)
-        rec.AcceptWaveform(pcm)
-        res = json.loads(rec.FinalResult())
+        res = vosk_result(rec, pcm)
         text, words = res.get("text", "").strip(), res.get("result", [])
         if not text or "[unk]" in text or not words:
             return None, False

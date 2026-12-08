@@ -543,6 +543,14 @@ class TTS:
 
 
 # ---- STT -------------------------------------------------------------------
+def vosk_result(rec, pcm: bytes) -> dict:
+    """Keep the committed portion as well as anything still buffered by the decoder."""
+    results = [json.loads(rec.Result())] if rec.AcceptWaveform(pcm) else []
+    results.append(json.loads(rec.FinalResult()))
+    return {"text": " ".join(r.get("text", "") for r in results).strip(),
+            "result": [word for r in results for word in r.get("result", [])]}
+
+
 class STT:
     def __init__(self, cfg: dict, vosk_model_getter):
         self.key = os.environ.get("AZURE_SPEECH_KEY", "")
@@ -558,7 +566,9 @@ class STT:
     async def transcribe(self, pcm: bytes, rate: int = 16000) -> str:
         if self.provider == "azure":
             try:
-                return await asyncio.to_thread(self._azure, pcm, rate)
+                text = await asyncio.to_thread(self._azure, pcm, rate)
+                if text:
+                    return text
             except Exception as e:
                 log.warning("Azure STT failed (%s), trying Vosk", e)
         if self.get_vosk() is not None:
@@ -579,8 +589,7 @@ class STT:
     def _vosk(self, pcm: bytes, rate: int) -> str:
         import vosk
         rec = vosk.KaldiRecognizer(self.get_vosk(), rate)
-        rec.AcceptWaveform(pcm)
-        return json.loads(rec.FinalResult()).get("text", "").strip()
+        return vosk_result(rec, pcm)["text"]
 
 
 # ---- playback --------------------------------------------------------------
@@ -603,30 +612,43 @@ class Player:
     async def play(self, path: Path, on_start=None) -> None:
         if not self.available:
             return
-        dev = self.device()
+        dev = await asyncio.to_thread(self.device)
         rc, err = await self._aplay(dev, path, on_start=on_start)
         if rc not in (0, -15) and dev != "default" and "busy" in err.lower():
             # the screen is playing a video through PipeWire, which holds the speaker:
             # play through PipeWire too (it mixes both) instead of losing the sentence
-            rc, err = await self._aplay("default", path, desktop_audio_env())
+            rc, err = await self._aplay("default", path, desktop_audio_env(), on_start=on_start)
         if rc not in (0, -15):
             log.warning("aplay (%s) failed: %s", dev, err.strip())
             self._dev = None
 
     async def _aplay(self, dev: str, path: Path, env: dict | None = None, on_start=None) -> tuple[int, str]:
         args = ["aplay", "-q"] + (["-D", dev] if dev != "default" else []) + [str(path)]
+        if dev == "pipewire" and shutil.which("pw-play"):
+            args = ["pw-play", "--latency", "50ms", str(path)]
+            env = desktop_audio_env()
         proc = await asyncio.create_subprocess_exec(
             *args, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE, env=env)
         self.proc = proc
         try:
             if on_start is not None and proc.returncode is None:
-                await on_start()
+                # Let an immediate ALSA-open failure exit before reporting playback.
+                await asyncio.sleep(0.02)
+                if proc.returncode is None:
+                    await on_start()
             _, err = await proc.communicate()
             return proc.returncode, err.decode(errors="ignore")
+        except asyncio.CancelledError:
+            self.stop()
+            await proc.wait()
+            raise
         finally:
             if self.proc is proc:
                 self.proc = None
 
     def stop(self) -> None:
         if self.proc and self.proc.returncode is None:
-            self.proc.terminate()
+            try:
+                self.proc.terminate()
+            except ProcessLookupError:
+                pass

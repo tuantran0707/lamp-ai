@@ -358,22 +358,41 @@ class AudioPlayer:
             return
         self._gen += 1
         gen = self._gen
+        path, offset = self.path, self.offset
         vol = (max(0, min(100, self.volume)) / 100) ** 1.5 * 1.6
+        dev = await asyncio.to_thread(self.device)
+        if gen != self._gen:
+            return
         rfd, wfd = os.pipe()
+        started = []
         try:
             dec = await asyncio.create_subprocess_exec(
-                "ffmpeg", "-nostdin", "-loglevel", "error", "-ss", f"{self.offset:.2f}", "-i", str(self.path),
+                "ffmpeg", "-nostdin", "-loglevel", "error", "-ss", f"{offset:.2f}", "-i", str(path),
                 "-vn", "-af", f"volume={vol:.3f},alimiter=limit=0.95", "-f", "s16le", "-ac", "2", "-ar", "48000", "-",
                 stdin=asyncio.subprocess.DEVNULL, stdout=wfd, stderr=asyncio.subprocess.DEVNULL)
-            dev = self.device()
+            started.append(dec)
+            playback = ["aplay", "-q", *(["-D", dev] if dev != "default" else []),
+                        "-t", "raw", "-f", "S16_LE", "-r", "48000", "-c", "2"]
+            playback_env = None
+            if dev == "pipewire" and shutil.which("pw-play"):
+                from .speech import desktop_audio_env
+                playback = ["pw-play", "--latency", "50ms", "--raw", "--format", "s16",
+                            "--rate", "48000", "--channels", "2", "-"]
+                playback_env = desktop_audio_env()
             out = await asyncio.create_subprocess_exec(
-                "aplay", "-q", *(["-D", dev] if dev != "default" else []), "-t", "raw", "-f", "S16_LE",
-                "-r", "48000", "-c", "2", stdin=rfd, stdout=asyncio.subprocess.DEVNULL,
-                stderr=asyncio.subprocess.DEVNULL)
+                *playback, stdin=rfd, stdout=asyncio.subprocess.DEVNULL,
+                stderr=asyncio.subprocess.DEVNULL, env=playback_env)
+            started.append(out)
+        except BaseException:
+            await self._stop_processes(started)
+            raise
         finally:
             os.close(rfd)
             os.close(wfd)
-        self._procs = [dec, out]
+        if gen != self._gen:
+            await self._stop_processes(started)
+            return
+        self._procs = started
         self.started = time.time()
         self._watch = asyncio.create_task(self._wait_end(out, gen))
 
@@ -402,18 +421,26 @@ class AudioPlayer:
 
     async def _kill(self) -> None:
         self._gen += 1
-        for p in self._procs:
+        running, self._procs = self._procs, []
+        await self._stop_processes(running)
+
+    @staticmethod
+    async def _stop_processes(processes) -> None:
+        for p in processes:
             if p.returncode is None:
                 try:
                     p.terminate()
                 except ProcessLookupError:
                     pass
-        for p in self._procs:
+        for p in processes:
             try:
                 await asyncio.wait_for(p.wait(), 2)
             except asyncio.TimeoutError:
-                p.kill()
-        self._procs = []
+                try:
+                    p.kill()
+                except ProcessLookupError:
+                    pass
+                await p.wait()
 
     async def pause(self) -> None:
         if self.item is None or self.paused:

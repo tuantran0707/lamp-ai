@@ -152,22 +152,30 @@ function setTheme(t) {
 $$('[data-theme-set]').forEach((b) => { b.onclick = () => setTheme(b.dataset.themeSet); });
 setTheme(document.documentElement.dataset.theme || 'auto');
 
-$('#logout').onclick = async () => {
+async function logout() {
   try { await fetch('/api/parent/logout', { method: 'POST' }); } catch (e) { /* ignore */ }
   location.replace('/parent/login');
-};
+}
+$$('[data-logout]').forEach((b) => { b.onclick = logout; });
 $('#today-date').textContent = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric' });
 
 // ---------- navigation ----------
 const loaders = { overview: loadOverview, stats: loadStats, chat: () => loadChat(), fun: loadFun, profile: loadProfile, settings: loadSettings };
 function showTab(tab) {
+  const changed = currentTab !== tab;
   currentTab = tab;
-  $$('.nav button').forEach((x) => x.classList.toggle('active', x.dataset.tab === tab));
+  $$('.nav button').forEach((x) => {
+    const active = x.dataset.tab === tab;
+    x.classList.toggle('active', active);
+    if (active) x.setAttribute('aria-current', 'page');
+    else x.removeAttribute('aria-current');
+  });
   $$('.tab').forEach((s) => s.classList.toggle('hidden', s.id !== `tab-${tab}`));
   const [title, sub] = PAGES[tab];
   $('#page-title').textContent = title;
   $('#page-sub').textContent = sub;
   if (location.hash !== `#${tab}`) history.replaceState(null, '', `#${tab}`);
+  if (changed) window.scrollTo(0, 0);
   guard(loaders[tab])();
   updateVideoWanted();
 }
@@ -180,6 +188,7 @@ function connect() {
   ws.onclose = async () => {
     $('#conn-dot').classList.remove('ok');
     $('#conn-text').textContent = 'Mất kết nối, đang thử lại…';
+    renderLamp(null);
     try { if ((await fetch('/api/parent/overview')).status === 401) return toLogin(); } catch (e) { /* offline */ }
     setTimeout(connect, 3000);
   };
@@ -188,9 +197,17 @@ function connect() {
     if (m.type === 'state') applyState(m.state);
     else if (m.type === 'vision') drawVision(m);
     else if (m.type === 'event') addEvent({ t: m.t, kind: m.kind, data: m.data });
+    else if (m.type === 'toast') toast(m.text);
   };
 }
-const send = (o) => ws && ws.readyState === 1 && ws.send(JSON.stringify(o));
+function send(message) {
+  if (ws?.readyState !== WebSocket.OPEN) {
+    toast('Mất kết nối với Lumi. Hãy thử lại sau.');
+    return false;
+  }
+  ws.send(JSON.stringify(message));
+  return true;
+}
 const tag = (text, level = '', ic = null) => el('span', { className: `tag ${level}` }, ic ? icon(ic) : null, text);
 
 function renderDevices(s) {
@@ -200,7 +217,8 @@ function renderDevices(s) {
     ['Camera AI', s.vision.online ? `${s.vision.fps || 0} FPS` : 'Ngoại tuyến', s.vision.online ? 'ok' : 'bad'],
     ['Micro', ...v],
     ['Giọng nói', tts.split(' · ')[0], ttsLvl],
-    ['Đèn', s.lamp.connected ? (s.lamp.estimated ? 'ESP32 · ước tính' : 'ESP32') : 'Giả lập', s.lamp.connected ? 'ok' : 'warn'],
+    ['Đèn', s.lamp.connected ? (s.lamp.estimated ? 'ESP32 · ước tính' : 'ESP32')
+      : s.lamp.simulated ? 'Giả lập' : 'Chưa kết nối', s.lamp.connected ? 'ok' : 'warn'],
     ['Trò chuyện AI', s.llm ? 'Sẵn sàng' : 'Chưa có khóa', s.llm ? 'ok' : 'warn'],
   ];
   const make = () => rows.map(([name, val, lvl]) => el('li', {},
@@ -234,6 +252,7 @@ function renderHero(s) {
   }
   if (s.speaking) tags.push(tag('Lumi đang nói', '', 'speaker'));
   else if (s.listening) tags.push(tag('Lumi đang nghe', '', 'chat'));
+  else if (s.speech_preparing) tags.push(tag('Lumi đang chuẩn bị trả lời', '', 'chat'));
   tags.push(tag(s.lamp.power ? `Đèn ${s.lamp.brightness}%` : 'Đèn tắt', '', 'bulb'));
   const APP_VI = { books: 'Sách nói', music: 'Nghe nhạc', videos: 'Xem video', words: 'Học từ mới', games: 'Trò chơi tiếng Anh' };
   if (s.media) tags.push(tag(`${s.media.paused ? 'Tạm dừng' : s.media.kind === 'books' ? 'Đang nghe truyện' : 'Đang phát nhạc'}: ${s.media.title}`, '', 'speaker'));
@@ -268,7 +287,6 @@ function renderToday(s) {
 
 function applyState(s) {
   state = s;
-  $('#title').textContent = s.child ? `${s.name} & ${s.child}` : s.name;
   renderDevices(s);
   renderHero(s);
   renderToday(s);
@@ -277,14 +295,35 @@ function applyState(s) {
   w.classList.toggle('hidden', !s.watchers);
   w.querySelector('span').textContent = `${s.watchers} đang xem camera`;
 
-  $('#p-power').checked = !!s.lamp.power;
-  if (document.activeElement !== $('#p-bright')) $('#p-bright').value = s.lamp.brightness;
-  $('#p-bright-val').textContent = `${s.lamp.brightness}%`;
-  $$('.p-mode').forEach((b) => b.classList.toggle('active', b.dataset.mode === s.lamp.mode));
-  $('#lamp-src').textContent = s.lamp.connected
-    ? (s.lamp.estimated ? 'Trạng thái đèn được ước tính (đèn cảm ứng gốc).' : '')
-    : 'Chưa nối ESP32: điều khiển đang chạy chế độ giả lập.';
+  renderLamp(s);
   updateAiOff();
+}
+
+let editingBrightness = false;
+function renderLamp(s) {
+  const busy = s?.lamp_feedback?.phase === 'working';
+  for (const control of $$('#p-power, #p-bright, .p-mode')) control.disabled = !s || busy;
+  const feedback = $('#parent-lamp-feedback');
+  const detail = s?.lamp_feedback;
+  const text = s ? detail?.text : 'Mất kết nối với Lumi.';
+  feedback.classList.toggle('hidden', !text);
+  feedback.dataset.phase = s ? detail?.phase || '' : 'error';
+  if (feedback.textContent !== (text || '')) feedback.textContent = text || '';
+  if (!s) return;
+  const lamp = s.lamp;
+  $('#p-power').checked = !!lamp.power;
+  if (!editingBrightness || busy) {
+    $('#p-bright').value = lamp.brightness;
+    $('#p-bright-val').textContent = `${lamp.brightness}%`;
+  }
+  $$('.p-mode').forEach((b) => {
+    const active = lamp.power && b.dataset.mode === lamp.mode;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-pressed', String(active));
+  });
+  $('#lamp-src').textContent = lamp.connected
+    ? (lamp.estimated ? 'Độ sáng và màu đèn được ước tính.' : '')
+    : lamp.simulated ? 'Đang dùng đèn giả lập.' : 'ESP32 chưa kết nối.';
 }
 setInterval(() => { if (state && state.study) renderHero(state); }, 20000);
 
@@ -510,9 +549,20 @@ async function loadOverview() {
   renderEvents();
 }
 
-$('#p-power').onchange = (e) => send({ type: 'lamp', power: e.target.checked });
-$('#p-bright').oninput = (e) => { $('#p-bright-val').textContent = `${e.target.value}%`; };
-$('#p-bright').onchange = (e) => send({ type: 'lamp', brightness: Number(e.target.value) });
+$('#p-power').onchange = (e) => {
+  const requested = e.target.checked;
+  e.target.checked = !!state?.lamp.power;
+  send({ type: 'lamp', power: requested });
+};
+$('#p-bright').oninput = (e) => {
+  editingBrightness = true;
+  $('#p-bright-val').textContent = `${e.target.value}%`;
+};
+$('#p-bright').onchange = (e) => {
+  editingBrightness = false;
+  if (!send({ type: 'lamp', brightness: Number(e.target.value), silent: true })) renderLamp(state);
+};
+$('#p-bright').onpointercancel = () => { editingBrightness = false; renderLamp(state); };
 $$('.p-mode').forEach((b) => { b.onclick = () => send({ type: 'lamp', mode: b.dataset.mode }); });
 $('#p-study').onclick = () => state && send({ type: 'study', on: !state.study });
 $('#p-calib').onclick = () => { send({ type: 'calibrate' }); toast('Lumi sẽ nhắc con ngồi thẳng để ghi nhớ tư thế'); };
@@ -668,7 +718,8 @@ const voiceBody = () => ({
 });
 
 async function loadSettings() {
-  const s = await api('settings');
+  const [s, { profile }] = await Promise.all([api('settings'), api('profile')]);
+  $('#settings-name').value = profile.name || '';
   const v = s.voice || {};
   $('#v-style').value = v.voice_style ?? 'male';
   $('#v-vol').value = v.volume_boost_db ?? 12;
@@ -692,6 +743,13 @@ async function loadSettings() {
     }))));
   $('#baseline').textContent = s.baseline ? '✓ Đã ghi nhớ tư thế chuẩn của con.' : 'Chưa ghi nhớ tư thế chuẩn: bấm "Ghi nhớ tư thế" ở Tổng quan khi con ngồi thẳng.';
 }
+$('#settings-name-form').onsubmit = guard(async (event) => {
+  event.preventDefault();
+  const name = $('#settings-name');
+  const saved = await api('profile', { method: 'PATCH', body: JSON.stringify({ name: name.value }) });
+  name.value = saved.profile.name;
+  toast('Đã lưu tên học sinh.');
+});
 $('#settings-save').onclick = guard(async () => {
   const body = { rules: {}, lamp: {}, llm: {}, fun: {}, voice: voiceBody() };
   $$('#settings-form [name]').forEach((i) => {

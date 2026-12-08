@@ -41,7 +41,11 @@ export function initApps({ send }) {
     noticeTimer = setTimeout(() => notice.classList.add('hidden'), 2400);
   }
 
-  const api = async (path) => (await fetch(path, { cache: 'no-store' })).json();
+  async function api(path) {
+    const response = await fetch(path, { cache: 'no-store' });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return response.json();
+  }
   const speak = (parts, caption = true) => send({ type: 'speak', parts, caption, interrupt: true });
   const speakWait = (parts, ms) => { speak(parts); return new Promise((r) => setTimeout(r, ms)); };
   const sfx = (name) => send({ type: 'sfx', name });
@@ -62,12 +66,23 @@ export function initApps({ send }) {
     view = id;
     root.classList.remove('hidden');
     title.textContent = TITLES[id] || 'Góc vui học';
-    $('#apps-back').textContent = id === 'home' ? '✕' : '←';
+    const back = $('#apps-back');
+    back.textContent = id === 'home' ? '✕' : '←';
+    back.setAttribute('aria-label', id === 'home' ? 'Đóng Góc vui học' : 'Quay lại Góc vui học');
     send({ type: 'app', app: id === 'home' ? null : id });
     body.replaceChildren();
     player.replaceChildren();
     body.scrollTop = 0;
-    ({ home: renderHome, books: renderBooks, music: renderMusic, videos: renderVideos, words: renderTopics, games: renderGames }[id] || renderHome)();
+    const render = { home: renderHome, books: renderBooks, music: renderMusic, videos: renderVideos,
+      words: renderTopics, games: renderGames }[id] || renderHome;
+    const loading = h('p', 'apps-note', 'Đang tải…');
+    body.append(loading);
+    Promise.resolve().then(render).then(() => loading.remove()).catch(() => {
+      if (!loading.isConnected) return;
+      const retry = h('button', null, 'Thử lại');
+      retry.onclick = () => open(id);
+      body.replaceChildren(h('p', 'apps-note', 'Chưa tải được nội dung.'), retry);
+    });
   }
   function close() {
     closeVideo(false);
@@ -213,7 +228,7 @@ export function initApps({ send }) {
   function displayVolume(value) {
     if (!Number.isFinite(value)) return;
     root.querySelectorAll('.media-volume').forEach((group) => updateVolume(group, value));
-    if (video) video.volume = value / 100;
+    if (video) video.volume = (value / 100) * (state?.speaking ? 0.2 : 1);
   }
 
   root.addEventListener('click', (event) => {
@@ -302,7 +317,7 @@ export function initApps({ send }) {
     video.src = v.src;
     video.autoplay = true;
     video.playsInline = true;
-    video.volume = Math.min(1, (state?.fun?.volume ?? 70) / 100);
+    video.volume = Math.min(1, (state?.fun?.volume ?? 70) / 100) * (state?.speaking ? 0.2 : 1);
     const bar = h('div', 'vbar');
     const tog = h('button', 'video-toggle', 'Phát');
     const time = h('span', 'vtime', '');
@@ -323,9 +338,19 @@ export function initApps({ send }) {
       time.textContent = `${fmt(video.currentTime)} / ${fmt(video.duration)}`;
     };
     seek.oninput = () => { if (video.duration) video.currentTime = (seek.value / 1000) * video.duration; };
-    tog.onclick = () => (video.paused ? video.play() : video.pause());
+    tog.onclick = () => {
+      if (video.paused) resumeVideo();
+      else video.pause();
+    };
     video.onclick = tog.onclick;
     closeB.onclick = () => closeVideo();
+  }
+
+  function resumeVideo() {
+    const current = video;
+    current.play().catch(() => {
+      if (video === current) current.closest('.vplayer').querySelector('.vtime').textContent = 'Chưa phát được video';
+    });
   }
 
   function closeVideo(report = true) {
@@ -593,7 +618,7 @@ export function initApps({ send }) {
         displayVolume(msg.volume);
       } else if (msg.type === 'media_cmd' && video) {
         if (msg.action === 'pause') video.pause();
-        else if (msg.action === 'resume') video.play();
+        else if (msg.action === 'resume') resumeVideo();
         else if (msg.action === 'stop') closeVideo();
       } else if (msg.type === 'media_cmd' && msg.action === 'stop' && view === 'videos') {
         closeVideo();

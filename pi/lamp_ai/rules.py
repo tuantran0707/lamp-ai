@@ -100,6 +100,7 @@ class RuleEngine:
         self.c = {**DEFAULT_RULES, **(cfg or {})}
         self.baseline = baseline
         self.study = False
+        self.study_rest = False
         self.calib: dict | None = None
         self.flags = {k: Smoother(3.0) for k in POSTURE_TYPES}
         self.phone = Smoother(2.0)
@@ -122,6 +123,15 @@ class RuleEngine:
 
     def set_study(self, on: bool, t: float | None = None) -> None:
         self.study = on
+        self.set_study_rest(False)
+        self.calib = None
+        self.last_alert = {k: v for k, v in self.last_alert.items() if k == "dark"}
+        self.last_any_alert = -1e9
+        if on:
+            self.stats["sessions"] += 1
+
+    def set_study_rest(self, resting: bool) -> None:
+        self.study_rest = resting
         self.calib = None
         for sm in self.flags.values():
             sm.reset()
@@ -129,10 +139,6 @@ class RuleEngine:
         self.good_since = None
         self.active_study_s = 0.0
         self.left_announced = False
-        self.last_alert = {k: v for k, v in self.last_alert.items() if k == "dark"}
-        self.last_any_alert = -1e9
-        if on:
-            self.stats["sessions"] += 1
 
     def start_calibration(self, t: float | None = None) -> None:
         t = time.time() if t is None else t
@@ -154,7 +160,7 @@ class RuleEngine:
         if present:
             if self.absent_since is not None:
                 away = t - self.absent_since
-                if self.study and self.left_announced:
+                if self.study and not self.study_rest and self.left_announced:
                     ev.append(Event("returned", {"away_s": round(away)}))
                 elif not self.study and away >= c["greet_after_absent_min"] * 60:
                     ev.append(Event("greet"))
@@ -164,7 +170,7 @@ class RuleEngine:
         else:
             if self.absent_since is None:
                 self.absent_since = t
-            elif self.study and not self.left_announced and t - self.absent_since >= c["absent_seconds"]:
+            elif self.study and not self.study_rest and not self.left_announced and t - self.absent_since >= c["absent_seconds"]:
                 self.left_announced = True
                 ev.append(Event("left"))
 
@@ -191,7 +197,7 @@ class RuleEngine:
             phones = []
         phone_on = self.phone.update(present and phone_use(phones, kp, m, fw, fh), t)
 
-        if self.study and present:
+        if self.study and not self.study_rest and present:
             st = self.stats
             st["study_s"] += dt
             self.active_study_s += dt
@@ -221,7 +227,7 @@ class RuleEngine:
                 st["praise"] += 1
                 self.good_since = t
                 can_alert = False
-            if (can_alert and self.active_study_s >= c["break_after_min"] * 60
+            if (not c.get("pomodoro") and can_alert and self.active_study_s >= c["break_after_min"] * 60
                     and self._cooled("break", t, c["break_repeat_min"] * 60)):
                 ev.append(self._alert("break", t, data={"minutes": int(self.active_study_s // 60)}))
         else:

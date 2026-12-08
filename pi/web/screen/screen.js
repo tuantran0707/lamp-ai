@@ -27,12 +27,15 @@ function connect() {
     else apps.onMessage(msg);
   };
   ws.onclose = () => {
+    state = null;
     face.setExpression('sleepy');
     face.setSpeaking(false);
-    $('#activity').classList.add('hidden');
+    showActivity(null);
+    updateBadge();
+    for (const control of $$('.lamp button, .lamp input, .modes button, #btn-study')) control.disabled = true;
     $('#btn-talk').classList.remove('on');
     $('#talk-label').textContent = 'Nói chuyện';
-    setChip('#chip-ai', 'off');
+    for (const id of ['cam', 'mic', 'lamp', 'ai']) setChip(`#chip-${id}`, 'off', 'Mất kết nối với Lumi');
     setTimeout(connect, 2000);
   };
 }
@@ -56,10 +59,11 @@ function applyState(s) {
   state = s;
   apps.onState(s);
   face.setExpression(s.face);
-  face.setSpeaking(s.lamp_feedback ? s.lamp_reply_playing : s.speaking);
+  face.setSpeaking(s.speaking && !s.listening);
   setChip('#chip-cam', s.vision.online ? 'ok' : 'off');
   setChip('#chip-mic', s.voice === 'ready' ? 'ok' : s.voice === 'ready_no_wake' ? 'warn' : 'off');
-  setChip('#chip-lamp', s.lamp.connected ? 'ok' : 'warn', s.lamp.connected ? 'ESP32' : 'Chế độ giả lập');
+  setChip('#chip-lamp', s.lamp.connected ? 'ok' : 'warn', s.lamp.connected ? 'ESP32'
+    : s.lamp.simulated ? 'Đèn giả lập' : 'ESP32 chưa kết nối');
   setChip('#chip-ai', s.llm ? 'ok' : 'warn');
   $('#chip-watch').classList.toggle('hidden', !s.watchers);
 
@@ -78,12 +82,13 @@ function applyState(s) {
   $('#btn-study-light').classList.toggle('active', isStudyLight);
 
   const study = $('#btn-study');
+  study.disabled = false;
   study.classList.toggle('on', s.study);
   $('#study-label').textContent = s.study ? 'Kết thúc học' : 'Bắt đầu học';
   greetName = s.child || '';
   $('#btn-talk').classList.toggle('on', s.listening);
   $('#talk-label').textContent = s.voice_phase === 'arming' ? 'Chuẩn bị nghe'
-    : s.listening ? 'Đang nghe' : 'Nói chuyện';
+    : s.listening ? 'Đang nghe' : s.voice_phase === 'processing' && !s.speaking ? 'Đang xử lý' : 'Nói chuyện';
   showActivity(s);
   updateBadge();
 }
@@ -99,16 +104,22 @@ const voiceActivity = {
 
 function showActivity(s) {
   const el = $('#activity');
-  const voice = voiceActivity[s.voice_phase];
-  const lamp = s.lamp_feedback;
+  const voice = voiceActivity[s?.voice_phase];
+  const lamp = s?.lamp_feedback;
   let activity;
-  if (voice && s.voice_phase !== 'processing') {
+  if (!s) {
+    activity = ['error', '!', 'Mất kết nối với Lumi'];
+  } else if (voice && s.voice_phase !== 'processing') {
     activity = [s.voice_phase, ...voice];
   } else if (lamp) {
     const icon = { working: '…', done: '✓', error: '!' }[lamp.phase];
     activity = [s.lamp_reply_playing && lamp.phase === 'done' ? 'speaking' : lamp.phase,
       s.lamp_reply_playing ? '🔊' : icon, lamp.text];
-  } else if (voice && !s.speaking) {
+  } else if (s.speaking) {
+    activity = ['speaking', '🔊', 'Lumi đang nói'];
+  } else if (s.speech_preparing) {
+    activity = ['processing', '…', 'Lumi đang chuẩn bị trả lời'];
+  } else if (voice) {
     activity = [s.voice_phase, ...voice];
   }
   el.classList.toggle('hidden', !activity);
@@ -132,6 +143,14 @@ function updateBadge() {
     return;
   }
   badge.classList.remove('calib');
+  const timer = state.pomodoro;
+  if (timer?.endsAt) {
+    const time = Math.max(0, Math.ceil(timer.endsAt - Date.now() / 1000));
+    const minutes = String(Math.floor(time / 60)).padStart(2, '0');
+    const seconds = String(time % 60).padStart(2, '0');
+    badge.textContent = `${timer.phase === 'rest' ? 'Nghỉ giải lao' : 'Tập trung'} · ${minutes}:${seconds}`;
+    return;
+  }
   const sec = Math.max(0, Math.floor(Date.now() / 1000 - (state.study_since || Date.now() / 1000)));
   const mm = String(Math.floor(sec / 60)).padStart(2, '0');
   const ss = String(sec % 60).padStart(2, '0');
@@ -177,7 +196,7 @@ $('#btn-talk').onclick = () => {
   if (state && state.voice.startsWith('ready')) send({ type: 'talk' });
   else openChat();
 };
-$('#face').onclick = () => (state && state.speaking ? send({ type: 'stop' }) : send({ type: 'poke' }));
+$('#face').onclick = () => (state?.speaking || state?.speech_preparing ? send({ type: 'stop' }) : send({ type: 'poke' }));
 
 // ---------- keyboard chat ----------
 function openChat() {
@@ -190,13 +209,23 @@ function closeChat() {
 }
 $('#btn-keyboard').onclick = openChat;
 $('#chat-close').onclick = closeChat;
-$$('.quick button').forEach((b) => { b.onclick = () => { send({ type: 'chat', text: b.dataset.q }); closeChat(); }; });
-$('#chat-form').onsubmit = (e) => {
-  e.preventDefault();
-  const text = $('#chat-input').value.trim();
-  if (text) send({ type: 'chat', text });
+$('#chat-modal').addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { closeChat(); $('#btn-keyboard').focus(); }
+});
+function submitChat(text) {
+  if (!text) return;
+  if (!send({ type: 'chat', text })) {
+    $('#chat-error').textContent = 'Lumi đang mất kết nối. Bạn thử gửi lại sau nhé.';
+    return;
+  }
+  $('#chat-error').textContent = '';
   $('#chat-input').value = '';
   closeChat();
+}
+$$('.quick button').forEach((b) => { b.onclick = () => submitChat(b.dataset.q); });
+$('#chat-form').onsubmit = (e) => {
+  e.preventDefault();
+  submitChat($('#chat-input').value.trim());
 };
 
 // ---------- clock ----------

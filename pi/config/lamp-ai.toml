@@ -10,7 +10,11 @@ lamp_name = "Lumi"
 host = "0.0.0.0"
 port = 8080                       # screen UI: /screen/   parent dashboard: /parent/
 parent_user = "parent"            # password = PARENT_PASSWORD in secrets.env
+legacy_parent = false             # temporary LAN dashboard only, for migration
 stream_port = 8889                # MediaMTX WebRTC port (video in the parent dashboard)
+
+[cloud]
+url = ""                          # public HTTPS origin of parent-web, or set LUMI_CLOUD_URL
 
 # ---------------- camera + stream ----------------
 [camera]
@@ -86,6 +90,7 @@ wake_phrases = ["lu mi ơi", "đèn ơi"]
 wake_min_conf = 0.6
 command_min_conf = 0.75
 listen_timeout_s = 6
+end_silence_s = 0.75               # wait for a brief pause before processing the utterance
 max_utterance_s = 12
 stt = "auto"                      # auto (Azure if key, else Vosk offline) | azure | vosk
 tts = "auto"                      # auto: Azure > Piper > espeak | gemini: requires LUMI_GEMINI_TTS_KEY, falls back to Piper

@@ -36,18 +36,29 @@ def yuv420_to_rgb(arr: np.ndarray, w: int, h: int) -> np.ndarray:
 
 
 class Letterbox:
-    """Nearest-neighbour resize into a square model input, keeping the aspect ratio."""
+    """Resize into a square model input while preserving the camera aspect ratio."""
 
     def __init__(self, w: int, h: int, size: int):
         scale = size / max(w, h)
         self.size, self.nw, self.nh = size, round(w * scale), round(h * scale)
         self.ox, self.oy = (size - self.nw) // 2, (size - self.nh) // 2
-        self.ys = np.minimum((np.arange(self.nh) / scale).astype(int), h - 1)
-        self.xs = np.minimum((np.arange(self.nw) / scale).astype(int), w - 1)
+        self.y0, self.y1, dy = self._axis(h, self.nh)
+        self.x0, self.x1, dx = self._axis(w, self.nw)
+        self.dy, self.dx = dy[:, None, None], dx[None, :, None]
+
+    @staticmethod
+    def _axis(length: int, resized: int):
+        coord = np.clip((np.arange(resized, dtype=np.float32) + 0.5) * (length / resized) - 0.5,
+                        0, length - 1)
+        lo = coord.astype(np.intp)
+        return lo, np.minimum(lo + 1, length - 1), (coord - lo).astype(np.float32)
 
     def apply(self, rgb: np.ndarray) -> np.ndarray:
         out = np.zeros((self.size, self.size, 3), np.uint8)
-        out[self.oy:self.oy + self.nh, self.ox:self.ox + self.nw] = rgb[self.ys[:, None], self.xs[None, :]]
+        left, right = rgb[:, self.x0], rgb[:, self.x1]
+        horizontal = left * (1 - self.dx) + right * self.dx
+        out[self.oy:self.oy + self.nh, self.ox:self.ox + self.nw] = (
+            horizontal[self.y0] * (1 - self.dy) + horizontal[self.y1] * self.dy + 0.5)
         return out
 
     def to_frame(self, y: float, x: float) -> tuple[float, float]:
@@ -70,17 +81,23 @@ def _to_input(img: np.ndarray, dtype) -> np.ndarray:
     return img.astype(dtype)[None]
 
 
+def _output_tensor(interpreter, detail: dict) -> np.ndarray:
+    data = interpreter.get_tensor(detail["index"])
+    scale, zero = detail.get("quantization", (0, 0))
+    return (data.astype(np.float32) - zero) * scale if scale else data
+
+
 class PoseModel:
     def __init__(self, path: str, threads: int):
         self.it = _interpreter(path, threads)
         self.inp = self.it.get_input_details()[0]
         self.size = int(self.inp["shape"][1])
-        self.out = self.it.get_output_details()[0]["index"]
+        self.out = self.it.get_output_details()[0]
 
     def run(self, img: np.ndarray) -> np.ndarray:
         self.it.set_tensor(self.inp["index"], _to_input(img, self.inp["dtype"]))
         self.it.invoke()
-        return self.it.get_tensor(self.out).reshape(-1, 3)[:17]  # (17, 3): y, x, score
+        return _output_tensor(self.it, self.out).reshape(-1, 3)[:17]  # (17, 3): y, x, score
 
 
 class PhoneDetector:
@@ -108,17 +125,22 @@ class PhoneDetector:
     def run(self, img: np.ndarray) -> list[tuple[list[float], float]]:
         self.it.set_tensor(self.inp["index"], _to_input(img, self.inp["dtype"]))
         self.it.invoke()
-        arrs = [self.it.get_tensor(o["index"]) for o in self.outs]
-        boxes = next(a for a in arrs if a.ndim == 3 and a.shape[-1] == 4)[0]
-        flat = [a.reshape(-1) for a in arrs if a.ndim == 2]
-        if len(flat) < 2:
+        arrs = [_output_tensor(self.it, o) for o in self.outs]
+        boxes = next((a[0] for a in arrs if a.ndim == 3 and a.shape[-1] == 4), None)
+        if boxes is None or not len(boxes):
+            return []
+        flat = [a[0] for a in arrs if a.shape == (1, len(boxes))]
+        if len(flat) != 2:
             return []
         classes, scores = flat[0], flat[1]
-        if np.all(np.mod(scores, 1) == 0) and not np.all(np.mod(classes, 1) == 0):
+        if (np.any(scores > 1) or np.any(~np.isclose(classes, np.rint(classes)))) and np.all(
+                np.isclose(scores, np.rint(scores))):
             classes, scores = scores, classes
+        count = next((int(a.item()) for a in arrs if a.shape == (1,) and np.isfinite(a.item())), len(boxes))
         out = []
-        for box, cls, sc in zip(boxes, classes, scores):
-            if sc >= self.min_score and int(cls) in self.phone_ids:
+        for box, cls, sc in zip(boxes[:max(0, count)], classes, scores):
+            if (self.min_score <= sc <= 1 and np.isfinite(cls) and int(round(float(cls))) in self.phone_ids
+                    and np.isfinite(box).all()):
                 out.append((box.tolist(), float(sc)))  # ymin, xmin, ymax, xmax (model-normalised)
         return out
 
@@ -193,13 +215,19 @@ class VisionWorker(threading.Thread):
             kp = []
             for y, x, s in self.pose.run(self.lb_pose.apply(rgb)):
                 fx, fy = self.lb_pose.to_frame(float(y), float(x))
-                kp.append([round(fx, 4), round(fy, 4), round(float(s), 3)])
+                if 0 <= fx <= 1 and 0 <= fy <= 1 and 0 <= s <= 1:
+                    kp.append([round(fx, 4), round(fy, 4), round(float(s), 3)])
+                else:
+                    kp.append([0, 0, 0])
             if self.det and t0 - last_det >= det_every:
                 last_det, det_t = t0, time.time()
                 phones = []
                 for (y0, x0, y1, x1), sc in self.det.run(self.lb_det.apply(rgb)):
                     fx0, fy0 = self.lb_det.to_frame(y0, x0)
                     fx1, fy1 = self.lb_det.to_frame(y1, x1)
+                    fx0, fy0, fx1, fy1 = (max(0.0, min(1.0, c)) for c in (fx0, fy0, fx1, fy1))
+                    if fx1 <= fx0 or fy1 <= fy0:
+                        continue
                     phones.append({"box": [round(fx0, 4), round(fy0, 4), round(fx1, 4), round(fy1, 4)],
                                    "score": round(sc, 3)})
             n += 1

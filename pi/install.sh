@@ -35,7 +35,12 @@ apt-get install -y python3-venv python3-picamera2 python3-numpy ffmpeg curl unzi
 step "Copy ứng dụng vào $APP"
 install -d "$APP" "$MODELS" "$APP/electron"
 rm -rf "$APP/lamp_ai" "$APP/web" "$APP/hooks"
-cp -r "$SRC/lamp_ai" "$SRC/web" "$SRC/hooks" "$SRC/media" "$SRC/scripts" "$APP/"
+cp -r "$SRC/lamp_ai" "$SRC/hooks" "$SRC/media" "$SRC/scripts" "$APP/"
+install -d "$APP/web"
+cp -r "$SRC/web/screen" "$SRC/web/fonts" "$APP/web/"
+if [ "${INSTALL_LEGACY_PARENT:-0}" = 1 ]; then
+  cp -r "$SRC/web/parent" "$APP/web/"
+fi
 cp "$SRC/electron/package.json" "$SRC/electron/main.js" "$SRC/electron/start.sh" "$APP/electron/"
 find "$APP/lamp_ai" -name '__pycache__' -prune -exec rm -rf {} +
 chmod 755 "$APP/hooks/viewer_hook.py" "$APP/electron/start.sh"
@@ -128,8 +133,8 @@ IP="$(hostname -I | awk '{print $1}')"
 echo
 echo "======================== XONG ========================"
 echo "Màn hình 5\":          tự mở sau khi khởi động lại (hoặc chạy $APP/electron/start.sh)"
-echo "Trang phụ huynh:      http://$IP:8080/parent/   (user: parent)"
-echo "Video trực tiếp:      http://$IP:8889/cam"
+echo "Trang phụ huynh:      cấu hình LUMI_CLOUD_URL và LUMI_DEVICE_TOKEN (parent-web/README.md)"
+echo "Màn hình Lumi:        http://$IP:8080/screen/"
 [ -n "$NEW_PASS" ] && echo "Mật khẩu phụ huynh:   $NEW_PASS   <-- hãy lưu lại"
 echo "Khóa API (Claude, Azure): sudo nano $ETC/secrets.env  rồi  sudo systemctl restart lamp-brain"
 echo "Log:                  journalctl -u lamp-brain -u lamp-camera -f"

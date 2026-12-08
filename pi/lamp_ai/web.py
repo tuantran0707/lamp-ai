@@ -21,6 +21,7 @@ import time
 
 import aiohttp
 from aiohttp import WSMsgType, web
+from .cloud import cloud_origin
 
 from .config import ROOT_DIR
 from .rules import DEFAULT_RULES
@@ -44,6 +45,8 @@ def make_app(brain, cfg: dict) -> web.Application:
     user = wcfg.get("parent_user", "parent")
     password = os.environ.get("PARENT_PASSWORD", "")
     web_root = ROOT_DIR / "web"
+    online_parent = cloud_origin(cfg.get("cloud", {}))
+    legacy_parent = wcfg.get("legacy_parent", False) and not online_parent and (web_root / "parent").is_dir()
 
     def is_local(req) -> bool:
         return (req.remote or "") in LOCAL
@@ -75,6 +78,13 @@ def make_app(brain, cfg: dict) -> web.Application:
     @web.middleware
     async def auth_mw(req, handler):
         path = req.path
+        if not legacy_parent:
+            if path in ("/parent", "/parent/", "/parent/login") and online_parent:
+                raise web.HTTPFound(online_parent)
+            if (path.startswith(("/parent", "/api/parent", "/static/parent/")) or path == "/api/login"):
+                raise web.HTTPNotFound()
+            if path == "/ws" and (not is_local(req) or req.query.get("role") == "parent"):
+                raise web.HTTPForbidden()
         if path.startswith("/api/internal") and not is_local(req):
             raise web.HTTPForbidden(text="local only")
         public = path in ("/parent/login", "/api/login")
@@ -213,7 +223,11 @@ def make_app(brain, cfg: dict) -> web.Application:
 
     async def put_profile(req):
         data = await req.json()
-        prof = brain.store.save_profile({k: data.get(k, "") for k in DEFAULT_PROFILE})
+        if not isinstance(data, dict):
+            raise web.HTTPBadRequest(text="invalid profile")
+        if req.method == "PATCH":
+            data = {**brain.store.profile(), **data}
+        prof = brain.store.save_profile(data)
         await brain.agent.end_session()  # new info is used from the next session
         await brain.broadcast_state()
         return web.json_response({"profile": prof})
@@ -395,6 +409,7 @@ def make_app(brain, cfg: dict) -> web.Application:
     r.add_get("/api/parent/logs/{kind}", logs)
     r.add_get("/api/parent/profile", get_profile)
     r.add_put("/api/parent/profile", put_profile)
+    r.add_patch("/api/parent/profile", put_profile)
     r.add_get("/api/parent/persona", get_persona)
     r.add_put("/api/parent/persona", put_persona)
     r.add_get("/api/parent/memories", get_memories)
@@ -414,5 +429,6 @@ def make_app(brain, cfg: dict) -> web.Application:
     r.add_get("/api/parent/fun", p_fun)
     r.add_post("/api/parent/media/{kind}", p_media_upload)
     r.add_delete("/api/parent/media/{id}", p_media_delete)
-    r.add_static("/static/", web_root)
+    for dirname in ("screen", "fonts", "parent") if legacy_parent else ("screen", "fonts"):
+        r.add_static(f"/static/{dirname}/", web_root / dirname)
     return app

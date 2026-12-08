@@ -50,10 +50,11 @@
     <div class="brand">
       <div class="logo" aria-hidden="true"><span></span></div>
       <div>
-        <strong id="title">Lumi</strong>
+        <strong>LUMI</strong>
         <small>Bảng điều khiển phụ huynh</small>
       </div>
     </div>
+    <button class="icon-btn mobile-logout" data-logout type="button" aria-label="Đăng xuất"><svg><use href="#i-logout"/></svg></button>
     <nav class="nav" aria-label="Điều hướng">
       <button data-tab="overview" class="active"><svg><use href="#i-home"/></svg><span>Tổng quan</span></button>
       <button data-tab="stats"><svg><use href="#i-chart"/></svg><span>Thống kê</span></button>
@@ -72,7 +73,7 @@
       </div>
       <div class="side-bottom">
         <div class="conn"><span class="dot" id="conn-dot"></span><span id="conn-text">Đang kết nối…</span></div>
-        <button class="icon-btn" id="logout" title="Đăng xuất"><svg><use href="#i-logout"/></svg></button>
+        <button class="icon-btn" data-logout type="button" aria-label="Đăng xuất"><svg><use href="#i-logout"/></svg></button>
       </div>
     </div>
   </aside>
@@ -139,11 +140,11 @@
             </div>
             <div class="card">
               <div class="card-head"><h2><svg><use href="#i-bulb"/></svg>Đèn học</h2>
-                <label class="switch" title="Bật/tắt đèn"><input type="checkbox" id="p-power"><span></span></label>
+                <label class="switch"><input type="checkbox" id="p-power" aria-label="Bật hoặc tắt đèn"><span></span></label>
               </div>
               <div class="field">
                 <div class="field-row"><span>Độ sáng</span><b id="p-bright-val">—</b></div>
-                <input id="p-bright" type="range" min="1" max="100">
+                <input id="p-bright" type="range" min="1" max="100" aria-label="Độ sáng">
               </div>
               <div class="seg" role="group" aria-label="Màu ánh sáng">
                 <button class="p-mode" data-mode="warm"><i class="sw warm"></i>Vàng</button>
@@ -151,6 +152,7 @@
                 <button class="p-mode" data-mode="cool"><i class="sw cool"></i>Trắng</button>
               </div>
               <p class="hint" id="lamp-src"></p>
+              <p id="parent-lamp-feedback" class="control-feedback hidden" role="status"></p>
             </div>
           </div>
         </div>
@@ -274,9 +276,16 @@
 
       <section id="tab-settings" class="tab hidden">
         <div class="card">
+          <div class="card-head"><h2><svg><use href="#i-user"/></svg>Hồ sơ học sinh</h2></div>
+          <form id="settings-name-form" class="form-grid">
+            <label>Tên học sinh<input id="settings-name" name="name" type="text" maxlength="500" autocomplete="off"></label>
+            <button class="btn" type="submit">Lưu tên</button>
+          </form>
+        </div>
+        <div class="card">
           <div class="card-head"><h2><svg><use href="#i-speaker"/></svg>Giọng nói &amp; âm thanh</h2><span class="badge" id="tts-badge">—</span></div>
           <div class="sliders">
-            <div class="field">
+            <div class="field voice-choice">
               <label class="field-row" for="v-style">Giọng tiếng Việt</label>
               <select id="v-style" class="select">
                 <option value="male">Giọng nam</option>
@@ -284,18 +293,16 @@
               </select>
             </div>
             <div class="field">
-              <div class="field-row"><span>Âm lượng</span><b id="v-vol-val"></b></div>
+              <div class="field-row"><label for="v-vol">Âm lượng giọng nói</label><b id="v-vol-val"></b></div>
               <input type="range" id="v-vol" min="0" max="18" step="1">
-              <small class="hint">Vẫn nhỏ ở mức cao nhất? Dùng loa có nguồn riêng, hoặc cắm loa thụ động vào cổng loa (JST) của ReSpeaker.</small>
             </div>
             <div class="field">
-              <div class="field-row"><span>Tốc độ nói</span><b id="v-speed-val"></b></div>
+              <div class="field-row"><label for="v-speed">Tốc độ nói</label><b id="v-speed-val"></b></div>
               <input type="range" id="v-speed" min="75" max="125" step="1">
             </div>
             <div class="field">
-              <div class="field-row"><span>Cao độ giọng</span><b id="v-pitch-val"></b></div>
+              <div class="field-row"><label for="v-pitch">Cao độ giọng</label><b id="v-pitch-val"></b></div>
               <input type="range" id="v-pitch" min="90" max="125" step="1">
-              <small class="hint">Cao hơn: giọng trong và nhẹ nhàng hơn.</small>
             </div>
           </div>
           <div class="btns">

@@ -16,11 +16,13 @@ from pathlib import Path
 from aiohttp import web
 
 from . import commands, phrases
+from .cloud import ParentCloud
 from .config import ROOT_DIR, load_config, section
 from .english import English
 from .lamp import LampBridge, LampCommandError
 from .llm import ChatAgent
 from .media import KIND_LABEL, AudioPlayer, Library
+from .pomodoro import Pomodoro
 from .rules import Event, RuleEngine, merge_stats
 from .speech import STT, TTS, Player, make_beep, make_tones
 from .store import Store, today
@@ -49,6 +51,9 @@ class Brain:
         settings = self.store.settings()
         self.rules_cfg = {**section(cfg, "rules"), **settings.get("rules", {})}
         self.engine = RuleEngine(self.rules_cfg, settings.get("baseline"))
+        self.pomodoro = Pomodoro(settings.get("pomodoro"))
+        self.engine.c["pomodoro"] = True
+        self.cloud = ParentCloud(self, section(cfg, "cloud"))
         self.today = today()
         self.engine.stats = merge_stats(self.store.stats(self.today))
         self.lamp_cfg = {**section(cfg, "lamp"), **settings.get("lamp", {})}
@@ -56,6 +61,7 @@ class Brain:
         vcfg = {**section(cfg, "voice"), **settings.get("voice", {})}
         self.tts = TTS(vcfg, self.store.dir / "tts_cache")
         self._interrupted = False
+        self._speech_pending: asyncio.Task | None = None
         self.player = Player(vcfg)
         self.voice = VoiceService(vcfg, self)
         self.stt = STT(vcfg, lambda: self.voice.model)
@@ -68,6 +74,7 @@ class Brain:
         self._feedback_clear: asyncio.TimerHandle | None = None
         self.lamp_reply_playing = False
         self.speaking = False
+        self.speech_preparing = False
         self.face = "idle"
         self.study_since: float | None = None
         self.vision_t = 0.0
@@ -99,6 +106,8 @@ class Brain:
         await self.lamp.start()
         await self.voice.start()
         self._tasks.append(asyncio.create_task(self._housekeeping()))
+        if self.cloud.origin:
+            self._tasks.append(asyncio.create_task(self.cloud.run()))
         self.restart_prewarm()
         log.info("brain started (llm=%s, tts=%s, stt=%s)", self.agent.available, self.tts.provider, self.stt.provider)
 
@@ -120,6 +129,7 @@ class Brain:
             await asyncio.sleep(2)
             try:
                 now = time.time()
+                await self._advance_study()
                 online = self.vision_online()
                 if online != vision_online:
                     vision_online = online
@@ -172,8 +182,11 @@ class Brain:
         return {
             "name": self.name, "child": self.child_name(),
             "face": "listening" if self.voice.listening else self.face, "speaking": self.speaking,
+            "speech_preparing": self.speech_preparing,
             "study": self.engine.study, "study_since": self.study_since,
-            "lamp": self.lamp.state, "study_light": self.study_light(),
+            "pomodoro": self.pomodoro.state(),
+            "lamp": {**self.lamp.state, "simulated": self.lamp_cfg.get("port") == "sim"},
+            "study_light": self.study_light(),
             "voice": self.voice.status, "listening": self.voice.listening,
             "voice_phase": self.voice.phase, "lamp_feedback": self.lamp_feedback,
             "lamp_reply_playing": self.lamp_reply_playing,
@@ -234,7 +247,9 @@ class Brain:
                     self._video_paused_for_voice = True
                     await self.broadcast({"type": "media_cmd", "action": "pause"})
             if self.player.available:
-                await self.player.play(self.beep)
+                async with self.speech_lock:
+                    if self.voice.listening and self.voice.listen_started == requested_at:
+                        await self.player.play(self.beep)
         finally:
             self.voice.begin_capture(requested_at)
 
@@ -298,7 +313,7 @@ class Brain:
         text = phrases.pick(key, name, **{k: v for k, v in ev.data.items() if k != "type"})
         if not text:
             return
-        if kind in ALERT_KINDS and self.speaking:
+        if kind in ALERT_KINDS and self.speech_lock.locked():
             return  # never queue alerts behind ongoing speech
         await self.say(text, expr=EVENT_EXPR.get(kind, "speaking"))
 
@@ -310,43 +325,75 @@ class Brain:
             chunks = [("vi", text)]
         else:
             chunks = [(lang if lang in ("vi", "en") else "vi", str(s)) for lang, s in text if str(s).strip()]
+        chunks = [(lang, s.strip()) for lang, s in chunks if s.strip()]
         if not chunks:
             return
         shown = " ".join(s for _, s in chunks)
         async with self.speech_lock:
-            self.speaking = self.voice.speaking = True
-            self.face = expr
-            if caption and on_playback is None:
-                await self.broadcast({"type": "caption", "who": "lumi", "text": shown})
-            await self.broadcast_state()
             self._interrupted = False
+            self.speech_preparing = True
+            self.face = "thinking"
             pending: asyncio.Task | None = None
-            await self.audio.hold()   # music / audiobook pauses while Lumi talks
+            held_audio = False
+            started = False
+
+            async def playback_started() -> None:
+                nonlocal started
+                if self._interrupted:
+                    self.player.stop()
+                    return
+                if started:
+                    return
+                started = True
+                self.speech_preparing = False
+                self.speaking = self.voice.speaking = True
+                self.face = expr
+                if on_playback is not None:
+                    await on_playback()
+                else:
+                    await self.broadcast_state()
+                if caption:
+                    await self.broadcast({"type": "caption", "who": "lumi", "text": shown})
+
             try:
+                await self.broadcast_state()
+                if self._interrupted:
+                    return
                 parts = [(lang, p) for lang, s in chunks for p in ((self.tts.split(s) or [s]) if lang == "vi" else [s])]
                 # pipeline: synthesise sentence i+1 while sentence i is playing
                 pending = asyncio.create_task(self.tts.synth(parts[0][1], parts[0][0]))
                 for i in range(len(parts)):
+                    self._speech_pending = pending
                     wav = await pending
                     pending = (asyncio.create_task(self.tts.synth(parts[i + 1][1], parts[i + 1][0]))
                                if i + 1 < len(parts) else None)
+                    self._speech_pending = pending
                     if self._interrupted:
                         break
                     if wav and self.player.available:
-                        if on_playback is not None and i == 0:
-                            await self.player.play(wav, on_start=on_playback)
-                        else:
-                            await self.player.play(wav)
-                    else:
-                        await asyncio.sleep(min(8.0, 1.0 + len(parts[i][1]) * 0.05))
+                        if not held_audio:
+                            held_audio = True
+                            self.voice.speaking = True
+                            await self.audio.hold()
+                            if self._interrupted:
+                                break
+                        await self.player.play(wav, on_start=playback_started if not started else None)
                     if self._interrupted:
                         break
+                if not started and not self._interrupted and caption:
+                    await self.broadcast({"type": "caption", "who": "lumi", "text": shown})
+            except asyncio.CancelledError:
+                if not self._interrupted or asyncio.current_task().cancelling():
+                    raise
             except Exception:
                 log.exception("say failed")
             finally:
                 if pending and not pending.done():
                     pending.cancel()
-                await self.audio.release()
+                self._speech_pending = None
+                if held_audio:
+                    await self.audio.release()
+                self.speech_preparing = False
                 self.speaking = self.voice.speaking = False
                 away = self.engine.study and self.vision_online() and not self.engine.snapshot["present"]
                 self.face = "sleepy" if away else after
@@ -354,6 +401,8 @@ class Brain:
 
     def stop_speaking(self) -> None:
         self._interrupted = True
+        if self._speech_pending is not None:
+            self._speech_pending.cancel()
         self.player.stop()
 
     def restart_prewarm(self) -> None:
@@ -411,7 +460,7 @@ class Brain:
                 await self.broadcast_state()
 
     async def _wait_quiet(self) -> None:
-        while (self.speaking or self.voice.listening or self.voice.state == "busy"
+        while (self.speech_lock.locked() or self.voice.listening or self.voice.state == "busy"
                or (self.lamp_feedback or {}).get("phase") == "working"):
             await asyncio.sleep(1)
 
@@ -480,7 +529,7 @@ class Brain:
         self.lamp_feedback = None
         self._spawn(self.broadcast_state())
 
-    async def run_lamp_command(self, action: dict, src: str, announce: bool = True) -> str:
+    async def run_lamp_command(self, action: dict, src: str, announce: bool = True, strict: bool = False) -> str:
         async with self._lamp_feedback_lock:
             if self._feedback_clear is not None:
                 self._feedback_clear.cancel()
@@ -497,7 +546,7 @@ class Brain:
                 working = "Đang tắt đèn…"
             elif target.get("power") is True:
                 working = "Đang bật đèn…"
-            if announce and self.speaking:
+            if announce and self.speech_lock.locked():
                 self.stop_speaking()
             self.lamp_feedback = {"phase": "working", "text": working}
             await self.broadcast_state()
@@ -551,6 +600,8 @@ class Brain:
                 self.lamp_reply_playing = False
                 self._feedback_clear = asyncio.get_running_loop().call_later(4, self._clear_lamp_feedback)
                 await self.broadcast_state()
+            if strict and not ok:
+                raise LampCommandError(key)
             return text
 
     async def exec_command(self, action: dict, heard: str = "", source: str = "voice") -> str:
@@ -618,12 +669,28 @@ class Brain:
         return json.dumps({"ok": False, "error": "unknown tool"})
 
     # ---- study mode ---------------------------------------------------------
+    async def _advance_study(self) -> None:
+        phase = self.pomodoro.tick(time.monotonic())
+        if phase is None:
+            return
+        if phase == "complete":
+            await self.set_study(False, announce=False)
+            self._spawn(self.say("Bạn đã hoàn thành buổi học rồi!", expr="happy"))
+            return
+        self.engine.set_study_rest(phase == "rest")
+        self.store.log_event("pomodoro_" + phase)
+        await self.broadcast_state()
+        message = ("Đến giờ nghỉ rồi. Mình đứng dậy và nhìn ra xa một chút nhé!"
+                   if phase == "rest" else "Hết giờ nghỉ rồi. Mình học tiếp nhé!")
+        self._spawn(self.say(message, expr="happy"))
+
     async def set_study(self, on: bool, announce: bool = True) -> None:
         if on == self.engine.study:
             return
         now, name = time.time(), self.child_name()
         if on:
             self.engine.set_study(True, now)
+            self.pomodoro.start(time.monotonic())
             self.study_since = now
             if self.lamp_cfg.get("study_light_on_start", True):
                 try:
@@ -634,12 +701,13 @@ class Brain:
             await self.broadcast_state()
             if announce:
                 await self.say(phrases.pick("study_start", name), expr="happy")
-            if self.engine.c.get("calibrate_on_study_start", True):
+            if self.engine.study and self.study_since == now and self.engine.c.get("calibrate_on_study_start", True):
                 self.engine.start_calibration(time.time())
                 await self.broadcast_state()
         else:
             minutes = int((now - self.study_since) // 60) if self.study_since else 0
             self.engine.set_study(False, now)
+            self.pomodoro.stop()
             self.study_since = None
             self.store.log_event("study_end", {"minutes": minutes})
             self.store.save_stats(self.engine.stats, self.today)
@@ -657,7 +725,7 @@ class Brain:
     def fun_status(self) -> dict:
         used = int(self.engine.stats.get("fun_s", 0) // 60)
         limit = int(self.fun_cfg.get("daily_limit_min", 45) or 0)
-        study_block = self.engine.study and not self.fun_cfg.get("allow_in_study", False)
+        study_block = self.engine.study and not self.engine.study_rest and not self.fun_cfg.get("allow_in_study", False)
         over = bool(limit) and used >= limit
         return {"used_min": used, "limit_min": limit, "study_block": study_block, "over_limit": over,
                 "volume": self.audio.volume,
@@ -788,7 +856,7 @@ class Brain:
 
     async def play_sfx(self, name: str) -> None:
         path = self.sfx.get(name)
-        if path and self.sfx_player.available and not self.speaking and not self.audio.playing:
+        if path and self.sfx_player.available and not self.speech_lock.locked() and not self.audio.playing:
             await self.sfx_player.play(path)
 
     async def on_game_result(self, data: dict) -> None:
@@ -805,7 +873,7 @@ class Brain:
 
     async def _face_later(self, expr: str, delay: float) -> None:
         await asyncio.sleep(delay)
-        if not self.speaking:
+        if not self.speech_lock.locked():
             await self.set_face(expr)
 
     # ---- UI messages ----------------------------------------------------------
@@ -832,7 +900,7 @@ class Brain:
         elif typ == "calibrate":
             self._spawn(self.calibrate())
         elif typ == "poke":
-            if not self.speaking:
+            if not self.speech_lock.locked():
                 self._spawn(self._poke())
         elif typ == "media_play":
             self._spawn(self.play_item(str(data.get("id", "")), float(data.get("start", 0) or 0)))
@@ -883,7 +951,7 @@ class Brain:
         import random
         await self.set_face(random.choice(("happy", "happy", "surprised")))
         await asyncio.sleep(1.5)
-        if not self.speaking:
+        if not self.speech_lock.locked():
             await self.set_face("idle")
 
     # ---- parent features -------------------------------------------------------

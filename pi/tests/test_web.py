@@ -19,7 +19,7 @@ AUTH = {"Authorization": "Basic " + base64.b64encode(b"parent:test-pass").decode
 
 def make_cfg(tmp_path):
     return {"general": {"data_dir": str(tmp_path), "lamp_name": "Lumi"},
-            "web": {"parent_user": "parent"}, "lamp": {"port": "sim"},
+            "web": {"parent_user": "parent", "legacy_parent": True}, "lamp": {"port": "sim"},
             "voice": {"enabled": False}, "llm": {"model": "claude-opus-5-5"}, "rules": {}}
 
 
@@ -62,6 +62,9 @@ async def _run(tmp_path):
         # profile / memories / settings
         r = await client.put("/api/parent/profile", json={"name": "Bin", "age": "9"}, headers=AUTH)
         assert (await r.json())["profile"]["name"] == "Bin"
+        r = await client.patch("/api/parent/profile", json={"name": "An"}, headers=AUTH)
+        prof = (await r.json())["profile"]
+        assert (prof["name"], prof["age"]) == ("An", "9")
         r = await client.post("/api/parent/memories", json={"text": "Thích khủng long"}, headers=AUTH)
         assert (await r.json())["notes"][0]["text"] == "Thích khủng long"
         r = await client.delete("/api/parent/memories/0", headers=AUTH)
@@ -75,7 +78,7 @@ async def _run(tmp_path):
         assert brain.engine.c["posture_bad_seconds"] == 30
 
         r = await client.get("/api/parent/overview", headers=AUTH)
-        assert (await r.json())["state"]["child"] == "Bin"
+        assert (await r.json())["state"]["child"] == "An"
         r = await client.get("/api/parent/stats?days=3", headers=AUTH)
         assert len(await r.json()) == 3
         r = await client.get("/api/parent/logs/events", headers=AUTH)

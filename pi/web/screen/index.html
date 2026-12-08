@@ -28,7 +28,7 @@
     </div>
     <div id="study-badge" class="hidden"></div>
     <div id="caption" class="hidden"></div>
-    <div id="toast" class="hidden"></div>
+    <div id="toast" class="hidden" role="status"></div>
     <div id="now-playing" class="hidden">
       <button id="np-title"></button>
       <span id="np-time"></span>
@@ -70,7 +70,7 @@
   </footer>
 </div>
 
-<div id="chat-modal" class="hidden">
+<div id="chat-modal" class="hidden" role="dialog" aria-modal="true" aria-label="Gõ lời nhắn cho Lumi">
   <div class="sheet">
     <div class="quick">
       <button data-q="Kể cho mình nghe một chuyện cười đi">Chuyện cười</button>
@@ -80,10 +80,11 @@
       <button data-q="Hôm nay mình học được bao nhiêu phút rồi?">Mình học bao lâu rồi?</button>
     </div>
     <form id="chat-form">
-      <input id="chat-input" type="text" autocomplete="off" placeholder="Nhập câu muốn nói với Lumi..." maxlength="300">
+      <input id="chat-input" type="text" autocomplete="off" aria-label="Lời nhắn" placeholder="Nhập câu muốn nói với Lumi..." maxlength="300">
       <button type="submit" class="primary">Gửi</button>
       <button type="button" id="chat-close">Đóng</button>
     </form>
+    <p id="chat-error" role="status"></p>
   </div>
 </div>
 

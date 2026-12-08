@@ -5,7 +5,9 @@ import numpy as np
 import pytest
 
 from lamp_ai.commands import match_spoken_command
+from lamp_ai.speech import vosk_result
 from lamp_ai.voice import FRAME, VoiceService
+from test_web import Brain, make_cfg
 
 
 @pytest.mark.asyncio
@@ -15,7 +17,7 @@ async def test_listening_only_accepts_audio_after_ready_prompt():
     voice.status = "ready"
     assert voice.start_listening()
     assert voice.phase == "arming"
-    frame = np.full(FRAME, 2000, dtype=np.int16)
+    frame = np.tile(np.array([-2000, 2000], dtype=np.int16), FRAME // 2)
     await voice._on_frame(frame)
     assert voice.buf == []
 
@@ -25,8 +27,35 @@ async def test_listening_only_accepts_audio_after_ready_prompt():
     voice.begin_capture(requested_at)
     assert voice.phase == "listening"
     await voice._on_frame(frame)
+    await voice._on_frame(np.full(FRAME, 2500, dtype=np.int16))  # DC offset is not speech
+    assert voice.phase == "listening"
+    await voice._on_frame(frame)
+    await voice._on_frame(frame)
     assert voice.phase == "recording"
     assert np.array_equal(voice.buf[0], frame)
+
+
+def test_vosk_keeps_words_committed_before_final_result():
+    recognizer = Mock(AcceptWaveform=Mock(return_value=True),
+                      Result=Mock(return_value='{"text":"tắt đèn","result":[{"word":"tắt","conf":0.95}]}'),
+                      FinalResult=Mock(return_value='{"text":""}'))
+    assert vosk_result(recognizer, b"audio") == {
+        "text": "tắt đèn",
+        "result": [{"word": "tắt", "conf": 0.95}],
+    }
+
+
+@pytest.mark.asyncio
+async def test_wake_confidence_does_not_hide_weak_command():
+    brain = Mock(exec_command=AsyncMock())
+    voice = VoiceService({"wake_phrases": ["lu mi ơi"]}, brain)
+    voice.status = "ready"
+    transcript = "lu mi ơi giảm độ sáng"
+    words = [{"word": w, "conf": 1 if i < 3 else 0.55} for i, w in enumerate(transcript.split())]
+    voice._on_wake_result({"text": transcript, "result": words})
+    await asyncio.sleep(0)
+    assert voice.phase == "arming"
+    brain.exec_command.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -67,3 +96,37 @@ async def test_power_command_after_truncated_lumi_wake():
 def test_inexact_power_phrase_does_not_toggle_lamp():
     assert match_spoken_command("đừng bật đèn") is None
     assert match_spoken_command("cho đèn tắt")[1] == {"lamp": {"power": False}}
+
+
+@pytest.mark.asyncio
+async def test_speech_state_and_caption_follow_playback(tmp_path):
+    brain = Brain(make_cfg(tmp_path))
+    ready = asyncio.Event()
+    allow_playback = asyncio.Event()
+    snapshots = []
+
+    async def synth(text, lang):
+        ready.set()
+        await allow_playback.wait()
+        return tmp_path / "voice.wav"
+
+    async def play(path, on_start):
+        await on_start()
+        assert brain.speaking and not brain.speech_preparing
+
+    async def broadcast(message):
+        snapshots.append(message)
+
+    brain.tts.synth = synth
+    brain.player = Mock(available=True, play=play)
+    brain.broadcast = broadcast
+    task = asyncio.create_task(brain.say("Chào bạn."))
+    await ready.wait()
+    assert brain.speech_preparing and not brain.speaking
+    assert all(m["type"] != "caption" for m in snapshots)
+    allow_playback.set()
+    await task
+
+    captions = [m["text"] for m in snapshots if m["type"] == "caption"]
+    assert captions == ["Chào bạn."]
+    assert not brain.speaking and not brain.speech_preparing

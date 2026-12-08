@@ -2,6 +2,8 @@
 
 Raspberry Pi 4 + Camera v2 + màn hình 5" + ESP32 + micro/loa (ReSpeaker Lite).
 
+Trang phụ huynh chạy riêng bằng Next.js. Xem [hướng dẫn triển khai và kết nối Pi](parent-web/README.md). Pi vẫn phục vụ màn hình cảm ứng và xử lý nhận diện tại chỗ.
+
 | Tính năng | Trạng thái | Ghi chú |
 |---|---|---|
 | Stream camera cho phụ huynh (WebRTC, có đăng nhập) | ✅ | `http://<pi>:8889/cam` |
@@ -9,7 +11,7 @@ Raspberry Pi 4 + Camera v2 + màn hình 5" + ESP32 + micro/loa (ReSpeaker Lite).
 | Nhận diện cầm điện thoại trong giờ học | ✅ | Điện thoại ở gần tay hoặc gần mặt |
 | Nhắc nghỉ giải lao, khen khi ngồi đúng, chào khi bé tới, tự tăng sáng khi tối | ✅ | |
 | Khuôn mặt robot + điều khiển đèn trên màn hình 5" (Electron) | ✅ | 8 biểu cảm |
-| Trang phụ huynh: video, AI view, thống kê, nhật ký, hồ sơ, ghi nhớ, cài đặt | ✅ | `http://<pi>:8080/parent/` |
+| Trang phụ huynh: trạng thái thiết bị, điều khiển đèn, Pomodoro, thống kê và cài đặt | ✅ | `parent-web/` trên máy chủ riêng |
 | Trò chuyện với Claude, có tính cách, hồ sơ bé, trí nhớ dài hạn | ✅ | Cần `ANTHROPIC_API_KEY` |
 | Gọi "Lu mi ơi" + lệnh offline ("bật đèn", "tăng sáng"…) | ✅ | Cần micro (ReSpeaker Lite) |
 | Giọng đọc tiếng Việt tự nhiên + nhận dạng giọng nói cloud | ✅ | Cần `AZURE_SPEECH_KEY`, nếu không có thì dùng espeak/Vosk offline |
@@ -47,7 +49,7 @@ ssh pi@<ip-pi>
 cd ~/lamp-ai && chmod +x install.sh && sudo ./install.sh
 ```
 
-Khi cài xong, script in ra **mật khẩu phụ huynh**. Sau đó điền khóa API:
+Sau khi cài xong, điền khóa API cho giọng nói và trò chuyện nếu dùng dịch vụ trực tuyến:
 
 ```bash
 sudo nano /etc/lamp-ai/secrets.env      # ANTHROPIC_API_KEY, AZURE_SPEECH_KEY, AZURE_SPEECH_REGION
@@ -70,13 +72,10 @@ Muốn cập nhật code thì chạy lại `sudo ./install.sh`. Cấu hình, kh�
 
 Câu nói tự do sẽ được gửi tới Claude. Claude cũng điều khiển được đèn khi bé nói kiểu "tối quá", "chói mắt quá".
 
-**Trang phụ huynh** `http://<pi>:8080/parent/` (user `parent`):
-- Xem video trực tiếp và khung "AI đang thấy".
-- Thống kê 7 ngày.
-- Nhật ký trò chuyện, chat thử với Lumi.
-- **Nhắn cho con:** Lumi đọc tin nhắn lên loa.
-- Hồ sơ của con, ghi nhớ của Lumi (xem, sửa, xóa), chỉnh tính cách.
-- Chỉnh độ nhạy nhắc nhở.
+**Trang phụ huynh** mở qua địa chỉ HTTPS của web sau khi triển khai.
+- Theo dõi trạng thái Pi, camera, micro và ESP32. Bật/tắt đèn, chỉnh độ sáng và màu ánh sáng.
+- Chọn lịch học Pomodoro và xem thời gian học, nhắc nhở trong tuần.
+- Nhắn để Lumi đọc trên loa. Đổi tên gọi và chọn giọng trong Cài đặt.
 
 ## Lệnh hữu ích
 
