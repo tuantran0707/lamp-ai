@@ -21,11 +21,13 @@ Mỗi cấu hình phục vụ một gia đình và một Pi. ESP32 tiếp tục 
 
 Mục Cài đặt có bốn nhóm. Hồ sơ và giọng nói có ba lựa chọn, Nhắc nhở khi học có bốn, Đèn học có bốn và Vui học có ba. Mỗi nhóm lưu riêng, Pi xác nhận sau khi ghi cấu hình.
 
-## Vercel Preview
+## Vercel
 
-Kết nối repo với Vercel, chọn framework **Next.js**, đặt **Root Directory** là `parent-web` và dùng nhánh `development` cho Preview. Giữ `main` làm Production Branch nếu đây là nhánh phát hành. Web nhận địa chỉ Preview mặc định khi bật System Environment Variables. Nếu dùng tên miền riêng, đặt `LUMI_WEB_ORIGIN` theo địa chỉ HTTPS đó.
+Khi import toàn bộ repo, để **Root Directory** là thư mục gốc. Cấu hình `vercel.json` ở gốc chọn **Next.js** và build ứng dụng trong `parent-web`. Nếu dự án Vercel đã chọn `parent-web` làm Root Directory, cấu hình trong thư mục đó cũng hoạt động. Để **Output Directory** ở mặc định của Next.js. Nhánh `main` dùng cho Production, nhánh `development` dùng cho Preview.
 
-Trong môi trường **Preview**, đặt `DATABASE_URL` trỏ đến PostgreSQL dùng thử và khai báo `LUMI_PARENT_PASSWORD`, `LUMI_SESSION_SECRET`, `LUMI_DEVICE_TOKEN`. Chạy `npm run setup` một lần với URL cơ sở dữ liệu Preview để tạo bảng trước khi đăng nhập. Nếu dùng Deployment Protection, cấu hình quyền truy cập phù hợp để Pi gọi được `/api/device/sync`. Pi nên dùng địa chỉ theo nhánh để tiếp tục đồng bộ sau lần deploy tiếp theo.
+Bật **Automatically expose System Environment Variables** để web nhận địa chỉ Vercel mặc định. Nếu dùng tên miền riêng, đặt `LUMI_WEB_ORIGIN` theo địa chỉ HTTPS đó.
+
+Trong môi trường **Production** hoặc **Preview**, đặt `DATABASE_URL` trỏ đến PostgreSQL của môi trường đó và khai báo `LUMI_PARENT_PASSWORD`, `LUMI_SESSION_SECRET`, `LUMI_DEVICE_TOKEN`. Chạy `npm run setup` một lần với URL cơ sở dữ liệu tương ứng để tạo bảng trước khi đăng nhập. Nếu dùng Deployment Protection, cấu hình quyền truy cập phù hợp để Pi gọi được `/api/device/sync`. Pi nên dùng địa chỉ cố định để tiếp tục đồng bộ sau lần deploy tiếp theo.
 
 ## Đồng bộ qua HTTP
 

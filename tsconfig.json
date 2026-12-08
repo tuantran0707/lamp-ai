@@ -1,0 +1,5 @@
+{
+  "extends": "./parent-web/tsconfig.json",
+  "include": ["app/**/*.ts", "app/**/*.tsx", "next.config.ts", "next-env.d.ts", ".next/types/**/*.ts", ".next/dev/types/**/*.ts"],
+  "exclude": ["node_modules", "parent-web/node_modules"]
+}

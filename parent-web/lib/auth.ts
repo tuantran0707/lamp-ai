@@ -38,16 +38,19 @@ function configuredOrigin() {
   return origin;
 }
 
-function vercelPreviewOrigins() {
-  if (process.env.VERCEL_ENV !== "preview") return [];
-  return [process.env.VERCEL_BRANCH_URL, process.env.VERCEL_URL]
+function vercelOrigins() {
+  if (process.env.VERCEL !== "1") return [];
+  const urls = process.env.VERCEL_ENV === "production"
+    ? [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL, process.env.VERCEL_PROJECT_PRODUCTION_URL]
+    : [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL];
+  return urls
     .filter((domain): domain is string => Boolean(domain && /^[a-z0-9.-]+\.vercel\.app$/i.test(domain)))
     .map((domain) => new URL("https://" + domain).origin);
 }
 
 export function sameOrigin(request: NextRequest) {
   const origin = request.headers.get("origin");
-  return origin !== null && [configuredOrigin()?.origin, ...vercelPreviewOrigins()].includes(origin);
+  return origin !== null && [configuredOrigin()?.origin, ...vercelOrigins()].includes(origin);
 }
 
 export function parentAuthorized(request: NextRequest) {

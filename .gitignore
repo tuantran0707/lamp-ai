@@ -5,3 +5,10 @@ __pycache__/
 venv/
 *.env
 !*.env.example
+/.next/
+/.vercel/
+/next-env.d.ts
+/node_modules/
+/public/fonts/
+/.env*
+/*.tsbuildinfo
