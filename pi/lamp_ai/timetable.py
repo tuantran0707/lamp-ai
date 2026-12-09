@@ -43,8 +43,8 @@ def timetable_reply(entries, selector, today=None):
     if not lessons:
         return f"{label}, thời khóa biểu chưa có môn nào được lưu."
     spoken = []
-    for entry in lessons:
+    for period, entry in enumerate(sorted(lessons, key=lambda e: e["time"]), 1):
         hour, minute = map(int, entry["time"].split(":"))
         when = f"{hour} giờ" + (f" {minute} phút" if minute else "")
-        spoken.append(f"{when} học {entry['subject']}")
+        spoken.append(f"tiết {period} lúc {when} học {entry['subject']}")
     return f"{label}, bạn có lịch: {', '.join(spoken)}."

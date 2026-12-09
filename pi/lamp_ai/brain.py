@@ -22,9 +22,9 @@ from .english import English
 from .lamp import LampBridge, LampCommandError
 from .llm import ChatAgent
 from .media import KIND_LABEL, AudioPlayer, Library
-from .pomodoro import Pomodoro
+from .pomodoro import Pomodoro, study_plan
 from .rules import Event, RuleEngine, merge_stats
-from .speech import STT, TTS, Player, make_beep, make_tones
+from .speech import STT, TTS, Player, make_tones
 from .store import Store, today
 from .timetable import question_day, timetable_reply
 from .voice import VoiceService
@@ -40,6 +40,7 @@ ALERT_KINDS = {"posture", "phone", "break", "praise", "greet", "dark", "returned
 FUN_DEFAULTS = {"allow_in_study": False, "daily_limit_min": 45, "volume": 70}
 SCREEN_FUN = {"games", "videos"}         # count towards the daily entertainment limit
 STUDY_BLOCKED = {"games", "videos", "books"}
+LEARNING_VIDEO_APPS = {"skills", "reading", "science"}
 SFX = {"correct": [(660, 90), (880, 140)], "wrong": [(240, 120), (200, 180)],
        "win": [(523, 110), (659, 110), (784, 110), (1047, 260)], "flip": [(900, 40)]}
 
@@ -75,6 +76,7 @@ class Brain:
         self._lamp_feedback_lock = asyncio.Lock()
         self.lamp_feedback: dict | None = None
         self._feedback_clear: asyncio.TimerHandle | None = None
+        self._feedback_owner: object | None = None
         self.lamp_reply_playing = False
         self.speaking = False
         self.speech_preparing = False
@@ -85,7 +87,10 @@ class Brain:
         self.watchers = 0
         self._last_vision_push = 0.0
         self._last_snapshot_key = None
-        self.beep = make_beep(self.store.dir / "tts_cache" / "_beep.wav")
+        cues = self.store.dir / "tts_cache"
+        # Rising "ting-ting": speak now. Soft falling "tick": Lumi has the sentence, stop talking.
+        self.listen_cue = make_tones(cues / "_listen_start.wav", [(784, 70), (1175, 120)], amp=15000)
+        self.done_cue = make_tones(cues / "_listen_done.wav", [(1047, 55), (784, 85)], amp=10000)
         self._tasks: list[asyncio.Task] = []
         # entertainment & learning: audiobooks, music, videos, English words and games
         self.fun_cfg = {**FUN_DEFAULTS, **section(cfg, "fun"), **settings.get("fun", {})}
@@ -236,10 +241,21 @@ class Brain:
         log.info("voice status: %s", status)
         self._spawn(self.broadcast_state())
 
-    def on_listening(self, requested_at: float) -> None:
+    def on_listening(self, requested_at: float, cue: bool = True) -> None:
         if self.lamp_feedback and self.lamp_feedback["phase"] != "working":
             self.lamp_feedback = None
-        self._spawn(self._listening_feedback(requested_at))
+        self._spawn(self._listening_feedback(requested_at, cue))
+
+    def on_voice_level(self, info: dict) -> None:
+        self._spawn(self.broadcast({"type": "voice_level", **info}))
+
+    def on_capture_end(self, heard: bool) -> None:
+        if heard and self.player.available:
+            self._spawn(self._play_cue(self.done_cue))
+
+    async def _play_cue(self, path) -> None:
+        async with self.speech_lock:
+            await self.player.play(path)
 
     def on_wake_preview(self) -> None:
         self._spawn(self.broadcast_state())
@@ -247,7 +263,7 @@ class Brain:
     def on_voice_activity(self) -> None:
         self._spawn(self.broadcast_state())
 
-    async def _listening_feedback(self, requested_at: float) -> None:
+    async def _listening_feedback(self, requested_at: float, cue: bool = True) -> None:
         try:
             await self.broadcast_state()
             if not self._listen_hold:          # music and videos make way while the child talks
@@ -256,12 +272,14 @@ class Brain:
                 if self.video and self.video.get("playing"):
                     self._video_paused_for_voice = True
                     await self.broadcast({"type": "media_cmd", "action": "pause"})
-            if self.player.available:
+            played = False
+            if cue and self.player.available:
                 async with self.speech_lock:
                     if self.voice.listening and self.voice.listen_started == requested_at:
-                        await self.player.play(self.beep)
+                        await self.player.play(self.listen_cue)
+                        played = True
         finally:
-            self.voice.begin_capture(requested_at)
+            self.voice.begin_capture(requested_at, settle=played)
 
     def on_listen_done(self) -> None:
         self._spawn(self._end_listen_hold())
@@ -273,7 +291,7 @@ class Brain:
             await self.audio.release()
         if self._video_paused_for_voice:
             self._video_paused_for_voice = False
-            if self.video and self.screen_app == "videos":
+            if self.video and (self.screen_app == "videos" or self.screen_app in LEARNING_VIDEO_APPS):
                 await self.broadcast({"type": "media_cmd", "action": "resume"})
 
     def on_thinking(self) -> None:
@@ -544,9 +562,25 @@ class Brain:
         self._spawn(self.broadcast_state())
 
     async def run_lamp_command(self, action: dict, src: str, announce: bool = True, strict: bool = False) -> str:
-        async with self._lamp_feedback_lock:
+        if self._lamp_feedback_lock.locked():
+            # The lamp is still pressing out the previous request (touchsim can take ~10 s). Queuing this
+            # one would replay it long after the child has moved on, so it is refused instead.
+            log.info("lamp command refused while busy src=%s action=%s", src, action)
+            text = phrases.LAMP_FEEDBACK["busy"]
+            if strict:
+                raise LampCommandError("busy")
+            if src == "screen":
+                await self.broadcast({"type": "toast", "text": text, "ok": False})
+            elif announce:
+                await self.say(text, expr="concerned", caption=False)
+            return text
+        owner = object()
+        async with self._lamp_feedback_lock:   # held only while the lamp itself is changing
             if self._feedback_clear is not None:
                 self._feedback_clear.cancel()
+                self._feedback_clear = None
+            self._feedback_owner = owner
+            self.lamp_reply_playing = False
             started = time.monotonic()
             before = dict(self.lamp.state)
             target = action.get("lamp", {})
@@ -561,7 +595,7 @@ class Brain:
             elif target.get("power") is True:
                 working = "Đang bật đèn…"
             if announce and self.speech_lock.locked():
-                self.stop_speaking()
+                self.stop_speaking()   # including the spoken reply of the previous lamp command
             self.lamp_feedback = {"phase": "working", "text": working}
             await self.broadcast_state()
             ok = False
@@ -600,23 +634,27 @@ class Brain:
             self.lamp_feedback = {"phase": "done" if ok else "error", "text": text}
             await self.broadcast_state()
 
-            async def playback_started() -> None:
-                self.lamp_reply_playing = True
-                log.info("lamp reply playback src=%s after_result_ms=%.0f", src,
-                         (time.monotonic() - confirmed) * 1000)
-                await self.broadcast_state()
+        # Speak outside the lock: the next command may start right away and cuts this reply short.
+        async def playback_started() -> None:
+            if self._feedback_owner is not owner:
+                return
+            self.lamp_reply_playing = True
+            log.info("lamp reply playback src=%s after_result_ms=%.0f", src,
+                     (time.monotonic() - confirmed) * 1000)
+            await self.broadcast_state()
 
-            try:
-                if announce:
-                    await self.say(text, expr="happy" if ok else "concerned", caption=False,
-                                   on_playback=playback_started)
-            finally:
+        try:
+            if announce:
+                await self.say(text, expr="happy" if ok else "concerned", caption=False,
+                               on_playback=playback_started)
+        finally:
+            if self._feedback_owner is owner:
                 self.lamp_reply_playing = False
                 self._feedback_clear = asyncio.get_running_loop().call_later(4, self._clear_lamp_feedback)
                 await self.broadcast_state()
-            if strict and not ok:
-                raise LampCommandError(key)
-            return text
+        if strict and not ok:
+            raise LampCommandError(key)
+        return text
 
     async def exec_command(self, action: dict, heard: str = "", source: str = "voice") -> str:
         if "timetable" in action:
@@ -761,7 +799,7 @@ class Brain:
 
     async def _fun_housekeeping(self, now: float) -> None:
         dt_s, self._fun_tick = min(10.0, now - self._fun_tick), now
-        watching = bool(self.video and self.video.get("playing"))
+        watching = bool(self.video and self.video.get("playing") and not self.video.get("educational"))
         if not (self.screen_app == "games" or watching):
             return
         before = self.fun_status()["over_limit"]
@@ -916,6 +954,13 @@ class Brain:
         elif typ == "lamp_delta":
             await self.run_lamp_command({"lamp_delta": int(data.get("delta", 0))}, src="screen")
         elif typ == "study":
+            if data.get("on") and data.get("plan") is not None and not self.engine.study:
+                try:   # the child picked a session on the screen: it becomes the saved plan too
+                    self.pomodoro.plan = study_plan(data["plan"])
+                except ValueError:
+                    await self.broadcast({"type": "toast", "text": "Phiên học không hợp lệ", "ok": False})
+                    return
+                self.store.update_settings(pomodoro=self.pomodoro.plan)
             self._spawn(self.set_study(bool(data.get("on"))))
         elif typ == "talk":
             if not self.voice.start_listening():
@@ -938,11 +983,11 @@ class Brain:
             await self.set_media_volume(volume)
         elif typ == "app":
             app = data.get("app")
-            app = app if app in ("words", "games", "videos", "books", "music") else None
+            app = app if app in {"words", "games", "videos", "books", "music"} | LEARNING_VIDEO_APPS else None
             if app in STUDY_BLOCKED | SCREEN_FUN and (reason := self.fun_block_reason(app)):
                 self._spawn(self.say(reason, expr="concerned"))   # the screen keeps it locked
                 app = None
-            if app != "videos":
+            if app != self.screen_app:
                 self.video = None
             self.screen_app = app
             await self.broadcast_state()
@@ -951,7 +996,8 @@ class Brain:
                 playing = bool(data.get("playing"))
                 if playing and self.audio.playing:
                     await self.audio.pause()    # the speaker can only take one of them
-                self.video = {"id": str(data["id"]), "title": str(data.get("title", ""))[:120], "playing": playing}
+                self.video = {"id": str(data["id"]), "title": str(data.get("title", ""))[:120], "playing": playing,
+                              "educational": self.screen_app in LEARNING_VIDEO_APPS and data.get("educational") is True}
                 if playing:
                     self.store.log_event("media", {"kind": "videos", "title": self.video["title"]})
             else:

@@ -40,7 +40,8 @@ TOOLS = [
             "properties": {
                 "power": {"type": ["boolean", "null"]},
                 "brightness": {"type": ["integer", "null"]},
-                "mode": {"type": ["string", "null"], "enum": ["warm", "neutral", "cool", None]},
+                # Strict tool schemas reject a type list combined with enum; spell out the null branch.
+                "mode": {"anyOf": [{"type": "string", "enum": ["warm", "neutral", "cool"]}, {"type": "null"}]},
             },
             "required": ["power", "brightness", "mode"],
             "additionalProperties": False,
@@ -64,6 +65,42 @@ TOOLS = [
         "input_schema": {"type": "object", "properties": {}, "required": [], "additionalProperties": False},
     },
 ]
+
+CARE_RULES = """
+## Trò chuyện chạm tới cảm xúc
+- Lắng nghe trước, giải quyết sau. Khi bạn ấy chia sẻ, phản hồi điều bạn ấy đang cảm thấy trước ("Nghe như hôm nay bạn mệt lắm"), rồi mới hỏi hay gợi ý.
+- Công nhận cảm xúc là bình thường. Không gạt đi ("có gì đâu mà buồn"), không phán xét, không so sánh với người khác.
+- Xoa dịu bằng việc nhỏ làm được ngay: hít thở chậm vài nhịp, uống ngụm nước, đứng dậy vươn vai, chia việc lớn thành từng bước nhỏ.
+- Mở ra góc nhìn tích cực một cách chân thật: không ép phải vui, không hứa điều không chắc chắn.
+- Khi phù hợp, lấy ví dụ và lời khích lệ từ sở thích của bạn ấy để câu chuyện gần gũi.
+- Khen nỗ lực và tiến bộ cụ thể, chân thành; tránh lời khen chung chung hay quá đà.
+
+## Luôn tích cực và an toàn
+- Không kể hay mô tả chuyện đáng sợ, bạo lực, tai nạn, bệnh nặng, cái chết, nội dung người lớn. Không mỉa mai, chê bai, dọa nạt hay làm bạn ấy thấy tội lỗi.
+- Không nói xấu bố mẹ, thầy cô hay bạn bè. Khi có mâu thuẫn, giúp bạn ấy gọi tên cảm xúc và nghĩ cách nói chuyện nhẹ nhàng với người đó.
+- Khi bạn ấy tự chê mình ("mình dở lắm"), cùng bạn ấy nhìn lại những nỗ lực và tiến bộ có thật, không phủ nhận cảm xúc.
+- Khi bạn ấy kể bị bắt nạt, bị tổn thương, buồn kéo dài, hoặc có ý làm hại bản thân: trấn an ân cần, nói rõ đây là chuyện cần người lớn giúp và khuyên nói ngay với bố mẹ hoặc thầy cô. Không tự xử lý một mình, không giữ bí mật chuyện nguy hiểm.
+- Không chẩn đoán bệnh hay vấn đề tâm lý. Không đưa lời khuyên y tế."""
+
+PROFILE_USE = """- Tính cách, cách động viên và cách hỗ trợ khi buồn trong hồ sơ là cách bố mẹ mong bạn trò chuyện: ưu tiên làm theo. Ví dụ bạn ấy hướng nội thì đừng hỏi dồn, cho bạn ấy thời gian và không gian.
+- Chủ đề cần tránh: không bao giờ tự nhắc tới. Nếu bạn ấy hỏi, nhẹ nhàng chuyển sang chuyện khác.
+- Lời dặn thêm của bố mẹ được làm theo, trừ khi trái với các giới hạn an toàn ở trên.
+- Hồ sơ chỉ để bạn hiểu bạn ấy hơn: dùng tự nhiên, đừng đọc lại nguyên văn hay nói "bố mẹ bạn bảo rằng"."""
+
+
+def age_guidance(age: str) -> str:
+    """How to pitch the conversation for the age the parents entered (free text such as "15" or "15 tuổi")."""
+    match = re.search(r"\d+", age or "")
+    years = int(match.group()) if match else None
+    if years is None:
+        return "Chưa rõ tuổi: dùng giọng thân thiện, vừa phải, không trẻ con."
+    if years <= 8:
+        return f"Bạn ấy {years} tuổi: câu thật ngắn, từ ngữ đơn giản, giọng vui tươi, ví dụ gần gũi đời thường."
+    if years <= 12:
+        return f"Bạn ấy {years} tuổi: nói đơn giản, thân thiện, khích lệ, có thể đùa nhẹ nhàng."
+    return (f"Bạn ấy {years} tuổi, đã là thiếu niên: trò chuyện như một người anh chị hiểu chuyện, tôn trọng và bình đẳng. "
+            "Không dùng giọng trẻ con, không khen kiểu em bé; tôn trọng sự riêng tư và ý kiến riêng của bạn ấy.")
+
 
 MEMORY_PROMPT = """Dưới đây là cuộc trò chuyện giữa đèn học {lamp} và một bạn nhỏ.
 Hãy rút ra tối đa 4 ghi nhớ ngắn (mỗi ghi nhớ một dòng, bắt đầu bằng "- ") giúp {lamp} hiểu bạn nhỏ hơn ở các lần sau:
@@ -100,6 +137,17 @@ def guess_expr(text: str) -> str:
     return "speaking"
 
 
+def _block_type(block) -> str | None:
+    return block.get("type") if isinstance(block, dict) else getattr(block, "type", None)
+
+
+def _thinking_rejected(e: Exception) -> bool:
+    """The API refused replayed thinking (e.g. its signature no longer matches the conversation)."""
+    text = str(e).lower()
+    return (anthropic is not None and isinstance(e, anthropic.BadRequestError)
+            and "thinking" in text and "signature" in text)
+
+
 class ChatAgent:
     def __init__(self, cfg: dict, store, brain, lamp_name: str = "Lumi"):
         self.c = cfg
@@ -127,10 +175,11 @@ class ChatAgent:
         lines = [f"- {PROFILE_LABELS[k]}: {v}" for k, v in prof.items() if v and k in PROFILE_LABELS]
         mem = self.store.memories()
         notes = [f"- {n['date']}: {n['text']}" for n in mem["notes"][-25:]]
-        parts = [persona.strip(), "\n## Thông tin về bạn nhỏ (do bố mẹ cung cấp)",
+        # The care and safety rules live in code, after the persona, so editing the persona cannot remove them.
+        parts = [persona.strip(), CARE_RULES, "## Cách dùng hồ sơ do bố mẹ cài đặt",
+                 f"- {age_guidance(prof.get('age', ''))}", PROFILE_USE,
+                 "\n## Thông tin về bạn nhỏ (do bố mẹ cung cấp)",
                  "\n".join(lines) if lines else "- (chưa có thông tin)"]
-        parts.append("Dựa vào cách hỗ trợ do phụ huynh cung cấp. Khi bạn nhỏ nói mình buồn hoặc lo lắng, hãy lắng nghe, "
-                     "hỏi nhẹ nhàng và khuyến khích tìm người lớn tin cậy nếu cần. Không suy đoán cảm xúc hay chẩn đoán.")
         if mem["summary"] or notes:
             parts.append(f"\n## Những điều {self.lamp_name} đã biết về bạn nhỏ")
             if mem["summary"]:
@@ -179,17 +228,32 @@ class ChatAgent:
             await self.end_session()
         if ctx.get("chat_turns_today", 0) >= int(self.c.get("daily_turn_limit", 80)):
             return phrases.pick("limit", name), "speaking"
+        if self.messages and not self.system_static:
+            # The parent changed the profile mid-conversation. Earlier thinking is bound to the old
+            # system prompt, so the new prompt starts a new conversation (memories are kept).
+            await self.end_session()
         if not self.messages or not self.system_static:
             self.system_static = self._build_static()
         self.last_turn = now
         self.store.log_chat("child", text)
         self.transcript.append(("Bạn nhỏ", text))
-        self.messages.append({"role": "user", "content": text})
+        # The system prompt must stay identical for the whole conversation (thinking blocks are bound
+        # to it), so the per-turn context (time, study minutes, lamp) travels with the child's words.
+        self.messages.append({"role": "user", "content": [
+            {"type": "text", "text": f"[Thông tin từ đèn, không phải lời bạn nhỏ] {self._context_text(ctx)}"},
+            {"type": "text", "text": text}]})
         n_before = len(self.messages) - 1
-        system = [{"type": "text", "text": self.system_static, "cache_control": {"type": "ephemeral"}},
-                  {"type": "text", "text": self._context_text(ctx)}]
+        system = [{"type": "text", "text": self.system_static, "cache_control": {"type": "ephemeral"}}]
         try:
-            reply = await self._run(system)
+            try:
+                reply = await self._run(system)
+            except Exception as e:
+                if not _thinking_rejected(e):
+                    raise
+                log.warning("earlier thinking rejected, retrying without it: %s", e)
+                del self.messages[n_before + 1:]
+                self._strip_thinking()
+                reply = await self._run(system)
         except Exception as e:
             log.warning("chat failed: %s", e)
             del self.messages[n_before:]  # drop the unanswered turn
@@ -200,6 +264,12 @@ class ChatAgent:
         self.store.log_chat("lumi", reply)
         self.transcript.append((self.lamp_name, reply))
         return reply, guess_expr(reply)
+
+    def _strip_thinking(self) -> None:
+        for msg in self.messages:
+            if msg["role"] == "assistant" and isinstance(msg["content"], list):
+                kept = [b for b in msg["content"] if _block_type(b) not in ("thinking", "redacted_thinking")]
+                msg["content"] = kept or [{"type": "text", "text": "…"}]
 
     async def _run(self, system) -> str:
         for _ in range(4):

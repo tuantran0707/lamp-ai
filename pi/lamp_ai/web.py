@@ -17,6 +17,7 @@ import hmac
 import json
 import logging
 import os
+import re
 import time
 
 import aiohttp
@@ -341,6 +342,26 @@ def make_app(brain, cfg: dict) -> web.Application:
     async def media_list(_):
         return web.json_response({**brain.library.listing(), "playing": brain.audio.state()})
 
+    async def learning_catalog(req):
+        if not is_local(req):
+            raise web.HTTPForbidden()
+        try:
+            catalog = json.loads((brain.store.dir / "learning" / "catalog.json").read_text(encoding="utf-8"))
+        except (FileNotFoundError, ValueError):
+            catalog = {}
+        return web.json_response({"subjects": catalog, "timetable": brain.store.settings().get("timetable", [])})
+
+    async def learning_file(req):
+        if not is_local(req):
+            raise web.HTTPForbidden()
+        name = req.match_info["name"]
+        if not re.fullmatch(r"(?:math|literature|skills|reading|science|timetable)-[0-9]+\.(?:webp|mp4)", name):
+            raise web.HTTPNotFound()
+        path = brain.store.dir / "learning" / name
+        if not path.is_file():
+            raise web.HTTPNotFound()
+        return web.FileResponse(path)
+
     async def media_file(req):
         return web.FileResponse(media_item(req)["file"])
 
@@ -422,6 +443,8 @@ def make_app(brain, cfg: dict) -> web.Application:
     r.add_post("/api/parent/chat", p_chat)
     r.add_post("/api/parent/action", p_action)
     r.add_get("/api/media", media_list)
+    r.add_get("/api/learning", learning_catalog)
+    r.add_get("/learning/file/{name}", learning_file)
     r.add_get("/api/media/book/{id}", media_book)
     r.add_get("/media/file/{id}", media_file)
     r.add_get("/media/thumb/{id}.jpg", media_thumb)

@@ -106,6 +106,11 @@ class PhoneDetector:
         self.inp = self.it.get_input_details()[0]
         self.size = int(self.inp["shape"][1])
         self.outs = self.it.get_output_details()
+        shapes = [tuple(output["shape"]) for output in self.outs]
+        box_count = next((shape[1] for shape in shapes
+                          if len(shape) == 3 and shape[0] == 1 and shape[2] == 4), 0)
+        if not box_count or shapes.count((1, box_count)) != 2 or (1,) not in shapes:
+            raise ValueError("phone model must output postprocessed boxes, classes, scores and detection count")
         self.min_score = min_score
         self.phone_ids = self._phone_ids(path)
 
@@ -185,7 +190,7 @@ class VisionWorker(threading.Thread):
         self.lb_pose = Letterbox(self.w, self.h, self.pose.size)
         self.det = None
         try:
-            self.det = PhoneDetector(cfg["detector_model"], threads, float(cfg.get("phone_min_score", 0.4)))
+            self.det = PhoneDetector(cfg["detector_model"], threads, float(cfg.get("phone_min_score", 0.25)))
             self.lb_det = Letterbox(self.w, self.h, self.det.size)
         except Exception as e:
             log.warning("phone detector disabled: %s", e)
@@ -235,5 +240,6 @@ class VisionWorker(threading.Thread):
                 fps, n, t_fps = n / (t0 - t_fps), 0, t0
             self.sender.offer({"t": time.time(), "frame": [self.w, self.h], "kp": kp, "luma": round(luma, 1),
                                "phones": phones, "phones_age": round(time.time() - det_t, 2) if det_t else None,
+                               "phones_at": det_t or None,
                                "fps": round(fps, 1)})
             time.sleep(max(0.0, period - (time.monotonic() - t0)))

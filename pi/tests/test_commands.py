@@ -6,6 +6,7 @@ def test_short_commands_match():
     assert commands.match_command("tăng sáng lên chút")[1] == {"lamp_delta": 20}
     assert commands.match_command("ánh sáng vàng nhé")[1]["lamp"]["mode"] == "warm"
     assert commands.match_command("bật đèn học")[1] == {"lamp_preset": "study"}
+    assert commands.match_command("tắt đèn học")[1] == {"lamp": {"power": False}}
     assert commands.match_command("đèn học")[1] == {"lamp_preset": "study"}
     assert commands.match_command("bắt đầu học thôi")[1] == {"study": True}
 

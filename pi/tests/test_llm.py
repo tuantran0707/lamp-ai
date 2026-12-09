@@ -64,3 +64,53 @@ def test_tool_loop_and_memory(tmp_path):
     notes = [n["text"] for n in store.memories()["notes"]]
     assert notes == ["Bin thích khủng long", "Bin thấy bàn học tối vào buổi tối"]
     assert [m["role"] for m in store.read_log("chat")] == ["child", "lumi", "child", "lumi"]
+
+
+def test_prompt_adapts_to_profile_and_keeps_care_rules(tmp_path):
+    from lamp_ai.llm import age_guidance
+    from test_web import Brain, make_cfg
+    brain = Brain(make_cfg(tmp_path))
+    brain.store.save_persona("Bạn là {lamp_name}.")   # a parent rewrote the persona
+    brain.store.save_profile({**brain.store.profile(), "age": "15 tuổi", "avoid_topics": "Bạo lực"})
+    prompt = brain.agent._build_static()
+    assert "Luôn tích cực và an toàn" in prompt and "Lắng nghe trước" in prompt
+    assert "thiếu niên" in prompt and "Không dùng giọng trẻ con" in prompt
+    assert "Chủ đề cần tránh: Bạo lực" in prompt
+    assert prompt.index("Luôn tích cực") < prompt.index("Thông tin về bạn nhỏ")
+    assert "câu thật ngắn" in age_guidance("7")
+    assert "Chưa rõ tuổi" in age_guidance("")
+
+
+def test_system_prompt_is_stable_across_turns_and_rejected_thinking_is_retried(tmp_path):
+    import anthropic
+
+    store = Store(tmp_path)
+    agent = ChatAgent({"model": "claude-sonnet-5-5"}, store, FakeBrain(), "Lumi")
+    thinking = NS(type="thinking", thinking="...", signature="sig")
+    rejected = anthropic.BadRequestError.__new__(anthropic.BadRequestError)
+    Exception.__init__(rejected, "Invalid `signature` in `thinking` block. The block is bound to a different conversation.")
+
+    class Flaky(FakeMessages):
+        async def create(self, **kw):
+            item = self.script[0]
+            if isinstance(item, Exception):
+                self.script.pop(0)
+                self.calls.append({**kw, "messages": list(kw["messages"])})
+                raise item
+            return await super().create(**kw)
+
+    fake = Flaky([NS(stop_reason="end_turn", content=[thinking, text("Chào bạn!")]),
+                  rejected,
+                  NS(stop_reason="end_turn", content=[text("Mình nghe đây.")])])
+    agent.client = NS(beta=NS(messages=fake), messages=fake)
+
+    async def run():
+        await agent.chat("Chào Lumi", {"study": True, "study_min": 3})
+        return await agent.chat("Lumi ơi", {"study": True, "study_min": 9})
+
+    reply, _ = asyncio.run(run())
+    assert reply == "Mình nghe đây."
+    assert fake.calls[0]["system"] == fake.calls[1]["system"]  # context changed, the system prompt did not
+    assert "9 phút" in fake.calls[1]["messages"][2]["content"][0]["text"]
+    retried = fake.calls[2]["messages"][1]["content"]
+    assert [b.type for b in retried] == ["text"]  # the rejected thinking block was dropped

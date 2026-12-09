@@ -11,16 +11,18 @@ from dataclasses import dataclass, field
 
 from .posture import POSTURE_TYPES, compute_metrics, make_baseline, phone_use, posture_flags
 
+PHONE_GRACE_S = 4.5  # tolerate one missed detection (detector runs every ~2 s)
+
 DEFAULT_RULES = {
     "calibrate_seconds": 5,
     "calibrate_on_study_start": True,
     "posture_bad_seconds": 20,
     "posture_cooldown_s": 300,
     "alert_gap_s": 60,
-    "too_close_ratio": 1.30,
-    "head_down_ratio": 0.60,
-    "head_tilt_deg": 15,
-    "shoulder_tilt_deg": 10,
+    "too_close_ratio": 1.25,
+    "head_down_ratio": 0.70,
+    "head_tilt_deg": 12,
+    "shoulder_tilt_deg": 9,
     "phone_seconds": 10,
     "phone_cooldown_s": 180,
     "absent_seconds": 60,
@@ -104,8 +106,11 @@ class RuleEngine:
         self.study = False
         self.study_rest = False
         self.calib: dict | None = None
-        self.flags = {k: Smoother(3.0) for k in POSTURE_TYPES}
-        self.phone = Smoother(2.0)
+        self.flags = {k: Smoother(1.5) for k in POSTURE_TYPES}
+        self.phone = Smoother(1.0)
+        self.phone_sample: float | None = None
+        self.phone_hits = 0
+        self.phone_hit_t: float | None = None
         self.present = Smoother(1.5)
         self.dark = Smoother(4.0)
         self.last_alert: dict[str, float] = {}
@@ -138,12 +143,17 @@ class RuleEngine:
         for sm in self.flags.values():
             sm.reset()
         self.phone.reset()
+        self.phone_hits = 0
+        self.phone_hit_t = None
         self.good_since = None
         self.active_study_s = 0.0
         self.left_announced = False
 
     def start_calibration(self, t: float | None = None) -> None:
         t = time.time() if t is None else t
+        self.phone.reset()
+        self.phone_hits = 0
+        self.phone_hit_t = None
         self.calib = {"until": t + self.c["calibrate_seconds"], "samples": []}
 
     # ---- main update ---------------------------------------------------
@@ -195,9 +205,21 @@ class RuleEngine:
         active = [k for k, sm in self.flags.items() if sm.update(bool(flags.get(k)), t)]
         phones = sample.get("phones") or []
         age = sample.get("phones_age")
-        if age is None or age > 3.0:
-            phones = []
-        phone_on = self.phone.update(present and phone_use(phones, kp, m, fw, fh), t)
+        fresh = age is not None and 0 <= age <= 3.0
+        associated = fresh and present and phone_use(phones, kp, m, fw, fh)
+        if fresh:
+            detection = sample.get("phones_at", t)
+            if detection != self.phone_sample:
+                self.phone_sample = detection
+                if associated:
+                    self.phone_hits = min(2, self.phone_hits + 1)
+                    self.phone_hit_t = t
+        # The detector runs every ~2 s and often misses one frame while a phone is in use.
+        # Keep the phone "on" through a single miss instead of restarting the timer.
+        recent = self.phone_hit_t is not None and t - self.phone_hit_t <= PHONE_GRACE_S
+        if not recent:
+            self.phone_hits = 0
+        phone_on = self.phone.update(present and recent and self.phone_hits >= 2, t)
 
         if self.study and not self.study_rest and present:
             st = self.stats

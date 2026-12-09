@@ -24,6 +24,7 @@ function connect() {
     if (msg.type === 'state') applyState(msg.state);
     else if (msg.type === 'caption') showCaption(msg.who, msg.text);
     else if (msg.type === 'toast') showToast(msg.text, msg.ok);
+    else if (msg.type === 'voice_level') onVoiceLevel(msg);
     else apps.onMessage(msg);
   };
   ws.onclose = () => {
@@ -31,6 +32,7 @@ function connect() {
     face.setExpression('sleepy');
     face.setSpeaking(false);
     showActivity(null);
+    renderListen(null);
     updateBadge();
     for (const control of $$('.speaker button, .lamp button, .lamp input, .modes button, #btn-study')) control.disabled = true;
     updateSpeaker(null);
@@ -91,8 +93,78 @@ function applyState(s) {
   $('#btn-talk').classList.toggle('on', s.listening);
   $('#talk-label').textContent = s.voice_phase === 'arming' ? 'Chuẩn bị nghe'
     : s.listening ? 'Đang nghe' : s.voice_phase === 'processing' && !s.speaking ? 'Đang xử lý' : 'Nói chuyện';
+  renderListen(s);
   showActivity(s);
   updateBadge();
+}
+
+// ---------- listening panel ----------
+// [style, title, hint] for each microphone phase, from the wake word until the sentence is sent.
+const LISTEN = {
+  wake: ['wait', 'Lumi nghe thấy rồi', 'Đợi tiếng “ting” rồi nói nhé'],
+  arming: ['wait', 'Chuẩn bị nghe…', 'Đợi tiếng “ting” rồi nói nhé'],
+  listening: ['go', 'Mời bạn nói', 'Nói rõ ràng, hướng về phía đèn'],
+  recording: ['rec', 'Lumi đang nghe…', 'Cứ nói tự nhiên nhé'],
+  pause: ['rec', 'Bạn nói tiếp nhé', 'Dừng hẳn là Lumi gửi đi'],
+  processing: ['done', 'Đã nghe xong', 'Lumi đang hiểu câu bạn nói…'],
+};
+const LISTEN_HINTS = { quiet: 'Nói to hơn một chút nhé', noisy: 'Phòng hơi ồn, lại gần đèn hơn nhé' };
+const BAR_COUNT = 18;
+const levels = new Array(BAR_COUNT).fill(0);
+const bars = [];
+let listenPhase = null;
+let listenHint = '';
+for (let i = 0; i < BAR_COUNT; i++) bars.push($('#listen-bars').appendChild(document.createElement('i')));
+
+function listenPhaseOf(s) {
+  const phase = s?.voice_phase;
+  if (phase === 'processing') return !s.speaking && !s.lamp_feedback ? phase : null;
+  return LISTEN[phase] ? phase : null;
+}
+function drawLevels() {
+  levels.forEach((level, i) => { bars[i].style.height = `${Math.max(8, Math.round(level * 100))}%`; });
+}
+function setListenHint() {
+  const hint = $('#listen-hint');
+  const live = listenPhase === 'recording' || listenPhase === 'pause' ? LISTEN_HINTS[listenHint] : '';
+  const text = live || LISTEN[listenPhase][2];
+  if (hint.textContent !== text) hint.textContent = text;
+  hint.classList.toggle('warn', Boolean(live));
+}
+function renderListen(s) {
+  const phase = listenPhaseOf(s);
+  if (phase === listenPhase) return;
+  const el = $('#listen');
+  const wasOpen = listenPhase !== null;
+  listenPhase = phase;
+  if (!phase) {
+    el.classList.add('hidden');
+    return;
+  }
+  if (!wasOpen) {
+    levels.fill(0);
+    drawLevels();
+    listenHint = '';
+    $('#listen-left').style.strokeDashoffset = '0';
+    $('.listen-mic .mic').style.transform = '';
+  }
+  const [style, title] = LISTEN[phase];
+  el.dataset.phase = style;
+  $('#listen-title').textContent = title;
+  setListenHint();
+  el.classList.remove('hidden');
+}
+function onVoiceLevel(msg) {
+  if (!listenPhase || listenPhase === 'processing') return;
+  levels.shift();
+  levels.push(msg.level || 0);
+  drawLevels();
+  $('.listen-mic .mic').style.transform = `scale(${1 + 0.3 * (msg.level || 0)})`;
+  if (msg.total) $('#listen-left').style.strokeDashoffset = String(100 - (100 * msg.left) / msg.total);
+  if (msg.hint !== listenHint) {
+    listenHint = msg.hint || '';
+    setListenHint();
+  }
 }
 
 const voiceActivity = {
@@ -124,6 +196,7 @@ function showActivity(s) {
   } else if (voice) {
     activity = [s.voice_phase, ...voice];
   }
+  if (listenPhaseOf(s)) activity = null;  // the listening panel already says what the mic is doing
   el.classList.toggle('hidden', !activity);
   if (activity) {
     const [phase, icon, label] = activity;
@@ -215,7 +288,49 @@ slider.addEventListener('change', () => {
 });
 $$('.mode[data-mode]').forEach((b) => { b.onclick = () => send({ type: 'lamp', mode: b.dataset.mode }); });
 $('#btn-study-light').onclick = () => send({ type: 'lamp_preset' });
-$('#btn-study').onclick = () => state && send({ type: 'study', on: !state.study });
+$('#btn-study').onclick = () => {
+  if (!state) return;
+  if (state.study) send({ type: 'study', on: false });
+  else openStudyPicker();
+};
+
+// ---------- study session picker ----------
+const studyPick = { preset: 'standard', rounds: 4 };
+function formatMinutes(total) {
+  const hours = Math.floor(total / 60);
+  const minutes = total % 60;
+  return [hours ? hours + ' giờ' : '', minutes ? minutes + ' phút' : ''].filter(Boolean).join(' ');
+}
+function renderStudyPicker() {
+  let focus = 25;
+  let rest = 5;
+  for (const button of $$('.plan')) {
+    const chosen = button.dataset.preset === studyPick.preset;
+    button.setAttribute('aria-checked', String(chosen));
+    if (chosen) { focus = Number(button.dataset.focus); rest = Number(button.dataset.rest); }
+  }
+  $('#rounds-val').textContent = studyPick.rounds;
+  $('#rounds-down').disabled = studyPick.rounds <= 1;
+  $('#rounds-up').disabled = studyPick.rounds >= 4;
+  $('#plan-total').textContent = 'Tổng ' + formatMinutes(studyPick.rounds * focus + (studyPick.rounds - 1) * rest);
+}
+function openStudyPicker() {
+  const plan = state?.pomodoro?.plan;
+  if (plan) Object.assign(studyPick, { preset: plan.preset, rounds: plan.rounds });
+  renderStudyPicker();
+  $('#study-modal').classList.remove('hidden');
+  $('#study-go').focus();
+}
+function closeStudyPicker() { $('#study-modal').classList.add('hidden'); }
+$$('.plan').forEach((button) => { button.onclick = () => { studyPick.preset = button.dataset.preset; renderStudyPicker(); }; });
+$('#rounds-down').onclick = () => { studyPick.rounds = Math.max(1, studyPick.rounds - 1); renderStudyPicker(); };
+$('#rounds-up').onclick = () => { studyPick.rounds = Math.min(4, studyPick.rounds + 1); renderStudyPicker(); };
+$('#study-cancel').onclick = closeStudyPicker;
+$('#study-modal').addEventListener('click', (e) => { if (e.target.id === 'study-modal') closeStudyPicker(); });
+$('#study-modal').addEventListener('keydown', (e) => { if (e.key === 'Escape') closeStudyPicker(); });
+$('#study-go').onclick = () => {
+  if (send({ type: 'study', on: true, plan: { ...studyPick } })) closeStudyPicker();
+};
 $('#btn-talk').onclick = () => {
   if (state && state.voice.startsWith('ready')) send({ type: 'talk' });
   else openChat();

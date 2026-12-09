@@ -67,3 +67,23 @@ async def test_disconnect_resolves_without_confirming_success(monkeypatch):
     with pytest.raises(LampCommandError, match="disconnected"):
         await operation
     assert lamp.state["power"] is True
+
+
+@pytest.mark.asyncio
+async def test_esp32_restart_gets_last_known_state_back(monkeypatch):
+    lamp, sent = connected_bridge(monkeypatch)
+    lamp._send_when_open = lambda obj: lamp._send(obj)
+    monkeypatch.setattr("lamp_ai.lamp.threading.Thread",
+                        lambda target, args, daemon: type("T", (), {"start": lambda self: target(*args)})())
+    lamp._apply_msg(state("get", power=True, bright=80))
+    lamp._apply_msg(state("boot", power=False, bright=60))
+    assert lamp.state["power"] is True and lamp.state["brightness"] == 80
+    assert await asyncio.wait_for(sent.get(), 1) == {"cmd": "assume", "power": True, "bright": 80, "mode": "neutral"}
+
+
+@pytest.mark.asyncio
+async def test_boot_state_is_accepted_before_anything_is_known(monkeypatch):
+    lamp, sent = connected_bridge(monkeypatch)
+    lamp._apply_msg(state("boot", power=False, bright=60))
+    assert lamp.state["power"] is False
+    assert sent.empty()

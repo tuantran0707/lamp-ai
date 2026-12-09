@@ -23,7 +23,7 @@ def test_cloud_profile_and_timetable_reach_lumi(tmp_path):
         assert contents["student"]["personality"] == "Ít nói"
         assert [entry["subject"] for entry in contents["timetable"]] == ["Văn", "Toán"]
         speech = timetable_reply(contents["timetable"], "tomorrow", dt.date(2026, 12, 7))
-        assert "7 giờ 30 phút học Văn, 9 giờ học Toán" in speech
+        assert "tiết 1 lúc 7 giờ 30 phút học Văn, tiết 2 lúc 9 giờ học Toán" in speech
         assert commands.match_spoken_command("ngày mai học gì")[1] == {"timetable": "tomorrow"}
         assert commands.match_spoken_command("thứ hai học gì")[1] == {"timetable": 0}
 

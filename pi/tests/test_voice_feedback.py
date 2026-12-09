@@ -62,6 +62,10 @@ async def test_wake_confidence_does_not_hide_weak_command():
 @pytest.mark.parametrize(("partial", "final", "verb_confidence", "power"), [
     ("tắt đèn", "bật đèn", 0.98, None),
     ("bật đèn", "bật đèn", 0.45, None),
+    ("tắt đèn học", "bật đèn học", 0.98, None),
+    ("tắt đèn học", "đèn học", 0.98, None),
+    ("bật đèn học", "bật đèn học", 0.45, None),
+    ("tắt đèn học", "tắt đèn học", 0.95, False),
     ("tắt bóng đèn", "tắt bóng đèn", 0.91, False),
     ("mở đèn", "mở đèn", 0.92, True),
 ])
@@ -95,6 +99,8 @@ async def test_power_command_after_truncated_lumi_wake():
 
 def test_inexact_power_phrase_does_not_toggle_lamp():
     assert match_spoken_command("đừng bật đèn") is None
+    assert match_spoken_command("đừng bật đèn học") is None
+    assert match_spoken_command("bật đèn học")[1] == {"lamp_preset": "study"}
     assert match_spoken_command("cho đèn tắt")[1] == {"lamp": {"power": False}}
 
 
@@ -130,3 +136,98 @@ async def test_speech_state_and_caption_follow_playback(tmp_path):
     captions = [m["text"] for m in snapshots if m["type"] == "caption"]
     assert captions == ["Chào bạn."]
     assert not brain.speaking and not brain.speech_preparing
+
+
+@pytest.mark.asyncio
+async def test_lamp_command_while_lamp_busy_is_refused_not_queued(tmp_path):
+    brain = Brain(make_cfg(tmp_path))
+    brain.lamp_cfg["port"] = "sim"
+    release = asyncio.Event()
+    calls, messages = [], []
+
+    async def slow_set(**kwargs):
+        calls.append(kwargs)
+        await release.wait()
+        return {**brain.lamp.state, "power": kwargs.get("power", True)}
+
+    async def broadcast(message):
+        messages.append(message)
+
+    brain.set_lamp = slow_set
+    brain.say = AsyncMock()
+    brain.broadcast = broadcast
+    first = asyncio.create_task(brain.run_lamp_command({"lamp": {"power": False}}, src="screen"))
+    await asyncio.sleep(0)
+    second = await brain.run_lamp_command({"lamp": {"power": True}}, src="screen")
+    assert second == "Đèn đang chỉnh, bạn đợi một chút nhé."
+    assert {"type": "toast", "text": second, "ok": False} in messages
+    release.set()
+    await first
+    assert calls == [{"power": False, "src": "screen", "require_hardware": True}]
+
+
+@pytest.mark.asyncio
+async def test_spoken_lamp_reply_does_not_block_next_command(tmp_path):
+    brain = Brain(make_cfg(tmp_path))
+    brain.lamp_cfg["port"] = "sim"
+    speaking = asyncio.Event()
+    finish_speech = asyncio.Event()
+
+    async def say(*args, **kwargs):
+        speaking.set()
+        await finish_speech.wait()
+
+    async def quick_set(**kwargs):
+        return {**brain.lamp.state, "power": kwargs.get("power", True)}
+
+    brain.set_lamp = quick_set
+    brain.say = say
+    first = asyncio.create_task(brain.run_lamp_command({"lamp": {"power": False}}, src="screen"))
+    await speaking.wait()
+    assert not brain._lamp_feedback_lock.locked()
+    brain.say = AsyncMock()
+    assert await brain.run_lamp_command({"lamp": {"power": True}}, src="screen") != "Đèn đang chỉnh, bạn đợi một chút nhé."
+    finish_speech.set()
+    await first
+
+
+SPEECH = np.tile(np.array([-3000, 3000], dtype=np.int16), FRAME // 2)
+SILENCE = np.zeros(FRAME, dtype=np.int16)
+
+
+@pytest.mark.asyncio
+async def test_question_in_one_breath_keeps_audio_and_skips_prompt_tone():
+    brain = Mock(exec_command=AsyncMock())
+    voice = VoiceService({"wake_phrases": ["lu mi ơi"]}, brain)
+    voice.status = "ready"
+    for _ in range(40):  # "lu mi ơi hôm nay mình buồn quá" while idle (no Vosk in tests)
+        await voice._on_frame(SPEECH)
+    voice._on_wake_result({"partial": "lu mi ơi"})
+    voice._on_wake_result({"text": "lu mi ơi [unk]",
+                           "result": [{"word": w, "conf": 0.9} for w in ("lu", "mi", "ơi", "[unk]")]})
+    assert brain.on_listening.call_args.kwargs == {"cue": False}
+    assert voice.phase == "pause" and len(voice.buf) == 40  # already recording, nothing to repeat
+    for _ in range(30):  # the child stops: the sentence is sent after the usual pause
+        await voice._on_frame(SILENCE)
+        await asyncio.sleep(0.03)
+    brain.on_capture_end.assert_called_once_with(heard=True)
+
+
+@pytest.mark.asyncio
+async def test_wake_phrase_alone_plays_prompt_and_reports_live_level():
+    brain = Mock()
+    voice = VoiceService({"wake_phrases": ["lu mi ơi"], "listen_timeout_s": 6}, brain)
+    voice.status = "ready"
+    voice._on_wake_result({"text": "lu mi ơi", "result": [{"word": w, "conf": 0.9} for w in ("lu", "mi", "ơi")]})
+    assert brain.on_listening.call_args.kwargs == {}  # default: play the "ting" first
+    assert voice.phase == "arming"
+    voice.begin_capture(brain.on_listening.call_args.args[0])
+    await voice._on_frame(SPEECH)
+    info = brain.on_voice_level.call_args.args[0]
+    assert 0 < info["level"] <= 1 and info["total"] == 6 and 5 < info["left"] <= 6
+
+
+def test_cloud_transcript_wake_spelling_is_stripped():
+    from lamp_ai.commands import strip_wake
+    assert strip_wake("Lumi ơi, hôm nay học gì?", ["lu mi ơi"]) == (True, "hôm nay học gì")
+    assert strip_wake("lu mi ơi bật đèn", ["lu mi ơi"]) == (True, "bật đèn")

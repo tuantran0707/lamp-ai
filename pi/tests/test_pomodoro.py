@@ -30,3 +30,27 @@ def test_study_minutes_exclude_rest():
     engine.update(sample, 4)
     assert engine.stats["study_s"] == 2
     assert engine.stats["sessions"] == 1
+
+
+import asyncio as _asyncio
+
+import pytest as _pytest
+
+
+@_pytest.mark.asyncio
+async def test_screen_study_choice_becomes_plan(tmp_path):
+    from test_web import Brain, make_cfg
+    brain = Brain(make_cfg(tmp_path))
+    brain.set_study = lambda on, announce=True: _asyncio.sleep(0)
+    await brain.on_ui_message({"type": "study", "on": True, "plan": {"preset": "deep", "rounds": 2}})
+    assert brain.pomodoro.plan == {"preset": "deep", "rounds": 2}
+    assert brain.store.settings()["pomodoro"] == {"preset": "deep", "rounds": 2}
+    toasts = []
+
+    async def broadcast(message):
+        toasts.append(message)
+
+    brain.broadcast = broadcast
+    await brain.on_ui_message({"type": "study", "on": True, "plan": {"preset": "lesson", "rounds": 9}})
+    assert brain.pomodoro.plan == {"preset": "deep", "rounds": 2}
+    assert toasts and toasts[0]["type"] == "toast"

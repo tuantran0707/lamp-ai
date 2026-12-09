@@ -3,6 +3,7 @@ from unittest.mock import Mock
 import numpy as np
 import pytest
 
+from lamp_ai import vision
 from lamp_ai.vision import Letterbox, PhoneDetector
 
 
@@ -32,3 +33,12 @@ def test_phone_detector_reads_quantized_scores_and_respects_count():
     result = detector.run(np.zeros((2, 2, 3), dtype=np.uint8))
     assert len(result) == 1
     assert result[0] == ([0.1, 0.1, 0.3, 0.3], pytest.approx(0.8))
+
+
+def test_phone_detector_rejects_raw_efficientdet_model(monkeypatch):
+    interpreter = Mock()
+    interpreter.get_input_details.return_value = [{"shape": (1, 320, 320, 3)}]
+    interpreter.get_output_details.return_value = [{"shape": (1, 19206, 90)}, {"shape": (1, 19206, 4)}]
+    monkeypatch.setattr(vision, "_interpreter", lambda *_: interpreter)
+    with pytest.raises(ValueError, match="postprocessed boxes"):
+        PhoneDetector("unused.tflite", 2, 0.32)

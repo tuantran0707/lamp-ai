@@ -9,9 +9,12 @@ import math
 from statistics import median
 
 NOSE, LEYE, REYE, LEAR, REAR, LSH, RSH, LEL, REL, LWR, RWR = range(11)
+LHIP, RHIP = 11, 12
 MIN_SCORE = 0.3
+PHONE_ON_FACE_SCORE = 0.25  # the camera's phone_min_score must not be above this
 POSTURE_TYPES = ("too_close", "head_down", "head_tilt", "shoulder_tilt", "chin_rest")
-BASELINE_KEYS = ("eye_dist", "head_height", "head_tilt", "shoulder_tilt", "shoulder_w")
+BASELINE_KEYS = ("eye_dist", "ear_dist", "head_height", "head_tilt", "ear_tilt", "shoulder_tilt",
+                 "shoulder_w", "torso_tilt")
 
 
 def _pt(kp, i, fw, fh):
@@ -23,6 +26,20 @@ def _pt(kp, i, fw, fh):
 
 def _dist(a, b) -> float:
     return math.hypot(a[0] - b[0], a[1] - b[1])
+
+
+def _mid(a, b):
+    return (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+
+
+def _angle_change(angle: float, baseline: float) -> float:
+    return abs((angle - baseline + 90) % 180 - 90)
+
+
+def _box_distance(point, box) -> float:
+    x, y = point
+    x0, y0, x1, y1 = box
+    return math.hypot(max(x0 - x, x - x1, 0), max(y0 - y, y - y1, 0))
 
 
 def _line_angle(a, b) -> float:
@@ -46,6 +63,10 @@ def compute_metrics(kp, fw: float, fh: float) -> dict:
     if le and re:
         m["eye_dist"] = _dist(le, re) / fw
         m["head_tilt"] = _line_angle(le, re)
+    lear, rear = _pt(kp, LEAR, fw, fh), _pt(kp, REAR, fw, fh)
+    if lear and rear:
+        m["ear_dist"] = _dist(lear, rear) / fw
+        m["ear_tilt"] = _line_angle(lear, rear)
     if lsh and rsh:
         sw = _dist(lsh, rsh)
         m["shoulder_w"] = sw / fw
@@ -53,6 +74,12 @@ def compute_metrics(kp, fw: float, fh: float) -> dict:
         if nose and sw > 0:
             mid_y = (lsh[1] + rsh[1]) / 2
             m["head_height"] = (mid_y - nose[1]) / sw  # smaller = head lowered
+        lhip, rhip = _pt(kp, LHIP, fw, fh), _pt(kp, RHIP, fw, fh)
+        if sw and lhip and rhip:
+            shoulder_mid, hip_mid = _mid(lsh, rsh), _mid(lhip, rhip)
+            torso_height = hip_mid[1] - shoulder_mid[1]
+            if torso_height > 0.35 * sw:
+                m["torso_tilt"] = math.degrees(math.atan2(shoulder_mid[0] - hip_mid[0], torso_height))
     if nose:
         ref = m.get("eye_dist", 0) * fw or m.get("shoulder_w", 0) * fw * 0.3
         near = False
@@ -70,14 +97,24 @@ def posture_flags(m: dict, base: dict | None, cfg: dict) -> dict[str, bool]:
     if not m.get("present"):
         return flags
     if base:
-        if "eye_dist" in m and base.get("eye_dist"):
-            flags["too_close"] = m["eye_dist"] > base["eye_dist"] * cfg["too_close_ratio"]
         if "head_height" in m and base.get("head_height", 0) > 0:
             flags["head_down"] = m["head_height"] < base["head_height"] * cfg["head_down_ratio"]
-        if "head_tilt" in m and "head_tilt" in base:
-            flags["head_tilt"] = abs(m["head_tilt"] - base["head_tilt"]) > cfg["head_tilt_deg"]
+        spans = [m[k] / base[k] for k in ("eye_dist", "ear_dist") if k in m and base.get(k, 0) > 0]
+        if spans:
+            # When the face turns, one span can shrink. A second cue helps if the head also drops.
+            scale = max(spans) if flags.get("head_down") else median(spans)
+            flags["too_close"] = scale > cfg["too_close_ratio"]
+        elif flags.get("head_down") and "shoulder_w" in m and base.get("shoulder_w", 0) > 0:
+            flags["too_close"] = m["shoulder_w"] > base["shoulder_w"] * cfg["too_close_ratio"]
+        for tilt in ("head_tilt", "ear_tilt"):
+            if tilt in m and tilt in base:
+                flags["head_tilt"] = _angle_change(m[tilt], base[tilt]) > cfg["head_tilt_deg"]
+                break
         if "shoulder_tilt" in m and "shoulder_tilt" in base:
-            flags["shoulder_tilt"] = abs(m["shoulder_tilt"] - base["shoulder_tilt"]) > cfg["shoulder_tilt_deg"]
+            flags["shoulder_tilt"] = _angle_change(m["shoulder_tilt"], base["shoulder_tilt"]) > cfg["shoulder_tilt_deg"]
+        if "torso_tilt" in m and "torso_tilt" in base:
+            leaning = _angle_change(m["torso_tilt"], base["torso_tilt"]) > cfg["shoulder_tilt_deg"] + 4
+            flags["shoulder_tilt"] = flags.get("shoulder_tilt", False) or leaning
     else:  # not calibrated yet: only obvious cases
         if "head_tilt" in m:
             flags["head_tilt"] = abs(m["head_tilt"]) > cfg["head_tilt_deg"] + 8
@@ -103,15 +140,25 @@ def phone_use(phones: list[dict], kp, m: dict, fw: float, fh: float) -> bool:
     if not phones or not m.get("present"):
         return False
     wrists = [p for p in (_pt(kp, LWR, fw, fh), _pt(kp, RWR, fw, fh)) if p]
-    nose = _pt(kp, NOSE, fw, fh)
-    eye = m.get("eye_dist", 0) * fw
+    face = [p for i in (NOSE, LEYE, REYE, LEAR, REAR) if (p := _pt(kp, i, fw, fh))]
+    face_reach = fw * min(0.12, max(0.023, 1.25 * m.get("eye_dist", 0),
+                                   0.60 * m.get("ear_dist", 0), 0.32 * m.get("shoulder_w", 0)))
+    # A hand is roughly half a shoulder width long, so a phone held in the fingers can sit that far
+    # from the wrist keypoint. Scale with the body so a child sitting close to the lamp still counts.
+    hand = fw * min(0.25, max(0.45 * m.get("shoulder_w", 0), 2.2 * m.get("eye_dist", 0)))
     for ph in phones:
         x0, y0, x1, y1 = ph["box"]
-        x0, x1, y0, y1 = x0 * fw, x1 * fw, y0 * fh, y1 * fh
-        c = ((x0 + x1) / 2, (y0 + y1) / 2)
-        reach = 0.6 * max(x1 - x0, y1 - y0) + 0.04 * fw
-        if any(_dist(w, c) <= reach for w in wrists):
+        box = (x0 * fw, y0 * fh, x1 * fw, y1 * fh)
+        score = ph.get("score", 0.0)
+        reach = max((0.035 if score >= 0.4 else 0.012) * fw, hand if score >= 0.4 else 0.6 * hand)
+        if score >= 0.28 and any(_box_distance(wrist, box) <= reach for wrist in wrists):
             return True
-        if nose and eye > 0 and _dist(nose, c) <= 4 * eye:
-            return True
+        # A phone held up in front of the face covers facial landmarks. Fingers and the close
+        # range keep detector scores low, so a box over the face counts even when weak.
+        if len(face) >= 2:
+            gaps = [_box_distance(point, box) for point in face]
+            if score >= PHONE_ON_FACE_SCORE and min(gaps) == 0:
+                return True
+            if score >= 0.42 and min(gaps) <= face_reach:
+                return True
     return False

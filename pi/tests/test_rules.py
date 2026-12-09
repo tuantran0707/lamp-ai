@@ -1,5 +1,5 @@
 """Rule engine tests with synthetic MoveNet keypoints (no camera needed)."""
-from lamp_ai.posture import compute_metrics, posture_flags
+from lamp_ai.posture import compute_metrics, phone_use, posture_flags
 from lamp_ai.rules import DEFAULT_RULES, RuleEngine
 
 FRAME = [384, 216]
@@ -60,6 +60,18 @@ def test_flags_against_baseline():
     assert not any(posture_flags(ok, base, DEFAULT_RULES).values())
 
 
+def test_lowered_head_with_occluded_eye_and_tilted_torso():
+    upright = person()
+    upright[11:13] = [[0.62, 0.91, 0.9], [0.38, 0.91, 0.9]]
+    base = compute_metrics(upright, *FRAME)
+    bent = person(nose_y=0.46)
+    bent[2][2] = 0.1
+    bent[3:5] = [[0.58, 0.39, 0.9], [0.42, 0.46, 0.9]]
+    bent[11:13] = [[0.55, 0.91, 0.9], [0.31, 0.91, 0.9]]
+    flags = posture_flags(compute_metrics(bent, *FRAME), base, DEFAULT_RULES)
+    assert all(flags[key] for key in ("head_down", "too_close", "head_tilt", "shoulder_tilt"))
+
+
 def test_too_close_alert_after_delay_and_cooldown():
     eng, t = calibrated_engine()
     ev, t1 = feed(eng, 15, t, kp=person(eye_half=0.045))
@@ -87,6 +99,66 @@ def test_phone_in_hand():
     eng2, t = calibrated_engine()
     ev, _ = feed(eng2, 15, t, kp=person(), phones=phone, phones_age=10)
     assert "phone" not in kinds(ev)
+
+
+def test_phone_requires_distinct_detections_and_hand_for_low_score():
+    eng, t = calibrated_engine()
+    box = [{"box": [0.60, 0.91, 0.67, 0.99], "score": 0.35}]
+    _, t = feed(eng, 3, t, kp=person(), phones=box, phones_age=0.5, phones_at=1)
+    assert not eng.snapshot["phone"]  # A cached box does not count as a new inference.
+    _, t = feed(eng, 2, t, kp=person(), phones=box, phones_age=0.5, phones_at=2)
+    assert eng.snapshot["phone"]
+    unrelated = [{"box": [0.46, 0.42, 0.54, 0.52], "score": 0.35}]
+    _, _ = feed(eng, 4, t, kp=person(), phones=unrelated, phones_age=0.5, phones_at=3)
+    assert not eng.snapshot["phone"]
+
+
+def test_phone_near_face_with_occluded_nose_and_wrists():
+    kp = person()
+    for index in (0, 9, 10):
+        kp[index][2] = 0.1
+    metrics = compute_metrics(kp, *FRAME)
+    near = [{"box": [0.46, 0.40, 0.56, 0.64], "score": 0.44}]
+    desk = [{"box": [0.46, 0.75, 0.56, 0.95], "score": 0.90}]
+    assert phone_use(near, kp, metrics, *FRAME)
+    assert not phone_use(desk, kp, metrics, *FRAME)
+
+
+# Keypoints measured on the lamp camera (640x360) while a teen held a phone up in front of the face.
+REAL_CLOSE_PHONE = [
+    ([[0.34, 0.4633, 0.4998], [0.3564, 0.405, 0.4302], [0.3032, 0.4268, 0.635], [0.4629, 0.3759, 0.4998],
+      [0.3114, 0.3977, 0.4302], [0.6391, 0.5361, 0.2991], [0.3073, 0.7036, 0.4998], [0.7661, 0.9877, 0.1557],
+      [0.4015, 0.8711, 0.1966], [0.6104, 0.7255, 0.1557], [0.5613, 0.6599, 0.1966]],
+     {"box": [0.397, 0.026, 0.635, 0.553], "score": 0.262}),
+    ([[0.4343, 0.3103, 0.3646], [0.4466, 0.2156, 0.635], [0.4056, 0.2593, 0.4302], [0.5572, 0.2302, 0.4302],
+      [0.34, 0.3176, 0.3646], [0.6842, 0.5215, 0.3646], [0.2909, 0.5579, 0.3646], [0, 0, 0], [0, 0, 0],
+      [0.676, 0.6672, 0.1966], [0.3155, 0.7327, 0.1557]],
+     {"box": [0.371, 0.018, 0.597, 0.516], "score": 0.371}),
+    ([[0.5121, 0.2812, 0.2458], [0.5408, 0.1501, 0.3646], [0.4629, 0.0918, 0.5695], [0.5981, 0.2302, 0.4998],
+      [0.4179, 0.2593, 0.4302], [0.7661, 0.3977, 0.4302], [0.3277, 0.3977, 0.3646], [0, 0, 0],
+      [0.3277, 0.9877, 0.2458], [0.7292, 0.74, 0.7538], [0.3441, 0.7692, 0.5695]],
+     {"box": [0.396, 0.19, 0.577, 0.418], "score": 0.277}),
+]
+
+
+def test_real_phone_held_over_face_counts_despite_weak_scores():
+    for kp11, phone in REAL_CLOSE_PHONE:
+        kp = kp11 + [[0, 0, 0]] * 6
+        metrics = compute_metrics(kp, 640, 360)
+        assert phone_use([phone], kp, metrics, 640, 360)
+        beside = {"box": [0.80, 0.05, 0.95, 0.30], "score": phone["score"]}  # weak box away from face and hands
+        assert not phone_use([beside], kp, metrics, 640, 360)
+
+
+def test_phone_alert_survives_a_missed_detection():
+    eng, t = calibrated_engine()
+    phone = [{"box": [0.55, 0.85, 0.7, 1.0], "score": 0.7}]
+    events = []
+    for n in range(10):  # detector every 2 s; every third run misses the phone
+        seen = n % 3 != 2
+        ev, t = feed(eng, 2, t, kp=person(), phones=phone if seen else [], phones_age=0.5, phones_at=n + 1)
+        events += ev
+    assert "phone" in kinds(events)
 
 
 def test_no_alerts_outside_study():

@@ -21,6 +21,8 @@ import time
 
 log = logging.getLogger("lamp")
 MODES = ("warm", "neutral", "cool")
+PING_AFTER_S = 10    # the firmware only talks on changes: ping it when the line has been quiet this long
+SILENT_LIMIT_S = 30  # no byte at all for this long (e.g. a stalled USB read): reopen the port
 
 
 class LampCommandError(Exception):
@@ -45,6 +47,7 @@ class LampBridge:
         self._loop: asyncio.AbstractEventLoop | None = None
         self._stop = threading.Event()
         self._bad_until: dict[str, float] = {}
+        self._known = False  # True once the ESP32 has reported a real state in this process
 
     # ---- lifecycle -------------------------------------------------------
     async def start(self) -> None:
@@ -158,10 +161,19 @@ class LampBridge:
             self._post(self._set_conn, True, port)
             self._send({"cmd": "get"})
             try:
+                last_rx = last_ping = time.monotonic()
                 while not self._stop.is_set():
                     line = ser.readline()
+                    now = time.monotonic()
                     if line:
+                        last_rx = now
                         self._handle_line(line)
+                        continue
+                    if now - last_rx > SILENT_LIMIT_S:
+                        raise TimeoutError(f"no data from the ESP32 for {SILENT_LIMIT_S} s")
+                    if now - last_rx > PING_AFTER_S and now - last_ping > PING_AFTER_S / 2:
+                        last_ping = now
+                        self._send({"cmd": "ping"})
             except Exception as e:
                 log.warning("lamp serial error: %s", e)
             finally:
@@ -204,6 +216,15 @@ class LampBridge:
                 log.warning("lamp write failed: %s", e)
                 return False
 
+    def _send_when_open(self, obj: dict) -> None:
+        """Send once the port is in use again (a restart is often seen during the handshake)."""
+        deadline = time.time() + 5
+        while time.time() < deadline and not self._stop.is_set():
+            if self._ser is not None and self._send(obj):
+                return
+            time.sleep(0.1)
+        log.warning("could not restore the lamp estimate after an ESP32 restart")
+
     @staticmethod
     def _parse(line: bytes) -> dict | None:
         try:
@@ -236,7 +257,18 @@ class LampBridge:
     def _apply_msg(self, msg: dict) -> None:
         evt = msg.get("evt")
         if evt in ("hello", "pong"):
+            if evt == "pong" and self.state["fw"] == msg.get("fw") and self.state["driver"] == msg.get("driver"):
+                return  # keep-alive answer, nothing changed
             self.state.update(fw=msg.get("fw"), driver=msg.get("driver"))
+        elif evt == "state" and msg.get("src") == "boot" and self._known:
+            # The ESP32 restarted (USB re-plug, brown-out) but the lamp kept its own 12 V supply and its
+            # state. The firmware's fresh estimate ("off") is wrong, so hand it the last known state.
+            log.warning("ESP32 restarted: restoring lamp estimate power=%s bright=%s mode=%s",
+                        self.state["power"], self.state["brightness"], self.state["mode"])
+            restore = {"cmd": "assume", "power": self.state["power"], "bright": self.state["brightness"],
+                       "mode": self.state["mode"]}
+            threading.Thread(target=self._send_when_open, args=(restore,), daemon=True).start()
+            return
         elif evt == "state":
             upd = {}
             if "power" in msg:
@@ -247,6 +279,11 @@ class LampBridge:
                 upd["mode"] = msg["mode"]
             upd["estimated"] = bool(msg.get("estimated", False))
             upd["src"] = msg.get("src", "esp32")
+            if upd["src"] in ("touch", "boot", "assume"):
+                log.info("lamp state from %s: power=%s bright=%s mode=%s", upd["src"], upd.get("power"),
+                         upd.get("brightness"), upd.get("mode"))
+            if upd["src"] != "boot":
+                self._known = True
             busy = bool(msg.get("busy"))
             if busy:
                 self._idle.clear()

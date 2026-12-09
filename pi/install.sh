@@ -50,13 +50,19 @@ step "Python venv + thư viện"
 "$APP/venv/bin/pip" install -q --disable-pip-version-check --upgrade aiohttp anthropic pyserial vosk ai-edge-litert piper-tts
 
 step "Model AI (tư thế, điện thoại, giọng nói tiếng Việt)"
-for f in movenet_lightning_int8.tflite efficientdet_lite0_int8.tflite; do
-  [ -s "$MODELS/$f" ] || cp "$RUN_HOME/lamp-test/models/$f" "$MODELS/" 2>/dev/null || true
-done
+[ -s "$MODELS/movenet_lightning_int8.tflite" ] || cp "$RUN_HOME/lamp-test/models/movenet_lightning_int8.tflite" "$MODELS/" 2>/dev/null || true
 dl "https://tfhub.dev/google/lite-model/movenet/singlepose/lightning/tflite/int8/4?lite-format=tflite" \
    "$MODELS/movenet_lightning_int8.tflite"
-dl "https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/int8/1/efficientdet_lite0.tflite" \
-   "$MODELS/efficientdet_lite0_int8.tflite"
+PHONE_MODEL="$MODELS/efficientdet_lite0_int8.tflite"
+PHONE_MODEL_SHA256=2e04c53bfeac0ac2a30c057c7e2a777594ce39baaac35a92f74fb1e8c4fc4e0b
+# Older units used a MediaPipe export with raw tensors. Replace it with the Raspberry Pi export.
+if ! printf '%s  %s\n' "$PHONE_MODEL_SHA256" "$PHONE_MODEL" | sha256sum --check --status; then
+  curl -fL --retry 3 \
+    "https://storage.googleapis.com/download.tensorflow.org/models/tflite/task_library/object_detection/rpi/lite-model_efficientdet_lite0_detection_metadata_1.tflite" \
+    -o "$PHONE_MODEL.part"
+  printf '%s  %s\n' "$PHONE_MODEL_SHA256" "$PHONE_MODEL.part" | sha256sum --check --status
+  mv -f "$PHONE_MODEL.part" "$PHONE_MODEL"
+fi
 if [ ! -d "$MODELS/vosk-model-small-vn-0.4" ]; then
   dl "https://alphacephei.com/vosk/models/vosk-model-small-vn-0.4.zip" "$MODELS/vosk-vn.zip"
   unzip -q -o "$MODELS/vosk-vn.zip" -d "$MODELS" && rm -f "$MODELS/vosk-vn.zip"

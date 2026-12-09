@@ -8,7 +8,7 @@ import unicodedata
 COMMANDS: list[tuple[list[str], dict]] = [
     (["bật đèn", "mở đèn", "mở đèn lên"], {"lamp": {"power": True}}),
     (["đèn học", "bật đèn học", "chế độ học", "ánh sáng học tập", "ánh sáng chuẩn"], {"lamp_preset": "study"}),
-    (["tắt đèn", "tắt bóng đèn", "tắt đèn đi", "cho đèn tắt"], {"lamp": {"power": False}}),
+    (["tắt đèn", "tắt đèn học", "tắt bóng đèn", "tắt đèn đi", "cho đèn tắt"], {"lamp": {"power": False}}),
     (["tăng sáng", "sáng hơn", "sáng lên", "tăng độ sáng"], {"lamp_delta": 20}),
     (["giảm sáng", "tối hơn", "tối lại", "giảm độ sáng"], {"lamp_delta": -20}),
     (["sáng nhất", "sáng tối đa"], {"lamp": {"power": True, "brightness": 100}}),
@@ -38,9 +38,9 @@ COMMANDS: list[tuple[list[str], dict]] = [
 
 POWER_VERBS = frozenset(("bật", "mở", "tắt"))
 POWER_PHRASES = {
-    phrase: action["lamp"]["power"]
+    phrase: action.get("lamp", {}).get("power", True)
     for phrases, action in COMMANDS
-    if action.get("lamp", {}).keys() == {"power"}
+    if action.get("lamp", {}).keys() == {"power"} or action.get("lamp_preset") == "study"
     for phrase in phrases
 }
 
@@ -70,10 +70,20 @@ def match_command(text: str) -> tuple[str, dict] | None:
     return best
 
 
+def _wake_forms(wake: str) -> set[str]:
+    """Vosk writes the name as syllables ("lu mi ơi"); cloud speech writes it as a word ("Lumi ơi")."""
+    w = normalize(wake)
+    tokens = w.split()
+    forms = {w}
+    if len(tokens) > 2:
+        forms.add("".join(tokens[:-1]) + " " + tokens[-1])
+    return forms
+
+
 def strip_wake(text: str, wakes: list[str]) -> tuple[bool, str]:
-    """('lu mi ơi bật đèn', ['lu mi ơi']) -> (True, 'bật đèn')."""
+    """('lu mi ơi bật đèn', ['lu mi ơi']) -> (True, 'bật đèn'); 'Lumi ơi, bật đèn' works too."""
     t = normalize(text)
-    for w in sorted((normalize(w) for w in wakes), key=len, reverse=True):
+    for w in sorted((f for wake in wakes for f in _wake_forms(wake)), key=len, reverse=True):
         if w and (t == w or t.startswith(w + " ")):
             return True, t[len(w):].strip()
     return False, t

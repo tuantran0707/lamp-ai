@@ -96,6 +96,46 @@
   </div>
 </div>
 
+<div id="listen" class="hidden" role="status" aria-live="polite" data-phase="">
+  <div class="listen-mic">
+    <svg class="listen-timer" viewBox="0 0 100 100" aria-hidden="true">
+      <circle class="track" cx="50" cy="50" r="46"/>
+      <circle id="listen-left" class="left" cx="50" cy="50" r="46" pathLength="100"/>
+    </svg>
+    <svg class="mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+  </div>
+  <div class="listen-body">
+    <strong id="listen-title"></strong>
+    <div id="listen-bars" aria-hidden="true"></div>
+    <span id="listen-hint"></span>
+  </div>
+</div>
+
+<div id="study-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="study-title">
+  <div class="sheet study-sheet">
+    <h2 id="study-title">Chọn phiên học</h2>
+    <div class="plans" role="radiogroup" aria-label="Kiểu phiên học">
+      <button type="button" class="plan" role="radio" data-preset="gentle" data-focus="15" data-rest="5">
+        <strong>Khởi động</strong><span>15 phút học</span><small>nghỉ 5 phút</small></button>
+      <button type="button" class="plan" role="radio" data-preset="standard" data-focus="25" data-rest="5">
+        <strong>Cân bằng</strong><span>25 phút học</span><small>nghỉ 5 phút</small></button>
+      <button type="button" class="plan" role="radio" data-preset="deep" data-focus="40" data-rest="10">
+        <strong>Tập trung lâu</strong><span>40 phút học</span><small>nghỉ 10 phút</small></button>
+    </div>
+    <div class="plan-rounds">
+      <span>Số vòng</span>
+      <button type="button" id="rounds-down" class="round" aria-label="Bớt một vòng">−</button>
+      <output id="rounds-val" aria-live="polite">4</output>
+      <button type="button" id="rounds-up" class="round" aria-label="Thêm một vòng">+</button>
+      <span id="plan-total"></span>
+    </div>
+    <div class="plan-actions">
+      <button type="button" id="study-cancel">Đóng</button>
+      <button type="button" id="study-go" class="primary">Bắt đầu học</button>
+    </div>
+  </div>
+</div>
+
 <div id="apps" class="hidden">
   <header id="apps-head">
     <button id="apps-back" aria-label="Quay lại">✕</button>

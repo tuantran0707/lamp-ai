@@ -14,6 +14,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import math
 import os
 import time
 from collections import deque
@@ -26,6 +27,12 @@ from .speech import pick_input, vosk_result
 log = logging.getLogger("voice")
 RATE = 16000
 FRAME = 480  # 30 ms
+LEVEL_EVERY_S = 0.1        # how often the screen gets the live microphone level
+IDLE_KEEP_S = 8.0          # audio kept while idle, so "lu mi ơi <question>" in one breath is not lost
+WAKE_LEAD_S = 1.5          # the wake phrase starts this long before Vosk first hypothesises it
+QUIET_PEAK_DB = 14.0       # speech peaking below this (dB over the noise floor) is too soft
+NOISY_FLOOR = 1000.0       # rms of the room noise above which recognition suffers
+CUE_SETTLE_S = 0.2         # let the "ting" and its room echo die out before recording
 
 
 class VoiceService:
@@ -50,6 +57,11 @@ class VoiceService:
         self.noise = 300.0
         self.buf: list[np.ndarray] = []
         self._pre_roll: deque[np.ndarray] = deque(maxlen=8)  # 240 ms before speech starts
+        self._idle_audio: deque[tuple[float, np.ndarray]] = deque(maxlen=int(IDLE_KEEP_S * RATE / FRAME))
+        self._wake_seen_at: float | None = None
+        self._level_t = 0.0
+        self._peak_db = 0.0
+        self._settle_until = 0.0
         self._voiced_frames = 0
         self.listen_started = 0.0
         self.capture_ready = False
@@ -140,16 +152,24 @@ class VoiceService:
     # ---- capture loop ----------------------------------------------------
     async def _run(self) -> None:
         await asyncio.to_thread(self._load_vosk)
+        failures = 0
         while True:
             sel = await asyncio.to_thread(pick_input, self.c)
             if not sel:
                 self._set_status("no_mic")
                 await asyncio.sleep(2)
                 continue
+            opened = time.monotonic()
             try:
                 await self._capture(*sel)
             except Exception:
                 log.exception("microphone capture failed")
+            # Reopening a USB microphone that keeps failing every second for hours (seen with the
+            # ReSpeaker: thousands of "Unable to install hw params") hammers its firmware. Back off.
+            failures = failures + 1 if time.monotonic() - opened < 10 else 0
+            retry = 1 if failures < 3 else min(30, 2 ** (failures - 1))
+            if failures in (3, 8):
+                log.warning("microphone failed %d times in a row: retrying every %d s", failures, retry)
             self._partial_wake = self._stable_wake = ""
             self._partial_power = None
             self._stable_power.clear()
@@ -159,7 +179,7 @@ class VoiceService:
                 self.buf.clear()
                 self.state = "idle"
                 self.brain.on_listen_done()
-            await asyncio.sleep(1)
+            await asyncio.sleep(retry)
 
     async def _capture(self, dev: str, ch: int, idx: int) -> None:
         proc = await asyncio.create_subprocess_exec(
@@ -194,6 +214,7 @@ class VoiceService:
             if not self.speaking:
                 alpha = 0.02 if rms < self.noise * 1.8 else 0.005
                 self.noise = max(60.0, self.noise + alpha * (min(rms, self.noise * 3) - self.noise))
+                self._idle_audio.append((now, pcm.copy()))
             if self.wake_rec is not None:
                 listen_started = self.listen_started
                 async with self._wake_lock:
@@ -201,8 +222,14 @@ class VoiceService:
                 if result is not None and self.state == "idle" and self.listen_started == listen_started:
                     self._on_wake_result(result)
         elif self.state == "listening":
-            if not self.capture_ready:
+            if not self.capture_ready or now < self._settle_until:
                 return
+            db = 20 * math.log10(max(rms, 1.0) / self.noise)
+            if self.voice_started is not None:
+                self._peak_db = max(self._peak_db, db)
+            if now - self._level_t >= LEVEL_EVERY_S:
+                self._level_t = now
+                self.brain.on_voice_level(self._level_info(db, now))
             if self.voice_started is None:
                 self._pre_roll.append(pcm.copy())
                 self._voiced_frames = self._voiced_frames + 1 if rms > max(self.noise * 2.5, 300) else 0
@@ -230,6 +257,26 @@ class VoiceService:
             elif now - self.last_voice > float(self.c.get("end_silence_s", 0.75)) or total > float(self.c.get("max_utterance_s", 12)):
                 self._finish()
 
+    def _level_info(self, db: float, now: float) -> dict:
+        """Live feedback for the screen: loudness 0..1, a hint when the take may be poor, time left."""
+        if self.voice_started is None:
+            total = float(self.c.get("listen_timeout_s", 6))
+        else:
+            total = float(self.c.get("max_utterance_s", 12))
+        hint = ""
+        if self.noise >= NOISY_FLOOR:
+            hint = "noisy"
+        elif self.voice_started is not None and now - self.voice_started > 1.0 and self._peak_db < QUIET_PEAK_DB:
+            hint = "quiet"
+        return {"level": round(min(1.0, max(0.0, db / 30)), 2), "hint": hint,
+                "left": round(max(0.0, total - (now - self.listen_started)), 1), "total": total}
+
+    def _utterance_audio(self, wake_seen_at: float | None) -> list[np.ndarray] | None:
+        """Audio of the utterance that held the wake phrase (and the words right after it)."""
+        start = (wake_seen_at - WAKE_LEAD_S) if wake_seen_at is not None else time.monotonic() - 5.0
+        frames = [frame for t, frame in self._idle_audio if t >= start]
+        return frames if len(frames) * FRAME >= RATE * 0.4 else None
+
     def _decode_wake(self, pcm: bytes) -> dict | None:
         if self.wake_rec.AcceptWaveform(pcm):
             return json.loads(self.wake_rec.Result())
@@ -243,6 +290,10 @@ class VoiceService:
         if "partial" in res:
             text = commands.normalize(res["partial"])
             wake = next((w for w in self.wakes if text == w or text.startswith(w + " ")), "")
+            if not wake:
+                self._wake_seen_at = None
+            elif self._wake_seen_at is None:
+                self._wake_seen_at = time.monotonic()
             # Two consecutive hypotheses show the UI early. Only a final result can run a command.
             if wake and wake == self._partial_wake:
                 self._stable_wake = wake
@@ -255,6 +306,7 @@ class VoiceService:
             return
         stable_wake = self._stable_wake
         stable_power = self._stable_power.copy()
+        wake_seen_at, self._wake_seen_at = self._wake_seen_at, None
         self._partial_wake = self._stable_wake = ""
         self._partial_power = None
         self._stable_power.clear()
@@ -299,29 +351,44 @@ class VoiceService:
                 self.brain.stop_speaking()
                 asyncio.create_task(self.brain.exec_command(cmd[1], heard=rest))
                 return
-        self.start_listening()
+        # Words after the wake phrase ("lu mi ơi, hôm nay mình buồn quá"): keep what was already said
+        # and go on recording, instead of beeping and making the child repeat the whole sentence.
+        self.start_listening(prefill=self._utterance_audio(wake_seen_at) if rest else None)
 
     # ---- listening -------------------------------------------------------
-    def start_listening(self) -> bool:
+    def start_listening(self, prefill: list[np.ndarray] | None = None) -> bool:
+        """Open the mic for one utterance. With ``prefill`` the child is mid-sentence: no prompt tone,
+        recording continues at once and ends after the usual pause."""
         if self.state != "idle" or not self.ready:
             return False
         self.brain.stop_speaking()
         self.state = "listening"
         self._partial_wake = self._stable_wake = ""
+        self._wake_seen_at = None
         self._set_wake_preview(False)
-        self.buf = []
+        self.buf = list(prefill or [])
+        self._idle_audio.clear()
         self._pre_roll.clear()
         self._voiced_frames = 0
+        self._peak_db = 0.0
         self.listen_started = time.monotonic()
-        self.capture_ready = False
-        self.voice_started = None
+        self.capture_ready = bool(prefill)
+        self.voice_started = self.listen_started if prefill else None
+        self.last_voice = self.listen_started
         self.voice_active = False
-        self.brain.on_listening(self.listen_started)
+        if prefill:
+            self._peak_db = QUIET_PEAK_DB  # the wake phrase itself was heard clearly
+            self.brain.on_listening(self.listen_started, cue=False)
+        else:
+            self.brain.on_listening(self.listen_started)
         return True
 
-    def begin_capture(self, requested_at: float) -> None:
+    def begin_capture(self, requested_at: float, settle: bool = False) -> None:
         if self.state == "listening" and self.listen_started == requested_at:
-            self.listen_started = time.monotonic()
+            now = time.monotonic()
+            if not self.capture_ready:  # a prefilled capture is already running: keep its clock
+                self.listen_started = now
+                self._settle_until = now + CUE_SETTLE_S if settle else 0.0
             self.capture_ready = True
             self.brain.on_voice_activity()
 
@@ -329,6 +396,9 @@ class VoiceService:
         audio = np.concatenate(self.buf) if self.buf else np.zeros(0, np.int16)
         self.buf = []
         self.state = "busy"
+        log.info("utterance %.1fs, peak %.0f dB over noise %.0f%s", len(audio) / RATE, self._peak_db,
+                 self.noise, " (no speech)" if no_speech else "")
+        self.brain.on_capture_end(heard=not no_speech and len(audio) >= RATE * 0.3)
         self.brain.on_voice_activity()
         asyncio.create_task(self._process(audio, no_speech))
 
@@ -362,8 +432,10 @@ class VoiceService:
 
     def _power_verb_is_clear(self, text: str, words: list[dict]) -> bool:
         # Wake words with high confidence must not mask an unsure bật/tắt/mở.
-        count = len(text.split())
-        verbs = [w.get("conf", 0.0) for w in words[-count:]
+        tokens = text.split()
+        if commands.POWER_VERBS.isdisjoint(tokens):
+            return True  # Exact study-light aliases such as "đèn học" have no verb.
+        verbs = [w.get("conf", 0.0) for w in words[-len(tokens):]
                  if w.get("word") in commands.POWER_VERBS]
         return bool(verbs) and min(verbs) >= float(self.c.get("command_min_conf", 0.75))
 

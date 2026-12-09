@@ -217,24 +217,14 @@ def split_sentences(text: str, min_len: int = 28, max_len: int = 180) -> list[st
     return merged
 
 
-def make_beep(path: Path, freq: float = 880.0, ms: int = 120, rate: int = 16000) -> Path:
-    if not path.exists():
-        n = int(rate * ms / 1000)
-        frames = b"".join(
-            struct.pack("<h", int(22000 * math.sin(2 * math.pi * freq * i / rate) * min(1, i / 200, (n - i) / 200)))
-            for i in range(n))
-        path.write_bytes(make_wav(frames, rate))
-    return path
-
-
-def make_tones(path: Path, notes: list[tuple[float, int]], rate: int = 22050) -> Path:
-    """Short game sounds (correct / wrong / win): soft sine notes with a gentle fade each."""
+def make_tones(path: Path, notes: list[tuple[float, int]], rate: int = 22050, amp: int = 20000) -> Path:
+    """Short cues (games, listening): soft sine notes with a gentle fade each."""
     if not path.exists():
         frames = []
         for freq, ms in notes:
             n = int(rate * ms / 1000)
             fade = max(1, min(n // 3, int(rate * 0.012)))
-            frames.extend(struct.pack("<h", int(20000 * math.sin(2 * math.pi * freq * i / rate)
+            frames.extend(struct.pack("<h", int(amp * math.sin(2 * math.pi * freq * i / rate)
                                                 * min(1, i / fade, (n - i) / fade))) for i in range(n))
         path.write_bytes(make_wav(b"".join(frames), rate))
     return path

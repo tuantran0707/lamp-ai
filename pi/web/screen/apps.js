@@ -1,21 +1,18 @@
 // "Góc vui học": audiobooks, music, videos, English words and games on the 800x480 screen.
 import { GAMES } from './games.js';
+import { LEARNING_TILES, learningViews } from './learning.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const icon = (code, cls = 'ic') => { const i = h('img', cls); i.src = `/static/screen/icons/${code}.svg`; i.alt = ''; i.draggable = false; return i; };
 const fmt = (s) => { s = Math.max(0, Math.round(s || 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
-const TILES = [
-  { id: 'words', title: 'Học từ mới', icon: '1f524', color: '#10b981', color2: '#047857', count: (l, e) => e && `${e.topics.length} chủ đề · ${e.words.length} từ` },
-  { id: 'games', title: 'Trò chơi', icon: '1f3ae', color: '#3b82f6', color2: '#4338ca', count: () => `${GAMES.length} trò tiếng Anh` },
-  { id: 'books', title: 'Sách nói', icon: '1f4da', color: '#a855f7', color2: '#6d28d9', count: (l) => l && `${l.books.length} truyện` },
-  { id: 'music', title: 'Nghe nhạc', icon: '1f3b5', color: '#ec4899', color2: '#be185d', count: (l) => l && `${l.music.length} bài nhạc` },
-  { id: 'videos', title: 'Xem video', icon: '1f3ac', color: '#f97316', color2: '#c2410c', count: (l) => l && `${l.videos.length} video` },
-];
+const MEDIA_VIEWS = ['words', 'games', 'books', 'music', 'videos'];
+const BACK_TO = { words: 'english', games: 'english', books: 'reading', videos: 'science' };
 const GAME_COLORS = { pick: ['#f59e0b', '#b45309'], match: ['#a855f7', '#6d28d9'], spell: ['#10b981', '#047857'], quiz: ['#ef4444', '#b91c1c'] };
 const bar = (ratio, cls = '') => { const b = h('div', 'meter ' + cls); const f = h('i'); f.style.width = `${Math.round(Math.min(1, Math.max(0, ratio)) * 100)}%`; b.append(f); return b; };
-const TITLES = { home: 'Góc vui học', books: 'Sách nói', music: 'Nghe nhạc', videos: 'Xem video', words: 'Học từ mới', games: 'Trò chơi tiếng Anh' };
+const TITLES = { ...Object.fromEntries(LEARNING_TILES.map(([id, label]) => [id, label])),
+  home: 'Góc Vui Học', books: 'Sách nói', music: 'Nghe nhạc', videos: 'Xem video', words: 'Học từ mới', games: 'Trò chơi tiếng Anh' };
 
 export function initApps({ send }) {
   const root = $('#apps');
@@ -24,6 +21,7 @@ export function initApps({ send }) {
   const notice = $('#apps-notice');
   const title = $('#apps-title');
   const mini = $('#now-playing');
+  const back = $('#apps-back');
   let state = null;
   let view = null;           // current top-level view id, null = closed
   let lib = null;
@@ -32,6 +30,9 @@ export function initApps({ send }) {
   let video = null;          // <video> element while one is open
   let gameRunning = false;
   let noticeTimer;
+  const learning = learningViews({ body, h, icon, api, open, active: (id) => view === id,
+    play: (item) => playVideo(item, true), restoreBack: (action) => { back.onclick = action; },
+    backLabel: (label) => back.setAttribute('aria-label', label), showTitle: (label) => { title.textContent = label; } });
 
   function sendControl(message) {
     if (send(message)) return;
@@ -56,25 +57,28 @@ export function initApps({ send }) {
 
   // ---------- open / close ----------
   function open(id = 'home') {
-    if (id !== 'home' && TILES.some((t) => t.id === id) && blocked(id)) {
+    learning.disposePreview();
+    if (MEDIA_VIEWS.includes(id) && blocked(id)) {
       send({ type: 'app', app: id });       // the brain explains why (study time / daily limit)
-      id = 'home';
+      id = BACK_TO[id] || 'home';
     }
     closeVideo(false);
     gameRunning = false;
     reader = null;
     view = id;
     root.classList.remove('hidden');
+    root.classList.toggle('learning-home-open', id === 'home');
     title.textContent = TITLES[id] || 'Góc vui học';
-    const back = $('#apps-back');
-    back.textContent = id === 'home' ? '✕' : '←';
-    back.setAttribute('aria-label', id === 'home' ? 'Đóng Góc vui học' : 'Quay lại Góc vui học');
+    back.textContent = id === 'home' ? '⌂' : '←';
+    back.setAttribute('aria-label', id === 'home' ? 'Về màn hình chính' : 'Quay lại');
+    back.onclick = id === 'home' ? close : () => open(BACK_TO[id] || 'home');
     send({ type: 'app', app: id === 'home' ? null : id });
     body.replaceChildren();
     player.replaceChildren();
     body.scrollTop = 0;
-    const render = { home: renderHome, books: renderBooks, music: renderMusic, videos: renderVideos,
-      words: renderTopics, games: renderGames }[id] || renderHome;
+    const render = { home: learning.home, english: learning.english, timetable: learning.timetable,
+      books: renderBooks, music: renderMusic, videos: renderVideos, words: renderTopics, games: renderGames }[id]
+      || (() => learning.subject(id));
     const loading = h('p', 'apps-note', 'Đang tải…');
     body.append(loading);
     Promise.resolve().then(render).then(() => loading.remove()).catch(() => {
@@ -85,6 +89,7 @@ export function initApps({ send }) {
     });
   }
   function close() {
+    learning.disposePreview();
     closeVideo(false);
     gameRunning = false;
     reader = null;
@@ -92,63 +97,7 @@ export function initApps({ send }) {
     root.classList.add('hidden');
     send({ type: 'app', app: null });
   }
-  $('#apps-back').onclick = () => (view && view !== 'home' ? open('home') : close());
   $('#btn-apps').onclick = () => open('home');
-
-  // ---------- home ----------
-  function renderHome() {
-    // hero: greeting + today's progress
-    const hero = h('div', 'hero');
-    const hi = h('div', 'hero-hi');
-    const name = state?.child ? `, ${state.child}` : '';
-    hi.append(icon('1f44b', 'hero-wave'), h('div', 'hero-t', `Hôm nay mình học gì nào${name}?`));
-    const f = state?.fun;
-    const sub = f?.study_block ? 'Đang giờ học: video, trò chơi và truyện sẽ mở lại khi học xong.'
-      : 'Học từ mới, chơi trò chơi tiếng Anh, nghe truyện và nghe nhạc cùng Lumi.';
-    const hiTxt = h('div', 'hero-txt');
-    hiTxt.append(hi, h('div', 'hero-s', sub));
-    const stats = h('div', 'hero-stats');
-    const stat = (ic, label, value, ratio, cls) => {
-      const s = h('div', 'hstat ' + (cls || ''));
-      const top = h('div', 'hstat-top');
-      top.append(icon(ic, 'hstat-ic'), h('span', 'hstat-l', label));
-      s.append(top, h('div', 'hstat-v', value), bar(ratio, cls));
-      return s;
-    };
-    const wordsStat = stat('1f4af', 'Từ đã thuộc', '…', 0, 'green');
-    const funStat = f?.limit_min ? stat('23f1', 'Giải trí hôm nay', `${f.used_min}/${f.limit_min} phút`, f.used_min / f.limit_min,
-      f.used_min >= f.limit_min ? 'red' : f.used_min / f.limit_min > 0.75 ? 'amber' : 'blue') : null;
-    stats.append(wordsStat);
-    if (funStat) stats.append(funStat);
-    hero.append(hiTxt, stats);
-    body.append(hero);
-
-    const grid = h('div', 'tiles');
-    const subs = {};
-    TILES.forEach((t, i) => {
-      const b = h('button', 'tile');
-      b.style.setProperty('--tile', t.color);
-      b.style.setProperty('--tile2', t.color2);
-      b.style.animationDelay = `${i * 50}ms`;
-      const ic = h('div', 'tile-icw');
-      ic.append(icon(t.icon, 'tile-ic'));
-      subs[t.id] = h('span', 'tile-s', ' ');
-      b.append(ic, h('span', 'tile-t', t.title), subs[t.id]);
-      if (blocked(t.id)) { b.classList.add('locked'); b.append(icon('1f512', 'tile-lock')); }
-      b.onclick = () => open(t.id);
-      grid.append(b);
-    });
-    body.append(grid);
-    Promise.all([loadLib().catch(() => null), loadEng().catch(() => null)]).then(([l, e]) => {
-      if (view !== 'home') return;
-      TILES.forEach((t) => { subs[t.id].textContent = t.count(l, e) || ' '; });
-      if (e) {
-        const learned = Object.values(e.progress).filter((p) => p.l).length;
-        wordsStat.querySelector('.hstat-v').textContent = `${learned}/${e.words.length} từ`;
-        wordsStat.querySelector('.meter i').style.width = `${Math.round((learned / Math.max(1, e.words.length)) * 100)}%`;
-      }
-    });
-  }
 
   // ---------- audiobooks ----------
   async function renderBooks() {
@@ -309,8 +258,8 @@ export function initApps({ send }) {
     if (credits.length) body.append(h('div', 'credits', 'Nguồn: ' + credits.join(' · ')));
   }
 
-  function playVideo(v) {
-    if (blocked('videos')) { send({ type: 'app', app: 'videos' }); return; }
+  function playVideo(v, educational = false) {
+    if (!educational && blocked('videos')) { send({ type: 'app', app: 'videos' }); return; }
     closeVideo(false);
     const box = h('div', 'vplayer');
     video = h('video');
@@ -328,10 +277,12 @@ export function initApps({ send }) {
     bar.append(tog, seek, time, volumeControls(), closeB);
     box.append(video, bar);
     root.append(box);
-    const report = () => send({ type: 'video', id: v.id, title: v.title, playing: !video.paused && !video.ended });
+    const report = () => send({ type: 'video', id: v.id, title: v.title, educational,
+      playing: !video.paused && !video.ended });
     video.onplay = () => { tog.textContent = 'Tạm dừng'; report(); };
     video.onpause = () => { tog.textContent = 'Phát'; report(); };
     video.onended = () => closeVideo();
+    video.onerror = () => { time.textContent = 'Chưa phát được video'; };
     video.ontimeupdate = () => {
       if (!video.duration) return;
       seek.value = Math.round((video.currentTime / video.duration) * 1000);
@@ -355,7 +306,7 @@ export function initApps({ send }) {
 
   function closeVideo(report = true) {
     if (!video) return;
-    video.onplay = video.onpause = video.onended = video.ontimeupdate = null;
+    video.onplay = video.onpause = video.onended = video.ontimeupdate = video.onerror = null;
     video.pause();
     video.removeAttribute('src');
     video.load();
@@ -602,12 +553,10 @@ export function initApps({ send }) {
   // ---------- from the brain ----------
   return {
     onState(s) {
-      const prevBlocked = state?.fun?.blocked?.join();
       state = s;
       if (s.fun) displayVolume(s.fun.volume);
       if (player.firstElementChild) updateTransport(player.firstElementChild, s.media);
       markPlaying();
-      if (view === 'home' && prevBlocked !== s.fun?.blocked?.join()) open('home');
     },
     onMessage(msg) {
       if (msg.type === 'app') {

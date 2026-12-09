@@ -44,7 +44,7 @@ detector_model = "/opt/lamp-ai/models/efficientdet_lite0_int8.tflite"
 pose_fps = 4
 detector_interval_s = 2.0
 threads = 2
-phone_min_score = 0.40
+phone_min_score = 0.25             # weak boxes count only over the face or near a wrist (posture.py)
 report_url = "http://127.0.0.1:8080/api/internal/vision"
 
 # ---------------- alert rules (also editable in the parent dashboard) ----------------
@@ -54,10 +54,10 @@ calibrate_on_study_start = true
 posture_bad_seconds = 20          # bad posture must last this long before a reminder
 posture_cooldown_s = 300          # same reminder at most every 5 min
 alert_gap_s = 60                  # at least 60 s between any two reminders
-too_close_ratio = 1.30            # face 30% bigger than calibrated = too close
-head_down_ratio = 0.60
-head_tilt_deg = 15
-shoulder_tilt_deg = 10
+too_close_ratio = 1.25            # apparent face size compared with calibration
+head_down_ratio = 0.70
+head_tilt_deg = 12
+shoulder_tilt_deg = 9
 phone_seconds = 10
 phone_cooldown_s = 180
 absent_seconds = 60

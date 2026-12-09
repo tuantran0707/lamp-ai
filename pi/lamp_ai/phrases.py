@@ -19,6 +19,7 @@ LAMP_FEEDBACK = {
     "simulated": "Đã cập nhật đèn mô phỏng.",
     "disconnected": "Mình chưa kết nối được với đèn.",
     "unconfirmed": "Mình chưa xác nhận được đèn đã chỉnh đúng.",
+    "busy": "Đèn đang chỉnh, bạn đợi một chút nhé.",
     "unclear_power": "Bạn nói tắt bóng đèn hoặc mở đèn nhé.",
     "already_on_try_off": "Đèn đang bật. Nếu muốn tắt, bạn nói tắt bóng đèn nhé.",
 }
