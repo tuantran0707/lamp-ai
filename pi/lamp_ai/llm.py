@@ -129,6 +129,8 @@ class ChatAgent:
         notes = [f"- {n['date']}: {n['text']}" for n in mem["notes"][-25:]]
         parts = [persona.strip(), "\n## Thông tin về bạn nhỏ (do bố mẹ cung cấp)",
                  "\n".join(lines) if lines else "- (chưa có thông tin)"]
+        parts.append("Dựa vào cách hỗ trợ do phụ huynh cung cấp. Khi bạn nhỏ nói mình buồn hoặc lo lắng, hãy lắng nghe, "
+                     "hỏi nhẹ nhàng và khuyến khích tìm người lớn tin cậy nếu cần. Không suy đoán cảm xúc hay chẩn đoán.")
         if mem["summary"] or notes:
             parts.append(f"\n## Những điều {self.lamp_name} đã biết về bạn nhỏ")
             if mem["summary"]:
@@ -177,7 +179,7 @@ class ChatAgent:
             await self.end_session()
         if ctx.get("chat_turns_today", 0) >= int(self.c.get("daily_turn_limit", 80)):
             return phrases.pick("limit", name), "speaking"
-        if not self.messages:
+        if not self.messages or not self.system_static:
             self.system_static = self._build_static()
         self.last_turn = now
         self.store.log_chat("child", text)

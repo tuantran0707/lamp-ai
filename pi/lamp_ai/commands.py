@@ -82,6 +82,10 @@ def strip_wake(text: str, wakes: list[str]) -> tuple[bool, str]:
 def match_spoken_command(text: str) -> tuple[str, dict] | None:
     """Require the full phrase for on/off so extra or negated speech cannot toggle the light."""
     normalized = normalize(text)
+    from .timetable import question_day
+    day = question_day(normalized)
+    if day is not None:
+        return normalized, {"timetable": day}
     match = match_command(normalized)
     if match and match[0] in POWER_PHRASES and normalized not in POWER_PHRASES:
         return None

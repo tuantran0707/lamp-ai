@@ -117,7 +117,9 @@ class VoiceService:
         missing = set(self.c.get("wake_phrases", [])) - set(self.wakes)
         if missing:
             log.warning("wake phrases not in Vosk vocabulary (ignored): %s", ", ".join(missing))
-        cmds = [p for p in commands.all_phrases() if self._in_vocab(p)]
+        from .timetable import QUESTIONS
+        candidates = commands.all_phrases() + [phrase for group, _ in QUESTIONS for phrase in group]
+        cmds = [p for p in candidates if self._in_vocab(p)]
         self.wake_grammar = json.dumps(self.wakes + [f"{w} {p}" for w in self.wakes for p in cmds] + ["[unk]"],
                                        ensure_ascii=False)
         self.cmd_grammar = json.dumps(cmds + ["[unk]"], ensure_ascii=False)

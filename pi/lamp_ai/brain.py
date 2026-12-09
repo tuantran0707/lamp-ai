@@ -26,7 +26,9 @@ from .pomodoro import Pomodoro
 from .rules import Event, RuleEngine, merge_stats
 from .speech import STT, TTS, Player, make_beep, make_tones
 from .store import Store, today
+from .timetable import question_day, timetable_reply
 from .voice import VoiceService
+from .volume import SpeakerVolume
 from .web import make_app
 
 log = logging.getLogger("brain")
@@ -63,6 +65,7 @@ class Brain:
         self._interrupted = False
         self._speech_pending: asyncio.Task | None = None
         self.player = Player(vcfg)
+        self.speaker = SpeakerVolume()
         self.voice = VoiceService(vcfg, self)
         self.stt = STT(vcfg, lambda: self.voice.model)
         self.llm_cfg = {**section(cfg, "llm"), **settings.get("llm", {})}
@@ -124,12 +127,18 @@ class Brain:
 
     async def _housekeeping(self) -> None:
         last_save = time.time()
+        last_volume_check = 0.0
         vision_online = False
         while True:
             await asyncio.sleep(2)
             try:
                 now = time.time()
                 await self._advance_study()
+                if now - last_volume_check >= 6:
+                    last_volume_check = now
+                    previous = self.speaker.volume
+                    if await self.speaker.refresh() != previous:
+                        await self.broadcast_state()
                 online = self.vision_online()
                 if online != vision_online:
                     vision_online = online
@@ -183,6 +192,7 @@ class Brain:
             "name": self.name, "child": self.child_name(),
             "face": "listening" if self.voice.listening else self.face, "speaking": self.speaking,
             "speech_preparing": self.speech_preparing,
+            "speaker_volume": self.speaker.volume,
             "study": self.engine.study, "study_since": self.study_since,
             "pomodoro": self.pomodoro.state(),
             "lamp": {**self.lamp.state, "simulated": self.lamp_cfg.get("port") == "sim"},
@@ -486,6 +496,9 @@ class Brain:
             return ""
         await self.broadcast({"type": "caption", "who": "child", "text": text})
         _, rest = commands.strip_wake(text, self.voice.wakes)
+        day = question_day(rest or text)
+        if day is not None:
+            return await self.exec_command({"timetable": day}, source=source)
         match = commands.match_spoken_command if source == "voice" else commands.match_command
         cmd = match(rest or text)
         if cmd:
@@ -494,6 +507,7 @@ class Brain:
         ctx = self.context()
         reply, expr = await self.agent.chat(text, ctx)
         self.engine.stats["chat_turns"] = self.engine.stats.get("chat_turns", 0) + 1
+        self.store.log_event("conversation")
         await self.say(reply, expr=expr)
         return reply
 
@@ -605,6 +619,11 @@ class Brain:
             return text
 
     async def exec_command(self, action: dict, heard: str = "", source: str = "voice") -> str:
+        if "timetable" in action:
+            reply = timetable_reply(self.store.settings().get("timetable", []), action["timetable"])
+            self.store.log_event("timetable_question")
+            await self.say(reply, expr="happy")
+            return reply
         log.info("command %s (%r)", action, heard)
         reply = phrases.pick("lamp_ok")
         if (source == "voice" and commands.normalize(heard) == "bật đèn"
@@ -878,6 +897,14 @@ class Brain:
 
     # ---- UI messages ----------------------------------------------------------
     async def on_ui_message(self, data: dict) -> None:
+        if data.get("type") == "speaker_volume":
+            delta = data.get("delta")
+            if type(delta) is int and delta in (-5, 5):
+                confirmed = await self.speaker.adjust(delta)
+                await self.broadcast_state()
+                text = f"Âm lượng loa {self.speaker.volume}%" if confirmed else "Chưa chỉnh được âm lượng loa"
+                await self.broadcast({"type": "toast", "text": text, "ok": confirmed})
+            return
         typ = data.get("type")
         if typ == "lamp":
             target = {key: data[key] for key in ("power", "brightness", "mode") if data.get(key) is not None}

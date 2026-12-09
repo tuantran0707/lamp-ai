@@ -29,6 +29,20 @@ Bật **Automatically expose System Environment Variables** để web nhận đ�
 
 Trong môi trường **Production** hoặc **Preview**, đặt `DATABASE_URL` trỏ đến PostgreSQL của môi trường đó và khai báo `LUMI_PARENT_PASSWORD`, `LUMI_SESSION_SECRET`, `LUMI_DEVICE_TOKEN`. Chạy `npm run setup` một lần với URL cơ sở dữ liệu tương ứng để tạo bảng trước khi đăng nhập. Nếu dùng Deployment Protection, cấu hình quyền truy cập phù hợp để Pi gọi được `/api/device/sync`. Pi nên dùng địa chỉ cố định để tiếp tục đồng bộ sau lần deploy tiếp theo.
 
+Sau khi cập nhật tính năng thư viện, chạy lại `npm run setup` với cùng `DATABASE_URL` để tạo bảng tải tệp. Có thể gửi truyện TXT UTF-8 hoặc audio cho Sách nói và Âm nhạc khi Pi trực tuyến, mỗi tệp tối đa 3 MB. Sau khi Pi báo nhận, bản tạm được xóa khỏi cơ sở dữ liệu. Mục Video hiện chỉ hiển thị thư viện. Web lưu bản sao hồ sơ và lịch gần nhất đã đồng bộ từ Pi. Nội dung cuộc trò chuyện và lời nhắn không xuất hiện trong mục hoạt động.
+
+## Xem camera Raspberry Pi từ xa
+
+Với một gia đình, dùng **MediaMTX HLS qua Tailscale Serve**. Cách này dùng luồng `cam` sẵn có của Pi và mở trang xem riêng qua HTTPS trong mạng Tailscale. HLS có độ trễ cao hơn WebRTC. Tách luồng camera khỏi Vercel để web phụ huynh không phải chuyển tiếp video liên tục.
+
+1. Cài Tailscale trên Pi và thiết bị của phụ huynh. Đăng nhập vào cùng tailnet và giới hạn quyền truy cập Pi cho đúng người được xem.
+2. Kiểm tra `systemctl is-active mediamtx`. Đặt `hlsAddress: 127.0.0.1:8888` trong cấu hình MediaMTX, sau đó khởi động lại MediaMTX. Địa chỉ này chỉ cho chương trình trên Pi kết nối trực tiếp.
+3. Trên Pi chạy `sudo tailscale serve --bg 8888`. Proxy kết nối từ localhost, vốn đã được MediaMTX cho đọc luồng, nên kiểm tra quyền truy cập tailnet trước khi chia sẻ.
+4. Trên điện thoại đã bật Tailscale, mở URL được in ra và thêm `/cam/`. Thử lại bằng 4G để xác nhận xem được từ xa.
+5. Để thêm nút xem từ web Lumi, đặt `LUMI_CAMERA_URL` trên Vercel thành URL đầy đủ `https://<tên-pi>.<tailnet>.ts.net/cam/` rồi redeploy. Nút này mở trang camera riêng trong tab mới.
+
+Xem [Tailscale Serve](https://tailscale.com/docs/reference/tailscale-cli/serve) và [MediaMTX trên trình duyệt](https://mediamtx.org/docs/read/web-browsers). Nếu cần độ trễ thấp và xem trực tiếp trong web mà không dùng Tailscale, dùng dịch vụ WebRTC hoặc MediaMTX riêng với HTTPS, xác thực người xem và cấu hình ICE/TURN.
+
 ## Đồng bộ qua HTTP
 
 | Endpoint | Vai trò |

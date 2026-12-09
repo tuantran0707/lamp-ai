@@ -9,6 +9,21 @@ const preset = z.enum(["gentle", "standard", "deep"]);
 const mode = z.enum(["warm", "neutral", "cool"]);
 const count = z.number().int().nonnegative();
 const schedule = z.object({ preset, rounds: z.number().int().min(1).max(4) });
+export const studentFields = {
+  age: "Tuổi", grade: "Lớp", interests: "Sở thích", favorite_subjects: "Môn yêu thích",
+  hard_subjects: "Môn cần hỗ trợ", goals: "Mục tiêu học tập", personality: "Tính cách",
+  support_style: "Cách động viên và trò chuyện", when_upset: "Cách hỗ trợ khi buồn hoặc căng thẳng",
+  avoid_topics: "Chủ đề nên tránh", parent_notes: "Dặn dò thêm",
+};
+const studentProfile = z.partialRecord(z.enum(Object.keys(studentFields) as (keyof typeof studentFields)[]), z.string().trim().max(500));
+export const timetable = z.array(z.object({
+  day: z.number().int().min(0).max(6),
+  time: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/),
+  subject: z.string().trim().min(1).max(70),
+})).max(32);
+export const mediaKind = z.enum(["books", "music"]);
+export const MEDIA_LIMIT = 3 * 1024 * 1024;
+export const audioExtensions = [".mp3", ".ogg", ".oga", ".opus", ".flac", ".wav", ".m4a", ".aac"];
 const voiceStyle = z.enum(["male", "female"]);
 const profileSettings = z.strictObject({
   childName: z.string().trim().max(60), voice: voiceStyle, speed: z.number().int().min(70).max(140),
@@ -46,6 +61,8 @@ export const commandBody = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("study"), value: z.boolean() }),
   z.object({ kind: z.literal("schedule"), value: schedule }),
   z.object({ kind: z.literal("profile"), value: z.string().trim().max(60) }),
+  z.object({ kind: z.literal("student"), value: studentProfile.refine((profile) => Object.keys(profile).length > 0) }),
+  z.object({ kind: z.literal("timetable"), value: timetable }),
   z.object({ kind: z.literal("voice"), value: voiceStyle }),
   z.object({ kind: z.literal("preferences"), value: preferences }),
   z.object({ kind: z.literal("message"), value: z.string().trim().min(1).max(160) }),
@@ -64,6 +81,11 @@ export const snapshot = z.object({
     endsAt: z.number().nonnegative().nullable(),
     sampledAt: z.number().nonnegative(),
   }),
+  student: studentProfile.optional(),
+  timetable: timetable.optional(),
+  library: z.array(z.object({
+    id: z.string().max(100), kind: z.enum(["books", "music", "videos"]), title: z.string().max(140),
+  })).max(60).optional(),
   settings: z.object({
     childName: z.string().max(60), voice: voiceStyle, speed: profileSettings.shape.speed.optional(),
     rules: reminderSettings.extend({
@@ -75,11 +97,14 @@ export const snapshot = z.object({
   days: z.array(z.object({
     date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
     minutes: count, posture: count, phone: count,
+    sessions: count.optional(), conversations: count.optional(), postureQuality: count.max(100).nullable().optional(),
   })).max(7),
   activity: z.array(z.object({
     at: z.number().nonnegative(),
-    kind: z.enum(["study_start", "study_end", "pomodoro_rest", "pomodoro_focus", "posture", "phone"]),
-  })).max(20),
+    kind: z.enum(["study_start", "study_end", "pomodoro_rest", "pomodoro_focus", "posture", "phone",
+      "conversation", "timetable_question", "parent_message", "media", "game"]),
+    detail: z.string().max(100).optional(),
+  })).max(40),
 });
 export const syncRequest = z.object({
   snapshot,
@@ -88,8 +113,11 @@ export const syncRequest = z.object({
 export type Snapshot = z.infer<typeof snapshot>;
 export type Command = z.infer<typeof commandBody>;
 export type Plan = z.infer<typeof schedule>;
+export type StudentProfile = z.infer<typeof studentProfile>;
+export type TimetableEntry = z.infer<typeof timetable>[number];
 export type CommandStatus = "pending" | "sent" | "done" | "failed" | "expired" | "unknown";
 export type Dashboard = {
+  cameraUrl?: string | null;
   snapshot: Snapshot | null;
   lastSeen: string | null;
   online: boolean;

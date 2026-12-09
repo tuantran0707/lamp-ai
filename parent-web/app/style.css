@@ -106,6 +106,32 @@ legend, label { font-weight: 600; }
 .weekly meter { width: 100%; height: 14px; accent-color: var(--green); }
 .weekly li span, .weekly li strong { flex: none; }
 .summary { margin: 10px 0 0; }
+.camera-link { color: var(--green); font-weight: 700; text-decoration: underline; }
+.extended-stack, .report-grid { display: grid; gap: 18px; }
+.report-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.report-summary { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0; }
+.report-summary dt { color: var(--muted); font-size: 14px; }
+.report-summary dd { margin: 2px 0 0; font-size: clamp(19px, 2vw, 28px); font-weight: 800; }
+.report-events { max-height: 330px; overflow: auto; }
+.stacked-track { width: 100%; height: 12px; display: flex; background: var(--mint); border-radius: 999px; overflow: hidden; }
+.stacked-track i { height: 100%; }
+.key { border-radius: 3px; width: 10px; height: 10px; display: inline-block; margin: 0 6px 0 0; }
+.key.phone { margin-left: 12px; }
+.posture { background: #287957; }
+.phone { background: #c7863b; }
+.extended-card details { margin-block: 12px; border: 1px solid var(--line); border-radius: 13px; padding: 10px 13px; }
+.extended-card summary { font-weight: 700; cursor: pointer; padding: 6px 0; }
+.extended-card details form { display: grid; gap: 10px; margin-top: 10px; }
+.detail-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.detail-form textarea { min-height: 72px; }
+.timetable-row { display: grid; grid-template-columns: minmax(105px, 1fr) minmax(94px, 1fr) minmax(135px, 2fr) auto; gap: 8px; align-items: end; }
+.timetable-row input, .timetable-row select { min-width: 0; }
+.library-list { padding-inline-start: 20px; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .report-grid { grid-template-columns: minmax(0, 1fr); }
+  .report-summary, .timetable-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .detail-form { grid-template-columns: 1fr; }
+}
 .login-shell { display: grid; place-items: center; min-height: 100dvh; padding: 16px; }
 .login-card { padding: clamp(22px, 5vw, 42px); background: white; border-radius: 24px; border: 1px solid var(--line); width: min(450px, 100%); }
 .login-card h1 { margin: 22px 0 18px; font-size: 30px; }
@@ -119,7 +145,7 @@ legend, label { font-weight: 600; }
 @media (max-width: 760px) {
   .shell { display: block; }
   .sidebar { z-index: 1; min-height: 0; display: grid; grid-template-columns: 1fr auto; gap: 9px; padding: 10px 12px 7px; border-right: 0; border-bottom: 1px solid var(--line); }
-  nav { grid-row: 2; grid-column: 1 / -1; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 4px; }
+  nav { grid-row: 2; grid-column: 1 / -1; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 4px; }
   nav button { padding: 5px 2px; min-width: 0; justify-content: center; font-size: 13px; gap: 4px; flex-direction: column; }
   nav button svg { width: 18px; height: 18px; }
   .logout { grid-column: 2; grid-row: 1; margin: 0; }

@@ -76,6 +76,8 @@ class Smoother:
 def new_stats() -> dict:
     return {
         "study_s": 0.0,
+        "posture_observed_s": 0.0,
+        "posture_good_s": 0.0,
         "phone_s": 0.0,
         "bad_s": {k: 0.0 for k in POSTURE_TYPES},
         "alerts": {k: 0 for k in (*POSTURE_TYPES, "phone", "break")},
@@ -200,6 +202,10 @@ class RuleEngine:
         if self.study and not self.study_rest and present:
             st = self.stats
             st["study_s"] += dt
+            if self.baseline is not None and ("too_close" in flags or "head_down" in flags):
+                st["posture_observed_s"] += dt
+                if not active:
+                    st["posture_good_s"] += dt
             self.active_study_s += dt
             for k in active:
                 st["bad_s"][k] += dt

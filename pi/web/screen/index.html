@@ -11,7 +11,7 @@
 <div id="app">
   <header id="topbar">
     <span class="when"><span id="clock">--:--</span><span id="date"></span></span>
-    <span id="greet"></span>
+    <span id="greet"><span id="greet-time"></span><strong id="greet-name"></strong>! ✨</span>
     <span id="chips">
       <span class="chip" id="chip-cam"><i></i>Camera</span>
       <span class="chip" id="chip-mic"><i></i>Micro</span>
@@ -38,6 +38,14 @@
   </main>
 
   <footer id="controls">
+    <div class="group speaker" role="group" aria-label="Âm lượng loa">
+      <button id="btn-volume-down" class="round" aria-label="Giảm âm lượng loa" disabled>−</button>
+      <div class="speaker-level">
+        <span>Âm lượng</span>
+        <output id="speaker-val" aria-live="polite">—</output>
+      </div>
+      <button id="btn-volume-up" class="round" aria-label="Tăng âm lượng loa" disabled>+</button>
+    </div>
     <div class="group lamp" role="group" aria-label="Độ sáng">
       <button id="btn-power" class="round" aria-label="Bật tắt đèn">
         <svg viewBox="0 0 24 24"><path d="M12 3v8M7 6.5a7 7 0 1 0 10 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>

@@ -23,6 +23,8 @@ DEFAULT_PROFILE = {
     "hard_subjects": "",
     "goals": "",              # mục tiêu phụ huynh mong muốn
     "personality": "",        # tính cách
+    "support_style": "",
+    "when_upset": "",
     "avoid_topics": "",       # chủ đề cần tránh
     "parent_notes": "",       # dặn dò thêm
 }
@@ -31,6 +33,7 @@ PROFILE_LABELS = {
     "name": "Tên gọi", "age": "Tuổi", "grade": "Lớp", "interests": "Sở thích",
     "favorite_subjects": "Môn yêu thích", "hard_subjects": "Môn còn khó",
     "goals": "Mục tiêu bố mẹ mong muốn", "personality": "Tính cách",
+    "support_style": "Cách động viên và trò chuyện", "when_upset": "Cách hỗ trợ khi buồn hoặc căng thẳng",
     "avoid_topics": "Chủ đề cần tránh", "parent_notes": "Bố mẹ dặn thêm",
 }
 

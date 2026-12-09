@@ -23,7 +23,7 @@ function connect() {
     const msg = JSON.parse(e.data);
     if (msg.type === 'state') applyState(msg.state);
     else if (msg.type === 'caption') showCaption(msg.who, msg.text);
-    else if (msg.type === 'toast') showToast(msg.text);
+    else if (msg.type === 'toast') showToast(msg.text, msg.ok);
     else apps.onMessage(msg);
   };
   ws.onclose = () => {
@@ -32,7 +32,8 @@ function connect() {
     face.setSpeaking(false);
     showActivity(null);
     updateBadge();
-    for (const control of $$('.lamp button, .lamp input, .modes button, #btn-study')) control.disabled = true;
+    for (const control of $$('.speaker button, .lamp button, .lamp input, .modes button, #btn-study')) control.disabled = true;
+    updateSpeaker(null);
     $('#btn-talk').classList.remove('on');
     $('#talk-label').textContent = 'Nói chuyện';
     for (const id of ['cam', 'mic', 'lamp', 'ai']) setChip(`#chip-${id}`, 'off', 'Mất kết nối với Lumi');
@@ -66,6 +67,7 @@ function applyState(s) {
     : s.lamp.simulated ? 'Đèn giả lập' : 'ESP32 chưa kết nối');
   setChip('#chip-ai', s.llm ? 'ok' : 'warn');
   $('#chip-watch').classList.toggle('hidden', !s.watchers);
+  updateSpeaker(s.speaker_volume);
 
   $('#btn-power').classList.toggle('on', s.lamp.power);
   $('#btn-power').setAttribute('aria-pressed', String(s.lamp.power));
@@ -166,15 +168,37 @@ function showCaption(who, text) {
   captionTimer = setTimeout(() => el.classList.add('hidden'), Math.max(5000, text.length * 90));
 }
 
-function showToast(text) {
+function showToast(text, ok = false) {
   const el = $('#toast');
   el.textContent = text;
+  el.classList.toggle('ok', ok);
   el.classList.remove('hidden');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.add('hidden'), 3500);
 }
 
 // ---------- controls ----------
+function updateSpeaker(volume) {
+  const available = Number.isFinite(volume);
+  const output = $('#speaker-val');
+  const value = available ? `${volume}%` : '—';
+  if (output.textContent !== value) output.textContent = value;
+  $('#btn-volume-down').disabled = !available || volume <= 0;
+  $('#btn-volume-up').disabled = !available || volume >= 100;
+}
+
+$('#btn-volume-down').onclick = () => send({ type: 'speaker_volume', delta: -5 });
+$('#btn-volume-up').onclick = () => send({ type: 'speaker_volume', delta: 5 });
+$('#controls').addEventListener('click', (event) => {
+  const button = event.target.closest('button');
+  if (!button || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  button.getAnimations().filter((animation) => animation.id === 'press-feedback').forEach((animation) => animation.cancel());
+  button.animate([
+    { boxShadow: 'inset 0 0 0 2px #bff5ff, 0 0 0 2px #62daed', filter: 'brightness(1.24)' },
+    { boxShadow: 'inset 0 0 0 0 transparent, 0 0 0 6px transparent', filter: 'brightness(1)' },
+  ], { id: 'press-feedback', duration: 320, easing: 'ease-out' });
+});
+
 $('#btn-power').onclick = () => state && send({ type: 'lamp', power: !state.lamp.power });
 $('#btn-dim').onclick = () => send({ type: 'lamp_delta', delta: -10 });
 $('#btn-bright').onclick = () => send({ type: 'lamp_delta', delta: 10 });
@@ -235,7 +259,11 @@ function tickClock() {
   $('#date').textContent = `${DAYS[d.getDay()]}, ${d.getDate()}/${d.getMonth() + 1}`;
   const h = d.getHours();
   const part = h < 11 ? 'buổi sáng' : h < 14 ? 'buổi trưa' : h < 18 ? 'buổi chiều' : 'buổi tối';
-  $('#greet').textContent = `Chào ${part}${greetName ? ', ' + greetName : ''}! ✨`;
+  const greeting = `Chào ${part}${greetName ? ', ' : ''}`;
+  const greetingTime = $('#greet-time');
+  const greetingName = $('#greet-name');
+  if (greetingTime.textContent !== greeting) greetingTime.textContent = greeting;
+  if (greetingName.textContent !== greetName) greetingName.textContent = greetName;
   updateBadge();
 }
 tickClock();

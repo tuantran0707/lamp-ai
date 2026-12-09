@@ -1,11 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
+import { randomUUID } from "node:crypto";
 import { database, expireCommands, transaction } from "@/lib/db";
 import { deviceAuthorized, parentAuthorized, parentPassword, sameOrigin, setSession } from "@/lib/auth";
-import { commandRequest, syncRequest } from "@/lib/protocol";
+import { audioExtensions, commandRequest, MEDIA_LIMIT, mediaKind, syncRequest } from "@/lib/protocol";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 type Context = { params: Promise<{ path: string[] }> };
+
+function cameraLink() {
+  try {
+    const url = new URL(process.env.LUMI_CAMERA_URL ?? "");
+    return url.protocol === "https:" && !url.username && !url.password ? url.href : null;
+  } catch { return null; }
+}
 
 function reply(body: object, status = 200) {
   return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -22,7 +30,7 @@ async function readJson(request: NextRequest) {
       const { value, done } = await reader.read();
       if (done) break;
       length += value.length;
-      if (length > 16000) { await reader.cancel(); return null; }
+      if (length > 64000) { await reader.cancel(); return null; }
       body += decoder.decode(value, { stream: true });
     }
     return JSON.parse(body + decoder.decode()) as unknown;
@@ -33,7 +41,21 @@ async function readJson(request: NextRequest) {
 
 export async function GET(request: NextRequest, { params }: Context) {
   try {
-    if ((await params).path.join("/") !== "dashboard") return reply({ error: "Không tìm thấy." }, 404);
+    const path = (await params).path.join("/");
+    const upload = /^device\/media\/([a-f0-9-]{36})$/i.exec(path);
+    if (upload) {
+      if (!deviceAuthorized(request)) return reply({ error: "Unauthorized" }, 401);
+      if (!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(upload[1])) return reply({ error: "Not found" }, 404);
+      const { rows: [file] } = await database().query<{ data: Buffer }>(
+        "SELECT m.data FROM lumi_media_upload m JOIN lumi_command c USING (id) WHERE m.id = $1 AND c.status = 'sent'",
+        [upload[1]],
+      );
+      if (!file) return reply({ error: "Not found" }, 404);
+      return new NextResponse(new Uint8Array(file.data), { headers: {
+        "Content-Type": "application/octet-stream", "X-Lumi-File-Size": String(file.data.length), "Cache-Control": "no-store",
+      } });
+    }
+    if (path !== "dashboard") return reply({ error: "Không tìm thấy." }, 404);
     if (!parentAuthorized(request)) return reply({ error: "Bạn cần đăng nhập." }, 401);
     const { rows: [device] } = await database().query(`
       SELECT snapshot, last_seen AS "lastSeen",
@@ -44,7 +66,7 @@ export async function GET(request: NextRequest, { params }: Context) {
             WHEN status = 'sent' AND delivered_at < now() - interval '20 seconds' THEN 'unknown'
             ELSE status END AS status FROM lumi_command ORDER BY created_at DESC LIMIT 24) recent) AS commands
       FROM lumi_device WHERE id = 1`);
-    return reply(device);
+    return reply({ ...device, cameraUrl: cameraLink() });
   } catch (error) {
     console.error("Lumi dashboard unavailable", error instanceof Error ? error.name : "error");
     return reply({ error: "Web đang tạm gián đoạn. Bạn thử lại nhé." }, 503);
@@ -61,9 +83,12 @@ export async function POST(request: NextRequest, { params }: Context) {
       const { snapshot, ack } = parsed.data;
       return await transaction(async (client) => {
         await client.query("UPDATE lumi_device SET snapshot = $1, last_seen = now() WHERE id = 1", [snapshot]);
-        if (ack) await client.query(`UPDATE lumi_command SET status = $2, message = $3
-          WHERE id = $1 AND status IN ('sent','unknown') AND delivered_at > now() - interval '5 minutes'`,
-        [ack.id, ack.ok ? "done" : "failed", ack.message]);
+        if (ack) {
+          const { rows: [completed] } = await client.query(`UPDATE lumi_command SET status = $2, message = $3
+            WHERE id = $1 AND status IN ('sent','unknown') AND delivered_at > now() - interval '5 minutes'
+            RETURNING body->>'kind' AS kind`, [ack.id, ack.ok ? "done" : "failed", ack.message]);
+          if (completed?.kind === "media_upload") await client.query("DELETE FROM lumi_media_upload WHERE id = $1", [ack.id]);
+        }
         await expireCommands(client);
         const { rows: [command] } = await client.query(`UPDATE lumi_command SET status = 'sent', delivered_at = now()
           WHERE id = (SELECT id FROM lumi_command WHERE status = 'pending' AND NOT EXISTS
@@ -101,6 +126,40 @@ export async function POST(request: NextRequest, { params }: Context) {
       const response = reply({ ok: true });
       setSession(response, false);
       return response;
+    }
+    if (path === "media") {
+      if (!parentAuthorized(request)) return reply({ error: "Bạn cần đăng nhập." }, 401);
+      const contentLength = Number(request.headers.get("content-length"));
+      if (!contentLength || contentLength > MEDIA_LIMIT + 16384) return reply({ error: "Tệp tối đa 3 MB." }, 413);
+      const data = await request.formData();
+      const kind = mediaKind.safeParse(data.get("kind"));
+      const file = data.get("file");
+      if (!kind.success || !(file instanceof File) || file.size < 1 || file.size > MEDIA_LIMIT ||
+          file.name.length > 140 || /[\x00-\x1f\/\\]/.test(file.name)) {
+        return reply({ error: "Tệp hoặc loại nội dung không hợp lệ." }, 400);
+      }
+      const extension = file.name.slice(file.name.lastIndexOf(".")).toLowerCase();
+      if (!audioExtensions.includes(extension) && !(kind.data === "books" && extension === ".txt")) {
+        return reply({ error: "Định dạng tệp chưa được hỗ trợ." }, 415);
+      }
+      const bytes = Buffer.from(await file.arrayBuffer());
+      const id = randomUUID();
+      return await transaction(async (client) => {
+        const { rows: [device] } = await client.query(`SELECT last_seen > now() - interval '15 seconds' AS online,
+          snapshot ? 'library' AS compatible FROM lumi_device WHERE id = 1 FOR UPDATE`);
+        if (!device?.online || !device.compatible) return reply({ error: "Lumi cần trực tuyến và chạy bản hỗ trợ thư viện." }, 409);
+        await expireCommands(client);
+        // One media transfer at a time and remove files as soon as the device confirms.
+        await client.query("DELETE FROM lumi_media_upload WHERE id IN (SELECT id FROM lumi_command WHERE status NOT IN ('pending','sent'))");
+        const { rowCount } = await client.query("SELECT id FROM lumi_media_upload LIMIT 1");
+        if (rowCount) return reply({ error: "Đang có tệp chuyển tới Lumi." }, 429);
+        const { rows: [queue] } = await client.query("SELECT count(*)::int AS size FROM lumi_command WHERE status IN ('pending','sent')");
+        if (queue.size >= 4) return reply({ error: "Lumi đang xử lý nhiều yêu cầu." }, 429);
+        await client.query("INSERT INTO lumi_command(id, body) VALUES ($1,$2)",
+          [id, { kind: "media_upload", value: { kind: kind.data, name: file.name } }]);
+        await client.query("INSERT INTO lumi_media_upload(id, data) VALUES ($1,$2)", [id, bytes]);
+        return reply({ id }, 202);
+      });
     }
     if (path !== "commands") return reply({ error: "Không tìm thấy." }, 404);
     if (!parentAuthorized(request)) return reply({ error: "Bạn cần đăng nhập." }, 401);

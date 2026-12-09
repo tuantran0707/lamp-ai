@@ -1,23 +1,22 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Activity, ArrowRight, Camera, Check, Clock3, House, Lightbulb, LogOut, Mic,
+import { Activity, ArrowRight, BookOpen, Camera, Check, Clock3, House, Lightbulb, LogOut, Mic,
   Power, Send, Settings2, Timer, Wifi, WifiOff } from "lucide-react";
 import { presets, type Command, type Dashboard, type Plan } from "@/lib/protocol";
 import Settings from "./settings";
+import { Library, StudentDetails, Timetable } from "./student-tools";
+import ActivityReport from "./activity-report";
 
 const sections = [
   { id: "home", label: "Tổng quan", icon: House },
   { id: "study", label: "Lịch học", icon: Timer },
   { id: "activity", label: "Hoạt động", icon: Activity },
+  { id: "library", label: "Thư viện", icon: BookOpen },
   { id: "settings", label: "Cài đặt", icon: Settings2 },
 ] as const;
 type Section = typeof sections[number]["id"];
-const labels = {
-  study_start: "Bắt đầu buổi học", study_end: "Kết thúc buổi học",
-  pomodoro_rest: "Bắt đầu nghỉ giải lao", pomodoro_focus: "Quay lại giờ tập trung",
-  posture: "Lumi nhắc ngồi đúng tư thế", phone: "Lumi nhắc cất điện thoại",
-};
+const quickMessages = ["Con nhớ uống nước nhé!", "Nghỉ tay 5 phút đi con.", "Bố mẹ yêu con!", "Học xong xuống ăn cơm nhé."];
 const modes = { warm: "Vàng", neutral: "Trung tính", cool: "Trắng" };
 const statusText = { pending: "Đang chờ Lumi nhận lệnh…", sent: "Lumi đang xử lý…",
   done: "Đã thực hiện.", failed: "Lumi chưa thực hiện được lệnh.",
@@ -118,6 +117,25 @@ export default function ParentDashboard() {
   }
 
   const snapshot = dashboard?.snapshot;
+  async function upload(kind: string, file: File) {
+    setSending(true);
+    setCommandId(null);
+    setCommandError("");
+    try {
+      const form = new FormData();
+      form.set("kind", kind);
+      form.set("file", file);
+      const response = await fetch("/api/media", { method: "POST", body: form, signal: AbortSignal.timeout(30000) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Tải tệp thất bại.");
+      setCommandId(result.id);
+      setSentAt(Date.now());
+      return true;
+    } catch (error) {
+      setCommandError(error instanceof Error ? error.message : "Tải tệp thất bại.");
+      return false;
+    } finally { setSending(false); }
+  }
   const online = Boolean(dashboard?.online && !serviceError);
   const lastCommand = dashboard?.commands.find((command) => command.id === commandId);
   const missingResult = Boolean(commandId && !lastCommand && now - sentAt > 35000);
@@ -216,6 +234,8 @@ export default function ParentDashboard() {
         <div className="overview lower">
           <section className="card">
             <h2>Trạng thái thiết bị</h2>
+            {dashboard?.cameraUrl && <p><a className="camera-link" target="_blank" rel="noopener noreferrer"
+              href={dashboard.cameraUrl}>Xem camera trực tiếp ↗</a></p>}
             <ul className="devices">
               {[[Camera, "Camera", snapshot?.camera], [Mic, "Micro", snapshot?.microphone],
                 [Lightbulb, "ESP32", lamp?.connected], [Activity, "Trò chuyện AI", snapshot?.ai]].map(([Icon, label, ready]) => {
@@ -234,13 +254,15 @@ export default function ParentDashboard() {
               <label htmlFor="message">Lumi sẽ đọc lời nhắn trên loa</label>
               <textarea id="message" value={message} onChange={(event) => setMessage(event.target.value)}
                 maxLength={160} placeholder="Ví dụ: Con nhớ uống nước nhé." />
+              <div className="segmented">{quickMessages.map((sample) =>
+                <button type="button" key={sample} onClick={() => setMessage(sample)}>{sample}</button>)}</div>
               <button className="primary" disabled={controlsDisabled || !message.trim()}><Send size={18} />Gửi lời nhắn</button>
             </form>
           </section>
         </div>
       </>}
 
-      {section === "study" && <section className="card narrow">
+      {section === "study" && <div className="extended-stack"><section className="card narrow">
         <h2><Clock3 size={22} /> Nhịp học Pomodoro</h2>
         <p>Mỗi vòng có một khoảng tập trung và một lần nghỉ giữa hai vòng.</p>
         <fieldset><legend>Chọn nhịp học</legend><div className="presets">
@@ -258,24 +280,15 @@ export default function ParentDashboard() {
           <span>{focusMinutes} phút học · {restMinutes} phút nghỉ</span></div>
         <button className="primary" disabled={controlsDisabled || !planChanged} onClick={() => void send({ kind: "schedule", value: plan })}>
           <Check size={19} /> Lưu cho buổi tiếp theo</button>
-      </section>}
+      </section><Timetable current={snapshot?.timetable} disabled={controlsDisabled} send={send} /></div>}
 
-      {section === "activity" && <div className="overview">
-        <section className="card"><h2>Thời gian học · 7 ngày</h2>
-          {snapshot?.days.length ? <ul className="weekly">{snapshot.days.map((day) =>
-            <li key={day.date}><span>{day.date.slice(8)}/{day.date.slice(5, 7)}</span><meter
-              min={0} max={Math.max(60, ...snapshot.days.map((item) => item.minutes))} value={day.minutes}
-              aria-label={`Ngày ${day.date}, ${day.minutes} phút`} /><strong>{day.minutes} phút</strong></li>)}</ul> : <p>Chưa có thống kê.</p>}
-          {today && <p className="summary">Hôm nay · {today.posture} lần nhắc tư thế · {today.phone} lần nhắc điện thoại</p>}
-        </section>
-        <section className="card"><h2>Nhắc nhở và buổi học</h2>
-          {snapshot?.activity.length ? <ul className="activity">{snapshot.activity.map((event, index) =>
-            <li key={`${event.at}-${index}`}><span>{labels[event.kind]}</span>
-              <time dateTime={new Date(event.at * 1000).toISOString()}>{formatTime(event.at * 1000)}</time></li>)}</ul> : <p>Chưa có hoạt động gần đây.</p>}
-        </section>
+      {section === "activity" && <ActivityReport snapshot={snapshot} />}
+      {section === "library" && <Library items={snapshot?.library} disabled={controlsDisabled} upload={upload} />}
+
+      {section === "settings" && <div className="extended-stack">
+        <StudentDetails current={snapshot?.student} disabled={controlsDisabled} send={send} />
+        <Settings settings={snapshot?.settings} disabled={controlsDisabled} send={send} />
       </div>}
-
-      {section === "settings" && <Settings settings={snapshot?.settings} disabled={controlsDisabled} send={send} />}
     </main>
   </div>;
 }

@@ -15,6 +15,11 @@ CREATE TABLE IF NOT EXISTS lumi_command (
 );
 CREATE INDEX IF NOT EXISTS lumi_commands_queue ON lumi_command(status, created_at);
 
+CREATE TABLE IF NOT EXISTS lumi_media_upload (
+  id uuid PRIMARY KEY REFERENCES lumi_command(id) ON DELETE CASCADE,
+  data bytea NOT NULL CHECK (octet_length(data) BETWEEN 1 AND 3145728)
+);
+
 CREATE TABLE IF NOT EXISTS lumi_login_window (
   id integer PRIMARY KEY CHECK (id = 1),
   started_at timestamptz NOT NULL DEFAULT now(),
