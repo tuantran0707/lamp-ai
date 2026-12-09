@@ -12,6 +12,20 @@ const fieldGroups: (keyof StudentProfile)[][] = [
   ["avoid_topics", "parent_notes"],
 ];
 const groupNames = ["Thông tin cơ bản", "Học tập", "Tính cách và cảm xúc", "Lưu ý cho Lumi"];
+// Examples help parents write details Claude can act on, instead of a single word.
+const placeholders: Record<keyof StudentProfile, string> = {
+  age: "Ví dụ: 15",
+  grade: "Ví dụ: 9/2",
+  interests: "Ví dụ: bóng chuyền, vẽ tranh, nghe nhạc K-pop, nuôi mèo",
+  favorite_subjects: "Ví dụ: Hóa học vì thích làm thí nghiệm",
+  hard_subjects: "Ví dụ: Tiếng Anh, nhất là phần nghe",
+  goals: "Ví dụ: tự tin hơn khi nói tiếng Anh, ngủ trước 23 giờ",
+  personality: "Ví dụ: hướng nội, ít nói khi mới quen, nhạy cảm với lời chê",
+  support_style: "Ví dụ: nói nhẹ nhàng, khen cụ thể khi con cố gắng, không thúc ép",
+  when_upset: "Ví dụ: để con yên một lát, hỏi han nhẹ nhàng, gợi ý hít thở hoặc nghe nhạc",
+  avoid_topics: "Ví dụ: bạo lực, chuyện điểm số so với bạn khác",
+  parent_notes: "Ví dụ: nhắc con uống nước, khuyến khích con kể chuyện ở trường",
+};
 
 export function StudentDetails({ current, disabled, send }: { current?: StudentProfile; disabled: boolean; send: Send }) {
   const [draft, setDraft] = useState<StudentProfile>({});
@@ -19,7 +33,11 @@ export function StudentDetails({ current, disabled, send }: { current?: StudentP
     value?.trim() !== (current?.[key as keyof StudentProfile] ?? "")));
   return <section className="card extended-card">
     <h2>Hồ sơ học sinh cho Claude</h2>
-    <p>Lumi dùng thông tin này khi trò chuyện. Chỉ điền những điều bạn muốn chia sẻ để hỗ trợ con.</p>
+    <p>Lumi dùng hồ sơ này để trò chuyện hợp với con: giọng nói theo tuổi, ví dụ từ sở thích, cách động viên
+      và cách xoa dịu khi con buồn theo đúng mong muốn của bố mẹ. Chủ đề cần tránh sẽ không bao giờ được Lumi nhắc tới.
+      Ghi càng cụ thể, Lumi càng hiểu con.</p>
+    <p className="notice">Dù hồ sơ ghi gì, Lumi luôn giữ lời nói tích cực, không kể chuyện đáng sợ hay bạo lực, không chê bai,
+      và khuyên con tìm bố mẹ hoặc thầy cô khi con gặp chuyện cần người lớn giúp.</p>
     {current === undefined && <p className="notice">Hồ sơ sẽ hiển thị khi Pi đồng bộ bản mới.</p>}
     <form onSubmit={(event) => { event.preventDefault(); void send({ kind: "student", value: changes }); }}>
       {fieldGroups.map((keys, group) => <details key={group} open={group === 0 || undefined}>
@@ -29,8 +47,10 @@ export function StudentDetails({ current, disabled, send }: { current?: StudentP
           const update = (value: string) => setDraft({ ...draft, [key]: value });
           return <label key={key}>{studentFields[key]}
             {key === "age" || key === "grade"
-              ? <input type="text" value={value} maxLength={30} onChange={(event) => update(event.target.value)} />
-              : <textarea rows={2} value={value} maxLength={500} onChange={(event) => update(event.target.value)} />}
+              ? <input type="text" value={value} maxLength={30} placeholder={placeholders[key]}
+                onChange={(event) => update(event.target.value)} />
+              : <textarea rows={2} value={value} maxLength={500} placeholder={placeholders[key]}
+                onChange={(event) => update(event.target.value)} />}
           </label>;
         })}</div>
       </details>)}
