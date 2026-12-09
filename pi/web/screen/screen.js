@@ -160,7 +160,9 @@ function onVoiceLevel(msg) {
   levels.push(msg.level || 0);
   drawLevels();
   $('.listen-mic .mic').style.transform = `scale(${1 + 0.3 * (msg.level || 0)})`;
-  if (msg.total) $('#listen-left').style.strokeDashoffset = String(100 - (100 * msg.left) / msg.total);
+  // While the child pauses, the ring counts down to sending; otherwise it shows the time left to talk.
+  const [left, total] = msg.gap_total ? [msg.gap_left, msg.gap_total] : [msg.left, msg.total];
+  if (total) $('#listen-left').style.strokeDashoffset = String(100 - (100 * left) / total);
   if (msg.hint !== listenHint) {
     listenHint = msg.hint || '';
     setListenHint();

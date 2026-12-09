@@ -33,6 +33,7 @@ WAKE_LEAD_S = 1.5          # the wake phrase starts this long before Vosk first 
 QUIET_PEAK_DB = 14.0       # speech peaking below this (dB over the noise floor) is too soft
 NOISY_FLOOR = 1000.0       # rms of the room noise above which recognition suffers
 CUE_SETTLE_S = 0.2         # let the "ting" and its room echo die out before recording
+SHORT_SPEECH_S = 1.0       # after only a word or two, a pause usually means the child is still thinking
 
 
 class VoiceService:
@@ -254,8 +255,15 @@ class VoiceService:
             if self.voice_started is None:
                 if total > float(self.c.get("listen_timeout_s", 6)):
                     self._finish(no_speech=True)
-            elif now - self.last_voice > float(self.c.get("end_silence_s", 0.75)) or total > float(self.c.get("max_utterance_s", 12)):
+            elif now - self.last_voice > self._end_silence() or total > float(self.c.get("max_utterance_s", 12)):
                 self._finish()
+
+    def _end_silence(self) -> float:
+        """Silence that ends the sentence: longer right after the first words, when children pause to think."""
+        base = float(self.c.get("end_silence_s", 1.0))
+        if self.voice_started is not None and self.last_voice - self.voice_started < SHORT_SPEECH_S:
+            return max(base, float(self.c.get("end_silence_short_s", 1.6)))
+        return base
 
     def _level_info(self, db: float, now: float) -> dict:
         """Live feedback for the screen: loudness 0..1, a hint when the take may be poor, time left."""
@@ -268,8 +276,12 @@ class VoiceService:
             hint = "noisy"
         elif self.voice_started is not None and now - self.voice_started > 1.0 and self._peak_db < QUIET_PEAK_DB:
             hint = "quiet"
-        return {"level": round(min(1.0, max(0.0, db / 30)), 2), "hint": hint,
+        info = {"level": round(min(1.0, max(0.0, db / 30)), 2), "hint": hint,
                 "left": round(max(0.0, total - (now - self.listen_started)), 1), "total": total}
+        if self.voice_started is not None and not self.voice_active:
+            gap = self._end_silence()  # paused: show how long until the sentence is sent
+            info.update(gap_left=round(max(0.0, gap - (now - self.last_voice)), 2), gap_total=gap)
+        return info
 
     def _utterance_audio(self, wake_seen_at: float | None) -> list[np.ndarray] | None:
         """Audio of the utterance that held the wake phrase (and the words right after it)."""
@@ -373,7 +385,8 @@ class VoiceService:
         self._peak_db = 0.0
         self.listen_started = time.monotonic()
         self.capture_ready = bool(prefill)
-        self.voice_started = self.listen_started if prefill else None
+        # A prefilled take already holds the spoken sentence: count it, so the usual pause ends it.
+        self.voice_started = self.listen_started - len(prefill) * FRAME / RATE if prefill else None
         self.last_voice = self.listen_started
         self.voice_active = False
         if prefill:

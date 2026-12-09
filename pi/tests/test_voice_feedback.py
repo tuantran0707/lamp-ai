@@ -207,10 +207,18 @@ async def test_question_in_one_breath_keeps_audio_and_skips_prompt_tone():
                            "result": [{"word": w, "conf": 0.9} for w in ("lu", "mi", "ơi", "[unk]")]})
     assert brain.on_listening.call_args.kwargs == {"cue": False}
     assert voice.phase == "pause" and len(voice.buf) == 40  # already recording, nothing to repeat
-    for _ in range(30):  # the child stops: the sentence is sent after the usual pause
+    for _ in range(45):  # the child stops: the sentence is sent after the usual pause
         await voice._on_frame(SILENCE)
         await asyncio.sleep(0.03)
     brain.on_capture_end.assert_called_once_with(heard=True)
+
+
+def test_pause_after_first_words_waits_longer_than_after_a_sentence():
+    voice = VoiceService({"end_silence_s": 1.0, "end_silence_short_s": 1.6}, Mock())
+    voice.voice_started, voice.last_voice = 100.0, 100.5   # "Lumi ơi, mình..." then thinking
+    assert voice._end_silence() == 1.6
+    voice.last_voice = 103.0                                # a full sentence
+    assert voice._end_silence() == 1.0
 
 
 @pytest.mark.asyncio
