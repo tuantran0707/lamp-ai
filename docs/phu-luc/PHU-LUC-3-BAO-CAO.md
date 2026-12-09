@@ -53,7 +53,7 @@ Trong phạm vi các giải pháp đã khảo sát, dự án tiếp cận bài t
 
 \- Tương tác ngoại tuyến: nhận lệnh và phát lời nói tiếng Việt ngay trên thiết bị; đối với câu hỏi mở, Lumi sử dụng mô hình ngôn ngữ lớn (LLM) để đối thoại, khai thác ngữ cảnh phiên học và thực hiện một số yêu cầu qua các chức năng của đèn.
 
-\- Bảo vệ thông tin: hệ thống không lưu bản ghi video; phụ huynh phải đăng nhập để xem trực tiếp và học sinh được thông báo khi có người xem.
+\- Bảo vệ thông tin: AI hình ảnh chạy trên Pi. Web nhận bản tóm tắt hoạt động, hồ sơ và lịch đã đồng bộ, còn video đi theo luồng riêng. Hệ thống không lưu bản ghi video. Chỉ báo người xem trực tiếp có trong thiết kế, cần được kiểm tra lại khi cấu hình đường xem từ xa.
 
 Tính khả thi của các giải pháp được đánh giá thông qua kiểm thử và đối chiếu với các tiêu chí kĩ thuật đã xác định.
 
@@ -75,10 +75,10 @@ Mục tiêu: Thiết kế, chế tạo và kiểm chứng nguyên mẫu LUMI LAM
 | Nhận diện tư thế | Năm dạng tư thế sai, tư thế đúng, rời bàn; F1 trung bình ≥ 0,85. |
 | Lọc cảnh báo | Giảm nhắc sai khi cử động 2–8 giây; ngưỡng duy trì mặc định 20 giây. |
 | Điện thoại | Phân biệt điện thoại đặt bàn với điện thoại gần tay/mặt. |
-| Quản lí phiên học | Nhắc nghỉ sau 45 phút; khen ngồi đúng 15 phút; ghi nhận rời bàn. |
+| Quản lí phiên học | Chuyển giữa tập trung và nghỉ theo Pomodoro; ghi nhận thời gian có mặt, rời bàn và các lần nhắc. |
 | Giọng nói | 13 nhóm lệnh; lệnh thiết yếu ngoại tuyến; phản hồi dưới 2 giây. |
 | Hội thoại với AI | Duy trì nội dung qua nhiều lượt hỏi đáp, dùng đúng thông tin phiên học khi được hỏi, cho phép phụ huynh quản lí ghi nhớ và giới hạn số lượt trò chuyện. |
-| Kết nối, riêng tư | Đăng nhập, chỉ báo đang xem, không ghi hình; 100% sự kiện hiển thị đúng. |
+| Kết nối, riêng tư | Đăng nhập web phụ huynh, lệnh có xác nhận từ Pi, không lưu bản ghi camera. Kiểm tra riêng quyền xem từ xa và chỉ báo người xem. |
 | Hỗ trợ học tập | Cung cấp thư viện sách nói, nhạc, video và bài luyện từ vựng; cho phép giới hạn thời gian sử dụng trong phiên học. |
 | Kết nối gia đình | Phụ huynh theo dõi phiên học, gửi lời nhắn để đèn đọc thành tiếng và quản lí nội dung phù hợp với người học. |
 | Ổn định, an toàn | Vận hành liên tục 4 giờ; nguồn thấp áp, tản nhiệt và vỏ bảo vệ. |
@@ -112,7 +112,7 @@ Nhóm vận dụng phương pháp thiết kế kĩ thuật kết hợp kiểm th
 | Chiếu sáng | PWM/MOSFET / đèn có sẵn | ESP32 + PC817 mô phỏng chạm, tận dụng đèn Sunhouse; PWM dự phòng. |
 | Hiển thị | OLED / cảm ứng | Cảm ứng 5 inch: đủ không gian biểu cảm và thao tác. |
 | Giọng nói | Dịch vụ mạng / xử lí tại thiết bị | Vosk, Piper chạy ngoại tuyến; từ đánh thức và nút nói. |
-| Kết nối | Đám mây / Wi-Fi nội bộ | Web nội bộ: đăng nhập, thống kê, video trực tiếp không ghi hình. |
+| Kết nối | Trang chạy trên Pi trong mạng nhà / web trực tuyến | Web phụ huynh chạy trực tuyến trên Vercel. Pi chủ động kết nối HTTPS để gửi trạng thái và nhận lệnh. Màn hình tại đèn chạy ngay trên Pi. |
 | Trò chuyện | Không tích hợp / mô hình trực tuyến | Chọn Claude cho câu hỏi mở, có thể trao đổi nhiều lượt và sử dụng dữ liệu phiên học. Lệnh ngắn do Pi xử lí tại chỗ để vẫn điều khiển được khi mất Internet. |
 
 ## 2.3. Thiết kế nguyên mẫu LUMI LAMPS 4.0
@@ -153,11 +153,11 @@ Raspberry Pi 4 đảm nhiệm xử lí trung tâm, tiếp nhận dữ liệu t�
 
 Kiến trúc phần mềm gồm hai dịch vụ hoạt động song song: dịch vụ camera thực hiện xử lí hình ảnh và phát video; dịch vụ chính tiếp nhận kết quả nhận diện, điều phối phản hồi, quản lí phiên học, giao diện và giao tiếp với ESP32. Cách phân chia này nhằm hạn chế ảnh hưởng giữa các nhiệm vụ xử lí.
 
-Giao diện web dành cho phụ huynh gồm trang đăng nhập và hồ sơ người học, cho phép thiết lập môn học, mục tiêu và nội dung tương tác phù hợp với từng học sinh.
+Giao diện web phụ huynh hoạt động sau khi đăng nhập. Phụ huynh có thể xem báo cáo 7 ngày, chỉnh đèn, gửi lời nhắn, cập nhật hồ sơ và thời khóa biểu. Pi lưu hồ sơ và lịch để sử dụng tại đèn. Web lưu bản sao gần nhất trong PostgreSQL để phụ huynh xem được cả khi Pi tạm mất kết nối.
 
 <img src="PHU-LUC-3-NGUYEN-VAN-media/media/image5.jpg" style="width:6.22047in;height:1.40212in" />
 
-*Hình 4. Giao diện đăng nhập (trái) và hồ sơ người học (phải)*
+*Hình 4. Giao diện đăng nhập và hồ sơ của phiên bản trước, minh họa cách tổ chức thông tin người học*
 
 **c) Dự toán kinh phí chế tạo nguyên mẫu**
 
@@ -216,33 +216,35 @@ Trạng thái sai được kích hoạt khi v ≥ 0,6 và kết thúc khi v ≤ 
 
 *Hình 6. Lưu đồ phát hiện điện thoại và quản lí phiên học*
 
-Theo cấu hình vận hành hiện tại, EfficientDet-Lite0 dò tìm điện thoại theo chu kì 2 giây với ngưỡng tin cậy 0,40. Vị trí điện thoại được đối chiếu với cổ tay hoặc mũi để xác định dấu hiệu sử dụng, kết hợp làm mượt (τ = 2 giây) và xác nhận trong 10 giây. Kết quả nhận diện còn được sử dụng để quản lí phiên học. Khi bắt đầu học, hệ thống ghi nhận tư thế tham chiếu của học sinh. Nếu lần lấy mẫu mới thiếu các điểm mốc đủ tin cậy, hệ thống giữ lại mốc đã ghi trước đó. Lumi ghi nhận thời gian có mặt và rời bàn, chào khi học sinh quay lại sau một khoảng vắng dài, khen khi duy trì tư thế tốt 15 phút và nhắc nghỉ sau 45 phút học. Phụ huynh có thể điều chỉnh các mốc này theo nhu cầu.
+Theo cấu hình vận hành hiện tại, EfficientDet-Lite0 dò tìm điện thoại theo chu kì 2 giây với ngưỡng tin cậy 0,40. Vị trí điện thoại được đối chiếu với cổ tay hoặc mũi để xác định dấu hiệu sử dụng, kết hợp làm mượt (τ = 2 giây) và xác nhận trong 10 giây. Kết quả nhận diện còn được sử dụng để quản lí phiên học. Khi bắt đầu học, hệ thống ghi nhận tư thế tham chiếu của học sinh. Nếu lần lấy mẫu mới thiếu các điểm mốc đủ tin cậy, hệ thống giữ lại mốc đã ghi trước đó. Lumi ghi nhận thời gian có mặt và rời bàn, chào khi học sinh quay lại sau một khoảng vắng dài, và có thể khen khi duy trì tư thế tốt. Pi đếm nhịp Pomodoro với ba chế độ học/nghỉ 15/5, 25/5 hoặc 40/10 phút, từ 1 đến 4 vòng. Thời gian nghỉ nằm giữa các vòng. Trong giờ nghỉ Lumi tạm ngưng nhắc tư thế và không cộng thời gian nghỉ vào thống kê học.
 
 **d) Điều khiển đèn và tự điều chỉnh ánh sáng**
 
-Học sinh có thể bật, tắt, thay đổi độ sáng và chọn ánh sáng trắng, vàng hoặc trung tính bằng màn hình cảm ứng hoặc lệnh nói. Điểm chạm TTP223 trên nóc đế cho phép thao tác trực tiếp. Khi bắt đầu phiên học, hệ thống chuyển đèn sang chế độ học đã cài đặt, mặc định là ánh sáng trung tính ở mức 60%. Khi có người tại bàn và ảnh camera cho thấy bàn học tối liên tục trong 20 giây, hệ thống tự tăng sáng. Cảm biến BH1750 cung cấp thêm số đo độ rọi môi trường theo lux.
+Học sinh có thể bật, tắt, thay đổi độ sáng và chọn ánh sáng trắng, vàng hoặc trung tính bằng màn hình cảm ứng hoặc lệnh nói. Điểm chạm TTP223 trên nóc đế cho phép thao tác trực tiếp. Khi bắt đầu phiên học, hệ thống chuyển đèn sang chế độ học đã cài đặt, mặc định là ánh sáng trung tính ở mức 60%. Khi có người tại bàn và ảnh camera cho thấy bàn học tối liên tục trong 20 giây, hệ thống tự tăng sáng. Nhóm đã lắp cảm biến BH1750 để đo độ rọi theo lux. Phiên bản hiện tại vẫn dựa vào ảnh camera để quyết định khi nào cần tăng sáng.
 
 Raspberry Pi gửi lệnh qua cổng USB đến ESP32. ESP32 điều khiển PC817 để mô phỏng thao tác chạm hoặc giữ trên mạch cảm ứng gốc của đèn, sau đó báo trạng thái thực hiện về Pi. Do mạch đèn gốc không trả về mức sáng và màu thực tế, ESP32 ước tính trạng thái đèn theo số lần chạm và thời gian giữ. Khi kiểm tra chức năng điều khiển, nhóm cần đối chiếu trạng thái trên giao diện với ánh sáng quan sát được ở đèn.
 
 **e) Trợ lí giọng nói và giao diện của học sinh**
 
-Học sinh gọi “Lu mi ơi”, “Đèn ơi” hoặc nhấn nút nói trên màn hình để ra lệnh. Vosk chuyển tiếng nói thành văn bản ngay trên Raspberry Pi. Bộ xử lí lệnh xác định yêu cầu như chỉnh đèn, bắt đầu hoặc kết thúc phiên học, mở nhạc hay sách nói. Piper tổng hợp giọng đọc tiếng Việt. Màn hình cảm ứng hiển thị khuôn mặt Lumi với tám biểu cảm, phụ đề và các nút điều khiển.
+Học sinh gọi “Lu mi ơi”, “Đèn ơi” hoặc nhấn nút nói trên màn hình để ra lệnh. Vosk chuyển tiếng nói thành văn bản ngay trên Raspberry Pi. Bộ xử lí lệnh xác định yêu cầu như chỉnh đèn, bắt đầu hoặc kết thúc phiên học, mở nhạc hay sách nói. Piper tổng hợp giọng đọc tiếng Việt. Màn hình cảm ứng hiển thị khuôn mặt Lumi với tám biểu cảm, phụ đề và nút điều khiển có viền và phản hồi khi chạm. Giờ, ngày và tên học sinh được làm nổi bật. Nút âm lượng ở bên trái điều chỉnh loa hệ thống và hiện mức Pi xác nhận.
 
 Sau khi nhận dạng tiếng nói, Raspberry Pi ưu tiên xử lí các lệnh quen thuộc bằng bộ lệnh cục bộ. Chẳng hạn, câu “tăng sáng” có thể được thực hiện ngay cả khi mất Internet. Với câu hỏi mở, hệ thống chuyển phần văn bản sang bộ hội thoại. Nếu gia đình chọn dịch vụ giọng nói trực tuyến, Azure Speech có thể đảm nhiệm việc chuyển tiếng nói thành chữ hoặc đọc thành tiếng.
 
 **f) Trò chuyện với mô hình ngôn ngữ lớn và ghi nhớ theo người học**
 
-Nhóm tích hợp Claude của Anthropic qua giao diện lập trình (API) để Lumi có thể tiếp nối một cuộc trò chuyện. Chẳng hạn, sau khi hỏi về một con vật, học sinh có thể hỏi tiếp “Nó sống ở đâu?” mà không phải nhắc lại tên. Raspberry Pi gửi các lượt trao đổi trong phiên cùng những thông tin cần cho câu trả lời: cách xưng hô của Lumi, hồ sơ do phụ huynh cung cấp, các ghi nhớ đã lưu, thời gian học trong ngày và trạng thái đèn. Claude tạo câu trả lời bằng văn bản. Pi chuẩn bị lời đọc, chọn biểu cảm và hiển thị phụ đề trên màn hình khi Lumi trả lời.
+Nhóm tích hợp Claude của Anthropic qua giao diện lập trình (API) để Lumi có thể tiếp nối một cuộc trò chuyện. Chẳng hạn, sau khi hỏi về một con vật, học sinh có thể hỏi tiếp “Nó sống ở đâu?” mà không phải nhắc lại tên. Raspberry Pi gửi các lượt trao đổi trong phiên cùng những thông tin cần cho câu trả lời: cách xưng hô của Lumi, hồ sơ do phụ huynh cung cấp, các ghi nhớ đã lưu, thời gian học trong ngày và trạng thái đèn. Hồ sơ gồm thông tin học tập, sở thích, tính cách, cách động viên, cách hỗ trợ khi buồn hoặc căng thẳng và chủ đề nên tránh. Lumi dùng những thông tin phụ huynh cung cấp để chọn cách đáp phù hợp, không suy đoán cảm xúc từ camera. Claude tạo câu trả lời bằng văn bản. Pi chuẩn bị lời đọc, chọn biểu cảm và hiển thị phụ đề trên màn hình khi Lumi trả lời.
 
 Trong hội thoại, Claude có thể yêu cầu Pi thực hiện ba nhóm việc: chỉnh nguồn sáng, màu và độ sáng của đèn; bắt đầu hoặc kết thúc phiên học; tra cứu thống kê học tập trong ngày. Ví dụ, với câu “Hôm nay mình đã học bao nhiêu phút?”, Lumi có thể lấy số phút từ thống kê do chính thiết bị ghi nhận. Với yêu cầu đổi ánh sáng, chương trình trên Pi tiếp nhận yêu cầu và chuyển thao tác tới bộ điều khiển đèn. Kết quả do chương trình trả về được đưa vào lượt xử lí tiếp theo để Lumi soạn lời đáp.
 
-Theo cấu hình mặc định, một phiên hội thoại kết thúc sau 10 phút im lặng hoặc khi đạt 20 lượt. Cuối phiên, hệ thống có thể rút ra tối đa bốn ghi nhớ ngắn, chẳng hạn chủ đề học sinh yêu thích, để dùng trong lần trò chuyện sau. Phụ huynh có thể xem, thêm hoặc xóa ghi nhớ, điều chỉnh cách xưng hô của Lumi và giới hạn số lượt trò chuyện mỗi ngày. Nhật kí trò chuyện và ghi nhớ được lưu trên Pi. Chức năng này cần Internet và khóa truy cập dịch vụ vì nội dung hội thoại, hồ sơ và ngữ cảnh liên quan được gửi tới Claude. Khi dịch vụ không khả dụng, Lumi thông báo cho người dùng; các chức năng nhận diện tư thế và điều khiển đèn tại chỗ vẫn hoạt động.
+Theo cấu hình mặc định, một phiên hội thoại kết thúc sau 10 phút im lặng hoặc khi đạt 20 lượt. Cuối phiên, hệ thống có thể rút ra tối đa bốn ghi nhớ ngắn, chẳng hạn chủ đề học sinh yêu thích, để dùng trong lần trò chuyện sau. Trang phụ huynh mới cho phép cập nhật hồ sơ và cách hỗ trợ học sinh. Pi vẫn duy trì ghi nhớ hội thoại tại chỗ. Nhật kí trò chuyện và ghi nhớ được lưu trên Pi. Chức năng này cần Internet và khóa truy cập dịch vụ vì nội dung hội thoại, hồ sơ và ngữ cảnh liên quan được gửi tới Claude. Khi dịch vụ không khả dụng, Lumi thông báo cho người dùng; các chức năng nhận diện tư thế và điều khiển đèn tại chỗ vẫn hoạt động.
 
 **g) Góc vui học và kết nối với phụ huynh**
 
-Từ màn hình của đèn, học sinh có thể mở sách nói, nghe nhạc, xem video và luyện tập 103 từ tiếng Anh thuộc 10 chủ đề qua bốn hình thức luyện tập: chọn đáp án, ghép cặp, xếp chữ và đố nhanh. Hệ thống lưu những từ đã xem, từ được đánh dấu đã học và kết quả trò chơi để phụ huynh theo dõi tiến độ. Thư viện tiếp nhận tệp âm thanh, video và truyện dạng văn bản để Lumi đọc thành tiếng. Học sinh có thể tạm dừng, tiếp tục hoặc chuyển nội dung đang phát. Phụ huynh có thể bổ sung nội dung vào thư viện, theo dõi tiến độ từ vựng, đặt thời lượng giải trí và khóa sách nói, video hoặc trò chơi trong giờ học.
+Từ màn hình của đèn, học sinh có thể mở sách nói, nghe nhạc, xem video và luyện 103 từ tiếng Anh thuộc 10 chủ đề qua bốn trò chơi: chọn đáp án, ghép cặp, xếp chữ và đố nhanh. Pi lưu tiến độ và kết quả chơi. Phụ huynh có thể gửi truyện TXT hoặc tệp âm thanh vào thư viện qua web, tối đa 3 MB mỗi tệp. Mục video trên web hiện hiển thị thư viện. Pi vẫn có thể phát video có sẵn.
 
-Trang phụ huynh hoạt động trong mạng Wi-Fi gia đình. Sau khi đăng nhập, phụ huynh có thể theo dõi trạng thái thiết bị, kết quả nhận diện, thời gian học và các lần nhắc nhở; điều khiển đèn và phiên học; gửi lời nhắn để Lumi đọc tại bàn. Trang này cũng cho phép quản lí hồ sơ học sinh, điều chỉnh cách trò chuyện và nội dung Lumi ghi nhớ. Hồ sơ, nhật kí hoạt động và tiến độ học tập được lưu trên Pi. Khi phụ huynh xem video trực tiếp, màn hình hiện dòng “Bố mẹ đang xem” và ESP32 bật đèn chỉ báo để học sinh nhận biết. Hệ thống không lưu bản ghi video.
+Trang phụ huynh chạy trên Vercel. Pi gửi tình trạng thiết bị, số phút học, số lần nhắc, loại hoạt động và bản sao hồ sơ, thời khóa biểu. Khi phụ huynh điều khiển đèn hoặc gửi lời nhắn, web báo đã thực hiện sau khi Pi xác nhận. Hệ thống có mẫu lời nhắn và ba nhóm số liệu: thời gian học, số lần nhắc và tỉ lệ tư thế đạt trên khoảng thời gian camera quan sát đủ sau hiệu chuẩn. Phụ huynh có thể lọc từng lần nhắc, buổi học và tương tác. Nội dung hội thoại không xuất hiện trong nhật kí web.
+
+Thời khóa biểu lặp lại theo tuần. Phụ huynh nhập thứ, giờ và môn. Khi học sinh hỏi “Ngày mai học gì?” hoặc “Thứ hai học gì?”, Pi đọc lịch đã lưu mà không cần gửi câu hỏi cho Claude. Camera dùng MediaMTX trên Pi. Hướng xem từ xa qua mạng riêng Tailscale và HLS đã được đề xuất, chưa kiểm chứng trên Pi thật trong đợt cập nhật này.
 
 ## 2.5. Phương pháp nghiên cứu và kiểm chứng giải pháp
 
@@ -341,6 +343,8 @@ Bộ hiểu lệnh xử lí đúng 50/58 câu văn bản (86,2%), trong đó đ�
 
 Trong đợt kiểm thử phần mềm ngày 06/12/2026, tài liệu hệ thống ghi nhận 22/22 bài đạt, gồm các bài về bộ lệnh, quy tắc nhắc nhở, hội thoại, giao diện web và Góc vui học. Riêng bài kiểm tra hội thoại sử dụng phản hồi Claude giả lập. Với câu “Tối quá Lumi ơi”, chương trình thử xác nhận rằng bộ hội thoại chuyển đúng yêu cầu tăng sáng tới công cụ điều khiển và gửi kết quả công cụ trở lại trong lượt trao đổi kế tiếp. Bài thử còn kiểm tra việc đưa sở thích trong hồ sơ vào ngữ cảnh, chuẩn bị câu trả lời để phát qua loa, lưu nhật kí hai lượt trao đổi và trích ghi nhớ khi kết thúc phiên. Phạm vi kiểm tra là đường đi của dữ liệu trong phần mềm. Chất lượng câu trả lời của dịch vụ trực tuyến, độ trễ từ micro đến loa và độ sáng thực tế của đèn cần được đánh giá trên thiết bị. [Bài kiểm thử hội thoại](../../pi/tests/test_llm.py) · [Tài liệu hệ thống](../TAI-LIEU-HE-THONG.md)
 
+**Kiểm tra phiên bản bổ sung.** Bộ kiểm thử hiện tại đạt 40/40 trên máy tính. Thử tích hợp web với Pi mô phỏng đã xác nhận lưu hồ sơ và thời khóa biểu, chọn lời nhắn mẫu, chuyển một truyện TXT sang thư viện Pi, hiển thị biểu đồ và bố cục màn hình nhỏ. Chưa có số đo độ chính xác nhận giọng hỏi thời khóa biểu, chưa thử tải nhạc hay phát camera từ xa trên Pi thật với bản này.
+
 ## 3.3. Quá trình cải tiến và hoàn thiện sản phẩm
 
 *Bảng 12. Quá trình cải tiến và hoàn thiện giải pháp kĩ thuật*
@@ -401,7 +405,7 @@ Trên cơ sở kết quả thiết kế, tích hợp hệ thống, kiểm thử 
 </tr>
 <tr>
 <td>Quản lí học tập</td>
-<td>Tích hợp chức năng nhắc nghỉ, động viên khi ngồi đúng và ghi nhận trạng thái rời bàn.</td>
+<td>Tích hợp nhịp Pomodoro và thời khóa biểu theo tuần. Pi trả lời lịch học khi được hỏi, đồng thời ghi nhận thời gian học và các lần nhắc.</td>
 <td>Đáp ứng về mặt thiết kế các chức năng quản lí phiên học.</td>
 </tr>
 <tr>
@@ -411,7 +415,7 @@ Trên cơ sở kết quả thiết kế, tích hợp hệ thống, kiểm thử 
 </tr>
 <tr>
 <td>Kết nối và quyền riêng tư</td>
-<td>Xây dựng trang quản lí phụ huynh, chức năng đăng nhập, thống kê và chỉ báo người xem trực tiếp.</td>
+<td>Xây dựng web phụ huynh trực tuyến có đăng nhập, thống kê và đồng bộ với Pi qua HTTPS. Luồng camera từ xa cần được kiểm tra riêng.</td>
 <td>Đáp ứng về mặt thiết kế yêu cầu kết nối và kiểm soát truy cập.</td>
 </tr>
 <tr>

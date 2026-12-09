@@ -22,20 +22,20 @@ Tài liệu mô tả toàn bộ thiết bị: phần cứng, phần mềm, giao 
 
 ## 1. Tổng quan
 
-LUMI LAMPS 2.0 là đèn học có “người bạn” tên **Lumi**. Camera nhìn tư thế ngồi của học sinh, Lumi nhắc bằng giọng nói tiếng Việt khi ngồi sai lâu, khi dùng điện thoại trong giờ học, khi học quá lâu cần nghỉ, và tự tăng sáng đèn khi bàn học tối. Học sinh có thể nói chuyện với Lumi, nghe truyện, nghe nhạc, xem video và học từ mới tiếng Anh qua trò chơi trên màn hình cảm ứng; phụ huynh xem thống kê và video trực tiếp trên trang web trong mạng nhà.
+LUMI LAMPS 2.0 là đèn học có “người bạn” tên **Lumi**. Camera nhìn tư thế ngồi của học sinh, Lumi nhắc bằng giọng nói tiếng Việt khi ngồi sai lâu, khi dùng điện thoại trong giờ học, khi học quá lâu cần nghỉ, và tự tăng sáng đèn khi bàn học tối. Học sinh có thể nói chuyện với Lumi, nghe truyện, nghe nhạc, xem video và học từ mới tiếng Anh qua trò chơi trên màn hình cảm ứng; phụ huynh xem thống kê, gửi lời nhắn, đổi cài đặt và điều khiển đèn qua web Vercel. Luồng camera đi riêng từ MediaMTX.
 
 | Chức năng | Mô tả ngắn | Nguồn dữ liệu |
 |---|---|---|
 | Nhắc tư thế | Ngồi quá gần, cúi đầu, nghiêng đầu, lệch vai, chống cằm kéo dài ≥ 20 s | Camera, mô hình MoveNet |
 | Nhắc điện thoại | Cầm điện thoại trên tay hoặc giơ gần mặt ≥ 10 s trong giờ học | Camera, mô hình EfficientDet-Lite0 |
-| Quản lý giờ học | Đếm thời gian học, nhắc nghỉ sau 45 phút, khen khi ngồi đúng 15 phút, chào khi quay lại bàn | Camera (có mặt / vắng mặt) |
+| Quản lý giờ học | Pomodoro 15/5, 25/5 hoặc 40/10 phút, 1–4 vòng. Lưu thời khóa biểu hằng tuần và trả lời khi được hỏi | Camera (có mặt / vắng mặt) |
 | Đèn học | Ánh sáng khuyến nghị khi học: màu trung tính, độ sáng 60% (phụ huynh đổi được); bật bằng lệnh “đèn học”, nút “Đèn học” trên màn hình, khi bật đèn từ trạng thái tắt và (tùy chọn, mặc định bật) khi bắt đầu giờ học | Cấu hình `[lamp]` |
 | Tự chỉnh ánh sáng | Có người, bàn tối kéo dài ≥ 20 s thì tăng sáng đèn (ít nhất 70%); nếu đèn đang tắt thì bật lên với màu của đèn học (mục 7.6) | Hiện dùng độ sáng trung bình của ảnh camera; phần cứng có BH1750 GY-302 nhưng mã nguồn chưa đọc cảm biến |
 | Điều khiển bằng giọng nói | “Lu mi ơi, bật đèn”, “Đèn ơi, bắt đầu học”, “Lu mi ơi, mở nhạc”… (26 nhóm lệnh, không cần Internet) | Micro ReSpeaker Lite, Vosk |
 | Trò chuyện | Hỏi đáp, động viên, ghi nhớ sở thích của bé (tùy chọn, cần Internet và khóa API) | Claude (Anthropic) |
 | Khuôn mặt Lumi | 8 biểu cảm trên màn hình 5 inch, phụ đề lời nói | Trình duyệt Electron |
 | Góc vui học | Sách nói (6 truyện tiếng Việt soạn riêng cho dự án, Lumi đọc và tô sáng từng câu), nghe nhạc, xem video (nội dung mẫu giấy phép tự do hoặc do phụ huynh tải lên), học 103 từ tiếng Anh theo 10 chủ đề, 4 trò chơi tiếng Anh; chặn trò chơi, video, truyện trong giờ học và giới hạn thời gian mỗi ngày (mục 6.6) | Thư viện trên Pi, Piper (giọng Việt và giọng Anh) |
-| Trang phụ huynh | Thống kê 7 ngày, nhật ký, video trực tiếp (cần đăng nhập), hồ sơ, tiến độ tiếng Anh, thư viện nội dung, cài đặt ngưỡng | Máy chủ web trên Pi |
+| Trang phụ huynh | Báo cáo 7 ngày, hồ sơ cho Claude, lịch học, thư viện, điều khiển và lời nhắn | Next.js trên Vercel, PostgreSQL và Pi |
 
 Thành phần chính:
 
@@ -52,10 +52,10 @@ Thành phần chính:
 Nguyên tắc quyền riêng tư:
 
 1. Ảnh camera được phân tích ngay trên Pi. Bộ phận AI chỉ gửi cho bộ não **toạ độ điểm mốc, khung điện thoại, độ sáng**, không gửi ảnh.
-2. Không ghi hình. Video chỉ được phát trực tiếp cho **phụ huynh đã đăng nhập** trong mạng nhà; khi có người xem, màn hình hiện “Bố mẹ đang xem” và LED trên ESP32 sáng.
-3. Hồ sơ, ghi nhớ, nhật ký và thống kê lưu trên thẻ nhớ của Pi (`/var/lib/lamp-ai`).
-4. Chức năng trò chuyện (Claude) và giọng đọc Azure là **tùy chọn**: khi bật, câu chữ của cuộc trò chuyện được gửi qua Internet tới nhà cung cấp; khi tắt, mọi chức năng khác vẫn chạy không cần Internet.
-5. Góc vui học chạy hoàn toàn trên Pi: truyện, nhạc, video, tiến độ học tiếng Anh và tệp phụ huynh tải lên đều lưu trên thẻ nhớ. Internet chỉ cần một lần khi cài đặt, để tải giọng đọc tiếng Anh và các tệp nội dung mẫu (mục 9.1).
+2. Không ghi hình. Camera có luồng MediaMTX riêng. Xem từ xa chỉ được thiết lập khi có mạng riêng và quyền truy cập phù hợp. Chỉ báo người xem trên đèn cần được kiểm tra với cấu hình thực tế.
+3. Pi lưu hồ sơ, thời khóa biểu, ghi nhớ và nhật kí gốc. PostgreSQL giữ bản đồng bộ gần nhất gồm hồ sơ, thời khóa biểu, trạng thái và số liệu hoạt động tóm tắt. Nhật kí hội thoại và hình ảnh không được gửi qua API đồng bộ.
+4. Chức năng trò chuyện (Claude) và giọng đọc Azure là **tùy chọn**: khi bật, câu chữ của cuộc trò chuyện được gửi qua Internet tới nhà cung cấp; khi tắt, điều khiển và các chức năng cục bộ vẫn chạy. Web phụ huynh từ xa cần Internet.
+5. Góc vui học chạy hoàn toàn trên Pi: truyện, nhạc, video, tiến độ học tiếng Anh và tệp phụ huynh tải lên đều lưu trên thẻ nhớ. Cài đặt nội dung mẫu và tải tệp mới từ web cần Internet. Nội dung đã lưu phát tại Pi.
 
 ---
 
@@ -117,7 +117,7 @@ Nguyên tắc quyền riêng tư:
 | Thư mục ứng dụng | `/opt/lamp-ai` |
 | Cấu hình | `/etc/lamp-ai/lamp-ai.toml`, khóa bí mật `/etc/lamp-ai/secrets.env` |
 | Dữ liệu | `/var/lib/lamp-ai` (hồ sơ, ghi nhớ, nhật ký, thống kê, bộ đệm giọng đọc) |
-| Truy cập | SSH trong mạng nhà; trang phụ huynh `http://<IP-của-Pi>:8080/parent/` |
+| Truy cập | SSH trong mạng nhà; trang phụ huynh tại địa chỉ Vercel; `/parent/` trên Pi chuyển hướng đến web nếu đã cấu hình |
 
 ### 3.2. Camera
 
@@ -287,8 +287,9 @@ Toàn bộ linh kiện đặt trong một đế đèn in 3D bằng nhựa PETG t
 | Pi ↔ ESP32 | USB serial 115200 baud, mỗi dòng một đối tượng JSON | Lệnh đèn, trạng thái đèn, LED người xem |
 | Dịch vụ camera → bộ não | HTTP POST nội bộ `127.0.0.1:8080/api/internal/vision` | Điểm mốc, khung điện thoại, độ sáng, fps (không có ảnh) |
 | Dịch vụ camera → MediaMTX | RTSP `127.0.0.1:8554/cam` | Video H.264 |
-| MediaMTX → trình duyệt phụ huynh | WebRTC (WHEP qua `/api/parent/whep`, cổng 8889, UDP 8189) | Video trực tiếp, cần tài khoản phụ huynh |
-| Bộ não ↔ màn hình, trang phụ huynh | HTTP + WebSocket `/ws`, cổng 8080 | Trạng thái, biểu cảm, phụ đề, thống kê, lệnh; danh sách truyện, nhạc, video, từ vựng; kết quả trò chơi; tệp video cho màn hình (mục 6.7) |
+| MediaMTX → trình duyệt phụ huynh | Luồng riêng. Phương án triển khai từ xa: HLS qua Tailscale Serve | Video trực tiếp, cần quyền truy cập mạng riêng |
+| Bộ não ↔ màn hình | HTTP + WebSocket `/ws`, cổng 8080 | Trạng thái, biểu cảm, phụ đề, lệnh và nội dung Góc vui học |
+| Pi ↔ web phụ huynh Vercel | HTTPS, Pi chủ động đồng bộ bằng khóa thiết bị | Bản tóm tắt trạng thái, cấu hình, hồ sơ, lịch, thống kê và xác nhận lệnh |
 | Bộ não → Internet (tùy chọn) | HTTPS | Claude API (trò chuyện), Azure Speech (giọng đọc, nhận dạng) |
 
 **Giao thức Pi ↔ ESP32.** Mỗi thông điệp là một dòng JSON kết thúc bằng ký tự xuống dòng:
@@ -324,7 +325,7 @@ Toàn bộ linh kiện đặt trong một đế đèn in 3D bằng nhựa PETG t
 | `anthropic` | Gọi Claude API (tùy chọn) |
 | `pyserial` | Giao tiếp ESP32 qua USB |
 | `ffmpeg`, `aplay` (gói hệ thống) | Phát nhạc và sách nói ra loa; đo thời lượng, tạo ảnh thu nhỏ cho video |
-| `pytest` | Kiểm thử tự động (22 bài kiểm thử) |
+| `pytest` | Kiểm thử tự động (40 bài kiểm thử) |
 
 ### 5.2. Giao diện
 
@@ -427,7 +428,7 @@ lamp-ai/
 1. **lamp-camera** chỉ lo hình ảnh. Camera cho ra hai luồng: luồng lớn (1280×720) được nén thành video để bố mẹ xem; luồng nhỏ (384×216) đưa vào AI. AI chỉ báo lại các **con số** (toạ độ điểm mốc), không gửi ảnh.
 2. **lamp-brain** là bộ não. Bộ luật nhắc nhở nhận các con số đó và quyết định khi nào cần nhắc. Bộ điều phối biến quyết định thành lời nói, biểu cảm và lệnh đèn.
 3. **MediaMTX** là “trạm phát” video: nhận video từ lamp-camera và phát cho trình duyệt của bố mẹ, chỉ khi bố mẹ đã đăng nhập.
-4. Màn hình Lumi và trang phụ huynh đều là **trang web**, nhận dữ liệu từ bộ não qua WebSocket (một đường nối luôn mở, dữ liệu đến ngay không cần tải lại trang).
+4. Màn hình Lumi dùng WebSocket cục bộ. Trang phụ huynh chạy Next.js trên Vercel và dùng API HTTPS. PostgreSQL lưu dữ liệu đồng bộ gần nhất và hàng đợi lệnh. Pi trả kết quả để web cập nhật trạng thái lệnh.
 
 **Liên hệ Tin học.** Tách thành nhiều chương trình nhỏ giúp lỗi ở một chỗ không làm hỏng cả hệ thống: nếu camera bị treo, lamp-camera tự khởi động lại (Hình 11) còn Lumi vẫn nghe và nói bình thường.
 
@@ -436,7 +437,7 @@ lamp-ai/
 <details><summary>Xem đáp án</summary>Ảnh nhỏ có ít điểm ảnh hơn khoảng 11 lần, nên Pi xử lý nhanh hơn nhiều. Mô hình MoveNet chỉ cần ảnh 192×192, nên ảnh lớn không làm kết quả tốt hơn mà chỉ tốn thời gian.</details>
 <!-- /giai-thich -->
 
-**Bổ sung từ 06/12/2026 (chưa vẽ trong Hình 2).** Trong `lamp-brain` có thêm khối **Góc vui học**: thư viện nội dung và trình phát âm thanh (`media.py`), từ vựng và tiến độ tiếng Anh (`english.py`), các luật giới hạn trong `brain.py`. Khối này dùng chung bộ đọc Piper và loa với giọng Lumi, nhận lệnh từ bộ nhận lệnh nói và từ màn hình qua WebSocket, cung cấp dữ liệu cho thẻ Giải trí & học của trang phụ huynh (mục 6.6).
+**Bổ sung từ 06/12/2026 (chưa vẽ trong Hình 2).** Trong `lamp-brain` có thêm khối **Góc vui học**: thư viện nội dung và trình phát âm thanh (`media.py`), từ vựng và tiến độ tiếng Anh (`english.py`), các luật giới hạn trong `brain.py`. Khối này dùng chung bộ đọc Piper và loa với giọng Lumi, nhận lệnh từ bộ nhận lệnh nói và từ màn hình qua WebSocket, cung cấp danh sách nội dung cho thẻ Thư viện của trang phụ huynh (mục 6.5).
 
 ### 6.3. Dữ liệu lưu trên Pi
 
@@ -447,7 +448,7 @@ lamp-ai/
 | `memories.json` | Ghi nhớ Lumi rút ra sau mỗi cuộc trò chuyện; phụ huynh xem, thêm, xóa được |
 | `settings.json` | Tư thế chuẩn đã ghi nhớ; các cài đặt phụ huynh lưu trên trang phụ huynh: ngưỡng nhắc nhở (`rules`), đèn học và tự tăng sáng (`lamp`), giọng nói (`voice`), số lượt trò chuyện (`llm`), Góc vui học (`fun`) |
 | `english.json` | Tiến độ học tiếng Anh: số lần xem, trả lời đúng, sai, đã thuộc của từng từ; kỷ lục và 100 lượt chơi gần nhất |
-| `media/books`, `media/music`, `media/videos` | Tệp phụ huynh tải lên qua trang phụ huynh |
+| `media/books`, `media/music`, `media/videos` | Truyện và âm thanh tải qua web. Video có sẵn trên Pi, chưa có chức năng tải video qua web. |
 | `media_cache/` | Sách nói đã đọc sẵn (tệp WAV kèm thời điểm bắt đầu từng câu), ảnh thu nhỏ của video |
 | `logs/events-NGÀY.jsonl` | Nhật ký sự kiện (nhắc nhở, rời bàn, quay lại, mở nội dung giải trí, kết quả trò chơi…) |
 | `logs/chat-NGÀY.jsonl` | Nhật ký trò chuyện |
@@ -464,20 +465,21 @@ Các nút chạm trên màn hình: bật/tắt đèn, giảm/tăng sáng (thanh 
 
 **Đèn học.** Ánh sáng khuyến nghị khi đọc, viết là màu trung tính, độ sáng 60% (khóa `study_mode`, `study_brightness` trong mục `[lamp]`, phụ huynh đổi được). Đèn học được bật khi: nói “đèn học” (nhóm lệnh 2, mục 7.7); bấm nút “Đèn học”; bật đèn khi đèn đang tắt mà không chỉ định màu và độ sáng (lệnh “bật đèn”, nút bật đèn, công cụ `set_lamp` của Claude); nói “tăng sáng” khi đèn đang tắt; bắt đầu giờ học nếu bật `study_light_on_start` (mặc định bật). Tự tăng sáng khi bàn tối mà đèn đang tắt cũng bật đèn với màu của đèn học (mục 7.6). Lệnh có chỉ định rõ màu hoặc độ sáng (ví dụ “đèn vàng”, “sáng nhất”) vẫn được thực hiện đúng như yêu cầu.
 
+**Giao diện màn hình cập nhật.** Ngày giờ dùng chữ lớn, tên học sinh được in đậm trong lời chào, nút có viền và hiệu ứng khi chạm. Âm lượng loa hệ thống điều khiển bằng 2 nút trái (mỗi lần 5 điểm phần trăm, đọc mức xác nhận bằng PipeWire). Đây là mức riêng với âm lượng nội dung ở Góc vui học.
+
 ### 6.5. Trang phụ huynh
 
-Mở `http://<IP-của-Pi>:8080/parent/`, đăng nhập bằng tài khoản `parent` và mật khẩu `PARENT_PASSWORD`.
+Mở trang Vercel và dùng mật khẩu `LUMI_PARENT_PASSWORD`. Phiên đăng nhập của phụ huynh tách khỏi khóa `LUMI_DEVICE_TOKEN` của Pi.
 
 | Thẻ | Nội dung |
 |---|---|
-| Tổng quan | Camera trực tiếp, “Lumi đang thấy” (có mặt, tư thế, điện thoại), điều khiển đèn, nhắn cho con (Lumi đọc to), hoạt động hôm nay, tình trạng thiết bị |
-| Thống kê | Thời gian học 7 ngày gần nhất; **Nhắc nhở theo loại · 7 ngày** (tổng số lần nhắc của từng loại: từng lỗi tư thế, điện thoại, nghỉ giải lao…); chi tiết theo ngày |
-| Trò chuyện | Nhật ký trò chuyện, thử trò chuyện với Lumi (mặc định không phát ra loa) |
-| Giải trí & học | Các chỉ số tóm tắt: số từ tiếng Anh đã thuộc, số lượt chơi hôm nay, số phút xem video và chơi trò chơi hôm nay so với giới hạn, số mục trong thư viện; vòng tiến độ tiếng Anh và thanh tiến độ theo từng chủ đề; kỷ lục của 4 trò chơi; các từ con hay nhầm; các từ đã thuộc gần đây; lượt chơi gần đây; thư viện sách nói, nhạc, video với nút tải tệp lên và xóa tệp đã tải lên |
-| Hồ sơ của con | Hồ sơ, ghi nhớ của Lumi, tính cách Lumi (nâng cao) |
-| Cài đặt | Giọng nói và âm thanh (âm lượng, tốc độ, cao độ, nghe thử); các nhóm cài đặt: Tư thế ngồi, Điện thoại, Giờ học & nghỉ ngơi (gồm nhắc nghỉ lại `break_repeat_min`, khen lại `praise_cooldown_min`, chào khi quay lại `greet_after_absent_min`), Ánh sáng & trò chuyện AI (đèn học: bật khi bắt đầu học, màu, độ sáng; tự tăng sáng; `dark_luma`, `dark_seconds`, `dark_cooldown_min`; số lượt trò chuyện mỗi ngày), Giải trí & học (cho phép trong giờ học, giới hạn mỗi ngày, âm lượng nội dung) |
+| Tổng quan | Trạng thái thiết bị, điều khiển đèn và buổi học, mẫu lời nhắn, liên kết camera nếu đã cấu hình |
+| Lịch học | Hẹn nhịp Pomodoro và nhập thời khóa biểu theo thứ, giờ và môn học |
+| Hoạt động | Biểu đồ thời gian học và số lần nhắc trong 7 ngày, số buổi và lượt trò chuyện, tỉ lệ tư thế đạt, nhật kí có bộ lọc |
+| Thư viện | Danh sách sách nói, nhạc và video. Tải TXT hoặc âm thanh cho sách nói và âm nhạc, tối đa 3 MB mỗi tệp |
+| Cài đặt | Hồ sơ cho Claude, giọng nói, nhắc nhở, đèn học và giới hạn Góc vui học |
 
-Các trang dùng phông chữ đóng gói sẵn trên Pi nên hiển thị đúng khi mạng nhà không có Internet.
+Tỉ lệ tư thế đạt = thời gian tư thế đạt / thời gian quan sát đủ dữ liệu sau hiệu chuẩn. Chỉ công bố khi có ít nhất 30 giây quan sát trong ngày. Nhật kí web ghi loại hoạt động và thời gian, không chép nội dung hội thoại hoặc lời nhắn. Hồ sơ cập nhật được Pi đưa vào ngữ cảnh Claude ở lượt tiếp theo. Bộ đếm Pomodoro và lịch đã lưu dùng được khi mất mạng.
 
 ### 6.6. Góc vui học (giải trí và học tiếng Anh)
 
@@ -504,26 +506,16 @@ Các sự kiện mở nội dung và kết quả trò chơi được ghi vào nh
 
 ### 6.7. Các đường dẫn của máy chủ web
 
-| Đường dẫn | Phương thức | Quyền | Chức năng |
-|---|---|---|---|
-| `/screen/`, `/static/`, `/parent/login` | GET | Mở | Màn hình Lumi, tệp giao diện, trang đăng nhập |
-| `/parent/` | GET | Phụ huynh | Trang phụ huynh |
-| `/ws` | GET (WebSocket) | Mở với máy Pi; thiết bị khác cần đăng nhập phụ huynh | Trạng thái, phụ đề, lệnh từ màn hình; trang phụ huynh nhận thêm điểm mốc khung xương |
-| `/api/login`, `/api/parent/logout` | POST | – | Đăng nhập, đăng xuất phụ huynh |
-| `/api/parent/whep` | POST | Phụ huynh | Mở video trực tiếp (WebRTC) |
-| `/api/internal/vision` | POST | Chỉ từ chính máy Pi | Dịch vụ camera gửi kết quả AI |
-| `/api/parent/overview`, `/api/parent/stats`, `/api/parent/logs/{chat\|events}` | GET | Phụ huynh | Tổng quan, thống kê (mặc định 7 ngày, tối đa 31), nhật ký |
-| `/api/parent/profile`, `/api/parent/persona` | GET, PUT | Phụ huynh | Hồ sơ của con, tính cách Lumi |
-| `/api/parent/memories`, `/api/parent/memories/{idx}` | GET, POST, DELETE | Phụ huynh | Ghi nhớ của Lumi |
-| `/api/parent/settings` | GET, PUT | Phụ huynh | Cài đặt (ghi vào `settings.json`) |
-| `/api/parent/say`, `/api/parent/chat`, `/api/parent/action` | POST | Phụ huynh | Nhắn cho con, thử trò chuyện, điều khiển đèn và giờ học |
-| `/api/media` | GET | Mở (màn hình) | Danh sách sách nói, nhạc, video và bài đang phát |
-| `/api/media/book/{id}` | GET | Mở | Chữ của truyện và thời điểm từng câu (để tô sáng) |
-| `/media/file/{id}`, `/media/thumb/{id}.jpg` | GET | Mở | Tệp nội dung, ảnh thu nhỏ video |
-| `/api/english` | GET | Mở | Từ vựng, chủ đề, tiến độ, kỷ lục |
-| `/api/parent/fun` | GET | Phụ huynh | Tiến độ tiếng Anh, tình trạng giới hạn, thư viện |
-| `/api/parent/media/{kind}` | POST | Phụ huynh | Tải tệp lên thư viện (`books`, `music`, `videos`; tối đa 1 GB mỗi tệp; sách nói nhận âm thanh hoặc `.txt`, video nhận mp4, webm…) |
-| `/api/parent/media/{id}` | DELETE | Phụ huynh | Xóa tệp do phụ huynh tải lên (không xóa được nội dung đi kèm) |
+| Nơi chạy và đường dẫn | Quyền | Chức năng |
+|---|---|---|
+| Pi · `/screen/`, `/static/screen/`, `/static/fonts/` | Màn hình | Trang và tài nguyên của Lumi |
+| Pi · `/ws`, `/api/internal/vision` | Nội bộ Pi khi dùng web Vercel | Giao tiếp màn hình và nhận kết quả AI ảnh |
+| Pi · `/api/media`, `/api/media/book/{id}`, `/media/file/{id}`, `/api/english` | Màn hình | Danh sách và phát nội dung, văn bản truyện, từ vựng |
+| Vercel · `POST /api/login`, `POST /api/logout` | Phụ huynh | Đăng nhập và đăng xuất |
+| Vercel · `GET /api/dashboard`, `POST /api/commands`, `POST /api/media` | Phiên phụ huynh | Xem dữ liệu đã đồng bộ, gửi lệnh, đưa tệp vào hàng đợi |
+| Vercel · `POST /api/device/sync`, `GET /api/device/media/{id}` | Khóa thiết bị | Pi ghi trạng thái và xác nhận lệnh, tải tệp đã giao |
+
+Trang LAN cũ và các API `/api/parent/*` chỉ dùng khi bật chế độ tương thích, theo tùy chọn trong mã cài đặt. Khi Pi đã trỏ tới Vercel, `/parent/` chuyển hướng sang địa chỉ web.
 
 ---
 
@@ -659,26 +651,23 @@ Một khung điện thoại được coi là **đang dùng** khi:
 
 ![Hình 7. Lưu đồ quản lý phiên học](so-do/hinh-7-luu-do-quan-ly-phien-hoc.png)
 
-*Hình 7. Lưu đồ quản lý phiên học (có mặt, nghỉ giải lao, khen, ánh sáng). Ô “tăng sáng đèn (ít nhất 70%)” được trình bày đầy đủ trong dòng “Bàn tối” của bảng dưới (bỏ qua khi đèn đã ≥ 90%; đèn tắt thì bật với màu đèn học)*
+*Hình 7. Lưu đồ quản lý phiên học của bản trước khi thêm Pomodoro. Nhịp học và nghỉ hiện do `pomodoro.py` quản lý. Ô “tăng sáng đèn (ít nhất 70%)” được trình bày đầy đủ trong dòng “Bàn tối” của bảng dưới (bỏ qua khi đèn đã ≥ 90%; đèn tắt thì bật với màu đèn học)*
 
 | Sự kiện | Điều kiện | Lumi làm gì |
 |---|---|---|
 | Rời bàn | Đang học, vắng ≥ 60 s | Ghi nhật ký, biểu cảm buồn ngủ |
 | Quay lại | Đang học, đã báo rời bàn, nay có mặt | Chào mừng quay lại |
 | Chào | Không trong giờ học, vắng ≥ 10 phút rồi xuất hiện | Chào bé |
-| Đặt lại thời gian học liên tục | Vắng ≥ 3 phút (đã nghỉ thật) | Bộ đếm nghỉ giải lao về 0 |
-| Nghỉ giải lao | Học liên tục ≥ 45 phút; nhắc lại mỗi 10 phút | Nhắc đứng dậy nghỉ |
+| Nghỉ giải lao | Hết thời gian tập trung của một vòng và còn vòng tiếp theo | Chuyển sang nghỉ theo cấu hình, tạm ngưng nhắc tư thế và tính phút học |
 | Khen | Ngồi đúng, không dùng điện thoại liên tục ≥ 15 phút; cách lần khen trước ≥ 20 phút | Khen ngợi |
 | Bàn tối | Có mặt và độ sáng ảnh < 50 (thang 0–255); cờ “bàn tối” (làm mượt τ = 4 s) bật liên tục ≥ 20 s; cách lần tự tăng sáng trước ≥ 10 phút. Không cần đang trong giờ học. BH1750 GY-302 có trong phần cứng nhưng chưa được phần mềm đọc | Nếu `auto_light` tắt, hoặc đèn đang bật với độ sáng ≥ 90%: không làm gì. Ngược lại: đặt độ sáng = min(100, max(độ sáng hiện tại + 25, 70))%; nếu đèn đang tắt thì bật lên với màu của đèn học (mặc định trung tính), độ sáng tính từ độ sáng đèn nhớ trước khi tắt; Lumi nói câu thông báo (bỏ qua nếu Lumi đang nói) |
 
 <!-- giai-thich:session -->
-**Giải thích cho học sinh.** Lumi không chỉ nhắc lỗi mà còn **khen** khi bạn ngồi đúng lâu và **nhắc nghỉ** để mắt và lưng được thư giãn. Nếu bạn rời bàn hơn 3 phút, Lumi hiểu là bạn đã nghỉ thật và bắt đầu đếm lại từ đầu.
+**Giải thích cho học sinh.** Ví dụ nếu chọn học 25 phút và nghỉ 5 phút trong 2 vòng, Lumi lần lượt đếm 25 phút tập trung, 5 phút nghỉ, rồi 25 phút tập trung. Bộ đếm chạy trên Pi kể cả khi mất mạng. Thời gian có mặt do camera quan sát được mới dùng để tính số phút học trong thống kê.
 
-**Liên hệ Sinh học.** Ngồi nhìn gần liên tục làm mắt điều tiết lâu, dễ mỏi và tăng nguy cơ cận thị. Đứng dậy, nhìn xa sau mỗi 45 phút giúp mắt và cột sống nghỉ ngơi.
+**Thử trả lời.** Khi kết thúc vòng cuối, Lumi có tự mở thêm một vòng nghỉ không?
 
-**Thử trả lời.** Bạn học 30 phút, đi uống nước 2 phút, rồi học tiếp 20 phút. Lumi có nhắc nghỉ giải lao không?
-
-<details><summary>Xem đáp án</summary>Có. Vắng 2 phút chưa đủ 3 phút nên thời gian học liên tục không bị đặt lại. Thời gian học chỉ cộng khi có mặt: 30 + 20 = 50 phút ≥ 45 phút, nên Lumi nhắc nghỉ (khi đạt mốc 45 phút).</details>
+<details><summary>Xem đáp án</summary>Không. Giờ nghỉ chỉ nằm giữa hai vòng; hết vòng cuối thì Lumi kết thúc phiên.</details>
 <!-- /giai-thich -->
 
 ### 7.7. Xử lý giọng nói
@@ -829,12 +818,12 @@ Mỗi giây, bộ giám sát kiểm tra ba điều: (1) một lần ghi dữ li�
 
 1. Cắm điện; chờ khoảng 1 phút đến khi màn hình hiện khuôn mặt Lumi.
 2. Nói “Lu mi ơi, bắt đầu học” (hoặc bấm trên màn hình, trang phụ huynh). Đèn chuyển sang đèn học (trung tính 60%, nếu cài đặt cho phép); Lumi nhờ ngồi thẳng 5 giây để ghi nhớ tư thế.
-3. Học bình thường. Lumi nhắc khi cần, khen khi ngồi đúng lâu, nhắc nghỉ sau 45 phút. Trong giờ học vẫn nghe nhạc và học từ mới được; trò chơi, video, truyện mở lại khi học xong.
+3. Học bình thường. Lumi nhắc khi cần, khen khi ngồi đúng lâu, báo khi đến giờ nghỉ theo Pomodoro. Trong giờ tập trung vẫn nghe nhạc và học từ mới được; các nội dung khác tùy chính sách đã cài.
 4. Nói “Lu mi ơi, học xong rồi” để kết thúc. Thống kê được lưu tự động.
 5. Giờ nghỉ: bấm **Vui học** trên màn hình hoặc nói “Lu mi ơi, nghe truyện”, “… chơi trò chơi”, “… học từ mới”. Thời gian chơi trò chơi và xem video được cộng dồn vào giới hạn trong ngày.
 6. Tắt máy an toàn: qua SSH chạy `sudo poweroff`, chờ đèn xanh trên Pi ngừng nháy rồi mới rút điện.
 
-**Trang phụ huynh.** Điện thoại phải nối cùng Wi-Fi với Pi. Mở `http://<IP-của-Pi>:8080/parent/`.
+**Trang phụ huynh.** Mở địa chỉ web Vercel. Điện thoại không cần cùng Wi-Fi với Pi để xem trạng thái hoặc gửi lệnh. Xem camera từ xa cần cấu hình mạng riêng.
 
 ---
 
@@ -856,6 +845,10 @@ Tập lệnh `install.sh` làm lần lượt: dừng bản cũ; cài gói hệ t
 sudo nano /etc/lamp-ai/secrets.env      # điền ANTHROPIC_API_KEY, AZURE_SPEECH_KEY nếu dùng
 sudo systemctl restart lamp-brain
 ```
+
+### 9.2a. Triển khai web và camera
+
+Xem [hướng dẫn Vercel và camera](../parent-web/README.md). Trên cơ sở dữ liệu PostgreSQL của đúng môi trường, chạy `npm run setup` trước khi bật tải tệp. Pi dùng `LUMI_CLOUD_URL` và `LUMI_DEVICE_TOKEN`. Web cần `DATABASE_URL`, `LUMI_PARENT_PASSWORD` và `LUMI_SESSION_SECRET`, cùng khóa thiết bị trùng với Pi. Camera đề xuất dùng HLS qua Tailscale Serve và liên kết `LUMI_CAMERA_URL`; cấu hình này chưa được kiểm chứng trên Pi thật trong bản cập nhật.
 
 ### 9.3. Nạp firmware ESP32
 
@@ -880,7 +873,7 @@ journalctl -u lamp-brain -u lamp-camera -f
 
 Làm sau khi cài mới, sau khi lắp camera vào đế và mỗi khi tháo lắp camera:
 
-1. Mở trang phụ huynh, thẻ **Tổng quan**, xem camera trực tiếp và khung xương trong ô “Lumi đang thấy”.
+1. Mở luồng camera MediaMTX trong môi trường kiểm thử. Nếu cần kiểm tra điểm mốc, dùng giao diện LAN tương thích hoặc log dữ liệu của dịch vụ camera.
 2. Người thử ngồi trước đèn, giơ **tay phải**. Kiểm tra: (a) đầu ở phía trên ảnh, mặt bàn ở phía dưới; nếu ngược thì đổi `vflip`; (b) tay phải của người thử hiện ở **bên trái** ảnh, như khi người khác nhìn vào (ảnh không bị soi gương); nếu không thì đổi `hflip`.
 3. Sửa `hflip`, `vflip` trong mục `[camera]` của `/etc/lamp-ai/lamp-ai.toml` (camera trong đế lắp ngược: thường đặt cả hai `true`), rồi `sudo systemctl restart lamp-camera`.
 4. Kiểm tra lại bước 2; ghi kết quả vào phiếu cài đặt (mục kiểm tra trong `docs/KE-HOACH-KIEM-THU.md`). Đổi hướng ảnh xong nên ghi nhớ lại tư thế chuẩn (“Lu mi ơi, ghi nhớ tư thế”).
@@ -903,12 +896,12 @@ Cách 1: trang phụ huynh → Cài đặt (có hiệu lực ngay, lưu vào `se
 | `head_tilt_deg`, `shoulder_tilt_deg` | 15, 10 | Góc lệch cho phép |
 | `phone_seconds`, `phone_cooldown_s` | 10, 180 | Điện thoại |
 | `absent_seconds` | 60 | Vắng bao lâu thì ghi “rời bàn” |
-| `break_after_min`, `break_repeat_min` | 45, 10 | Nghỉ giải lao |
+| `break_after_min`, `break_repeat_min` | 45, 10 | Tham số nghỉ của bản cũ. Khi dùng Pomodoro, đặt chế độ và số vòng ở Lịch học |
 | `praise_after_min`, `praise_cooldown_min` | 15, 20 | Khen |
 | `dark_luma`, `dark_seconds`, `dark_cooldown_min` | 50, 20, 10 | Bàn tối |
 | `greet_after_absent_min` | 10 | Chào khi quay lại sau thời gian dài |
 
-Tất cả tham số trong bảng trên đều chỉnh được trên trang phụ huynh (bản 06/12/2026 bổ sung `break_repeat_min`, `praise_cooldown_min`, `dark_seconds`, `dark_cooldown_min`, `greet_after_absent_min`), cùng với `calibrate_on_study_start`. Các tham số khác chỉnh trên trang phụ huynh:
+Trang web mới cho đổi `posture_bad_seconds`, `phone_seconds`, `alert_gap_s` và `calibrate_on_study_start`. Các ngưỡng kỹ thuật khác chỉnh ở cấu hình Pi. Các nhóm cài đặt khác của web gồm:
 
 | Tham số | Mặc định | Ý nghĩa |
 |---|---|---|
@@ -918,8 +911,7 @@ Tất cả tham số trong bảng trên đều chỉnh được trên trang ph�
 | `fun.allow_in_study` | `false` | Cho phép trò chơi, video, sách nói trong giờ học |
 | `fun.daily_limit_min` | 45 | Giới hạn phút chơi trò chơi và xem video mỗi ngày (0 = không giới hạn, tối đa 600) |
 | `fun.volume` | 70 | Âm lượng nhạc, truyện, video (%) |
-| `voice.volume_boost_db`, `voice.speed`, `voice.pitch` | 12, 94, 114 | Tăng âm giọng Lumi (dB), tốc độ nói (%), cao độ (%) |
-| `llm.daily_turn_limit` | 80 | Số lượt trò chuyện tối đa mỗi ngày |
+| `voice.voice_style`, `voice.speed` | Nam, 92 | Giọng Lumi và tốc độ nói (%) |
 
 ### 10.2. Sửa câu nói của Lumi
 
@@ -931,7 +923,7 @@ Thêm một dòng vào danh sách `COMMANDS` trong `pi/lamp_ai/commands.py`. L�
 
 ### 10.4. Thêm truyện, nhạc, video
 
-- **Trên trang phụ huynh** (thẻ Giải trí & học → Thư viện): chọn loại rồi tải tệp lên. Tệp lưu trong `/var/lib/lamp-ai/media/` và xóa được từ trang này. Chỉ dùng nội dung gia đình có quyền sử dụng.
+- **Trên trang phụ huynh → Thư viện:** khi Pi trực tuyến, gửi truyện TXT hoặc âm thanh cho Sách nói và Âm nhạc, tối đa 3 MB mỗi tệp. Tệp được chuyển tới `/var/lib/lamp-ai/media/`. Mục Video hiện chỉ hiển thị danh sách. Chỉ dùng nội dung gia đình có quyền sử dụng.
 - **Truyện soạn riêng**: tệp `.txt` mã UTF-8, dòng đầu `# Tên truyện`, các đoạn cách nhau bằng một dòng trống, từ tiếng Anh viết trong `[[…]]` (ví dụ `[[apple]]`). Lumi tự đọc thành sách nói ở lần mở đầu tiên (Lumi nói “đang chuẩn bị truyện”) hoặc ở nền khi khởi động.
 - **Nội dung mẫu**: sửa `pi/media/downloads.json` (tên tệp, tiêu đề, tác giả, giấy phép, trang nguồn, đường dẫn tải) rồi chạy `python3 /opt/lamp-ai/scripts/fetch_media.py /opt/lamp-ai/media`. Chỉ thêm nội dung thuộc phạm vi công cộng hoặc giấy phép Creative Commons cho phép dùng lại, ghi đủ tác giả.
 - **Từ vựng**: sửa `pi/lamp_ai/data/english_words.json` (chủ đề, từ, nghĩa, câu ví dụ, hình); hình đặt trong `pi/web/screen/vocab/`.
@@ -942,7 +934,7 @@ Thêm một dòng vào danh sách `COMMANDS` trong `pi/lamp_ai/commands.py`. L�
 cd pi && python -m pytest -q
 ```
 
-Bộ kiểm thử gồm 22 bài (chạy ngày 06/12/2026 trên máy tính: 22/22 đạt), kiểm tra lệnh nói (`test_commands.py`, 4 bài), bộ luật nhắc nhở với thời gian giả lập (`test_rules.py`, 9 bài), bộ trò chuyện không gọi mạng (`test_llm.py`, 1 bài), các API web, đăng nhập và đèn học (`test_web.py`, 3 bài), Góc vui học: lệnh giải trí, đọc truyện, thư viện và sách nói, tiến độ tiếng Anh, chính sách trong giờ học và API (`test_media.py`, 5 bài).
+Ngày 06/12/2026 bộ kiểm thử của bản cũ đạt 22/22 trên máy tính. Bộ kiểm thử bản hiện tại đạt 40/40, gồm lịch học, đồng bộ hồ sơ, chất lượng tư thế và các bài kiểm thử sẵn có. Kiểm tra tích hợp đã chuyển truyện TXT từ web tới Pi mô phỏng và xác nhận cập nhật hồ sơ, thời khóa biểu, biểu đồ và lời nhắn mẫu. Tải âm thanh và phát camera từ xa chưa được thử trên Pi thật với phiên bản này.
 
 Hai chương trình kiểm thử trên máy tính (không cần Pi, không cần người thử) dùng đúng mã của sản phẩm:
 
