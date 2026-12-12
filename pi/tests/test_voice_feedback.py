@@ -90,7 +90,9 @@ async def test_power_words_require_consistent_recognition(partial, final, verb_c
 @pytest.mark.asyncio
 async def test_power_command_after_truncated_lumi_wake():
     brain = Mock(exec_command=AsyncMock())
-    voice = VoiceService({"wake_phrases": ["lu mi ơi", "đèn ơi"]}, brain)
+    voice = VoiceService({"wake_phrases": ["lu mi ơi"]}, brain)
+    for _ in range(2):
+        voice._on_wake_result({"partial": "lu mi ơi"})
     text = "lu mi tắt bóng đèn"
     voice._on_wake_result({"text": text, "result": [{"word": w, "conf": 0.95} for w in text.split()]})
     await asyncio.sleep(0)
@@ -239,3 +241,39 @@ def test_cloud_transcript_wake_spelling_is_stripped():
     from lamp_ai.commands import strip_wake
     assert strip_wake("Lumi ơi, hôm nay học gì?", ["lu mi ơi"]) == (True, "hôm nay học gì")
     assert strip_wake("lu mi ơi bật đèn", ["lu mi ơi"]) == (True, "bật đèn")
+
+
+@pytest.mark.parametrize(("transcript", "confs"), [
+    ("đèn ơi lịch nhạc theo", [0.9, 0.9, 0.3, 0.3, 0.6]),  # the old second wake phrase no longer opens the mic
+    ("lu mi ơi nhạc", [0.95, 0.6, 0.95, 0.7]),             # one weak wake word (music) is not a wake
+])
+def test_only_a_clear_lumi_oi_opens_the_mic(transcript, confs):
+    brain = Mock()
+    voice = VoiceService({"wake_phrases": ["lu mi ơi"]}, brain)
+    voice.status = "ready"
+    voice._on_wake_result({"text": transcript,
+                           "result": [{"word": w, "conf": c} for w, c in zip(transcript.split(), confs)]})
+    assert voice.state == "idle"
+    brain.on_listening.assert_not_called()
+
+
+def test_clear_lumi_oi_opens_the_mic_even_if_the_rest_is_unclear():
+    brain = Mock()
+    voice = VoiceService({"wake_phrases": ["lu mi ơi"]}, brain)
+    voice.status = "ready"
+    transcript = "lu mi ơi hôm nay"
+    voice._on_wake_result({"text": transcript,
+                           "result": [{"word": w, "conf": c} for w, c in zip(transcript.split(), [1, 1, 1, 0.3, 0.4])]})
+    assert voice.state == "listening"
+
+
+@pytest.mark.asyncio
+async def test_lu_mi_without_oi_never_wakes():
+    brain = Mock(exec_command=AsyncMock())
+    voice = VoiceService({"wake_phrases": ["lu mi ơi"]}, brain)
+    voice.status = "ready"
+    text = "lu mi tắt bóng đèn"
+    voice._on_wake_result({"text": text, "result": [{"word": w, "conf": 0.95} for w in text.split()]})
+    await asyncio.sleep(0)
+    brain.exec_command.assert_not_awaited()
+    assert voice.state == "idle"

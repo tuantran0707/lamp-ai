@@ -327,18 +327,24 @@ class VoiceService:
         if not text or text == "[unk]":
             return
         words = res.get("result", [])
-        conf = sum(w.get("conf", 0) for w in words) / len(words) if words else 0.0
         had, rest = commands.strip_wake(text, self.wakes)
-        wake_min_conf = float(self.c.get("wake_min_conf", 0.6))
+        wake_min_conf = float(self.c.get("wake_min_conf", 0.8))
         if not had:
             for wake in self.wakes:
                 short, _, last = wake.rpartition(" ")
-                if last != "ơi" or (wake != stable_wake and len(short.split()) < 2):
+                # Vosk may drop "ơi" from the final transcript, but only a "lu mi ơi" already heard in
+                # the live partials counts: "lu mi" alone must never wake Lumi.
+                if last != "ơi" or wake != stable_wake:
                     continue
                 shortened, power_phrase = commands.strip_wake(text, [short])
                 if shortened and power_phrase in commands.POWER_PHRASES:
                     had, rest = True, power_phrase
                     break
+        # Judge the wake phrase by its own weakest word: an average over the whole transcript let
+        # music or chatter through (e.g. "đèn ơi lịch nhạc theo" at 0.60 opened the mic mid-session).
+        n_rest = len(rest.split()) if had and rest else 0
+        wake_words = words[:len(words) - n_rest] if n_rest else words
+        conf = min((w.get("conf", 0) for w in wake_words), default=0.0)
         if not had and conf >= wake_min_conf and stable_wake == commands.normalize(text) + " ơi":
             # Vosk can drop the final syllable when it commits a short, isolated wake phrase.
             # The earlier full match may open the mic, but cannot authorize an ESP32 command.

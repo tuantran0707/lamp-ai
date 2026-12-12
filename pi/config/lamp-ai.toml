@@ -19,13 +19,13 @@ url = ""                          # public HTTPS origin of parent-web, or set LU
 # ---------------- camera + stream ----------------
 [camera]
 width = 1280
-height = 720
+height = 960                       # 4:3 uses the whole IMX219 sensor (16:9 cut 25 % of the height)
 fps = 25
 hflip = false                     # camera in the 3D-printed base is mounted socket-up: set both true
 vflip = false
 sensor_output_size = [1640, 1232] # IMX219 full field of view (binned)
-lores_width = 384                 # AI stream, same 16:9 aspect as main
-lores_height = 216
+lores_width = 384                 # AI stream, same 4:3 aspect as main
+lores_height = 288
 
 [encoder]
 bitrate = 2500000
@@ -86,8 +86,8 @@ input_device = "auto"             # auto picks ReSpeaker if present
 output_device = "auto"            # auto: ReSpeaker > 3.5mm jack > default
 hardware_aec = false              # set true with ReSpeaker Lite (lets the child interrupt Lumi)
 vosk_model = "/opt/lamp-ai/models/vosk-model-small-vn-0.4"
-wake_phrases = ["lu mi ơi", "đèn ơi"]
-wake_min_conf = 0.6
+wake_phrases = ["lu mi ơi"]               # only "Lumi ơi" may open the mic
+wake_min_conf = 0.8              # weakest wake word must reach this
 command_min_conf = 0.75
 listen_timeout_s = 6
 end_silence_s = 1.0               # pause that ends a sentence once the child has said a few words

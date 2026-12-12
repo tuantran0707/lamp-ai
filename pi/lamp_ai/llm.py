@@ -49,7 +49,7 @@ TOOLS = [
     },
     {
         "name": "set_study_mode",
-        "description": "Bắt đầu (on=true) hoặc kết thúc (on=false) giờ học: bật nhắc tư thế, nhắc điện thoại, đếm giờ học.",
+        "description": "Bắt đầu (on=true) hoặc kết thúc (on=false) giờ học: bật nhắc tư thế, nhắc điện thoại, đếm giờ học. Khi kết thúc, kết quả có percent (phần trăm thời gian học đã làm so với kế hoạch): dưới 30 thì hỏi nhẹ nhàng vì sao dừng sớm, 30–60 động viên cho lần sau, 60–90 cổ vũ vì gần đạt mục tiêu, từ 90 trở lên thì khen ngợi. Không nói con số phần trăm với bé.",
         "strict": True,
         "input_schema": {
             "type": "object",

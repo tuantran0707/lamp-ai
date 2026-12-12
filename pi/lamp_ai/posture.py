@@ -11,17 +11,21 @@ from statistics import median
 NOSE, LEYE, REYE, LEAR, REAR, LSH, RSH, LEL, REL, LWR, RWR = range(11)
 LHIP, RHIP = 11, 12
 MIN_SCORE = 0.3
+HAND_MIN_SCORE = 0.15  # a hand pressed on the cheek leaves MoveNet unsure of the wrist
+NOSE_COLLAPSE_RATIO = 0.25  # without ears: only a nose dropping to shoulder level counts as slouching
+CALIB_MAX_SHOULDER_DEG = 10  # a calibration this crooked would make the bad posture "normal"
+CALIB_MAX_HEAD_DEG = 15
 PHONE_ON_FACE_SCORE = 0.25  # the camera's phone_min_score must not be above this
 POSTURE_TYPES = ("too_close", "head_down", "head_tilt", "shoulder_tilt", "chin_rest")
-BASELINE_KEYS = ("eye_dist", "ear_dist", "head_height", "head_tilt", "ear_tilt", "shoulder_tilt",
-                 "shoulder_w", "torso_tilt")
+BASELINE_KEYS = ("eye_dist", "ear_dist", "head_height", "ear_height", "head_tilt", "ear_tilt",
+                 "shoulder_tilt", "shoulder_w", "torso_tilt")
 
 
-def _pt(kp, i, fw, fh):
+def _pt(kp, i, fw, fh, min_score: float = MIN_SCORE):
     if not kp or i >= len(kp):
         return None
     x, y, s = kp[i]
-    return (x * fw, y * fh) if s >= MIN_SCORE else None
+    return (x * fw, y * fh) if s >= min_score else None
 
 
 def _dist(a, b) -> float:
@@ -71,9 +75,14 @@ def compute_metrics(kp, fw: float, fh: float) -> dict:
         sw = _dist(lsh, rsh)
         m["shoulder_w"] = sw / fw
         m["shoulder_tilt"] = _line_angle(lsh, rsh)
+        mid_y = (lsh[1] + rsh[1]) / 2
         if nose and sw > 0:
-            mid_y = (lsh[1] + rsh[1]) / 2
-            m["head_height"] = (mid_y - nose[1]) / sw  # smaller = head lowered
+            m["head_height"] = (mid_y - nose[1]) / sw  # smaller = head lowered (also when just reading)
+        ears = [p for p in (lear, rear) if p]
+        if ears and sw > 0:
+            # Ears sit near the neck's pivot: looking down at a book barely moves them, while a
+            # slouch drops the whole head towards the shoulders (measured: reading -11 %, slouch -52 %).
+            m["ear_height"] = (mid_y - sum(p[1] for p in ears) / len(ears)) / sw
         lhip, rhip = _pt(kp, LHIP, fw, fh), _pt(kp, RHIP, fw, fh)
         if sw and lhip and rhip:
             shoulder_mid, hip_mid = _mid(lsh, rsh), _mid(lhip, rhip)
@@ -84,7 +93,7 @@ def compute_metrics(kp, fw: float, fh: float) -> dict:
         ref = m.get("eye_dist", 0) * fw or m.get("shoulder_w", 0) * fw * 0.3
         near = False
         if ref > 0:
-            for w in (_pt(kp, LWR, fw, fh), _pt(kp, RWR, fw, fh)):
+            for w in (_pt(kp, LWR, fw, fh, HAND_MIN_SCORE), _pt(kp, RWR, fw, fh, HAND_MIN_SCORE)):
                 if w and _dist(w, nose) < 2.2 * ref:
                     near = True
         m["hand_on_face"] = near
@@ -97,8 +106,11 @@ def posture_flags(m: dict, base: dict | None, cfg: dict) -> dict[str, bool]:
     if not m.get("present"):
         return flags
     if base:
-        if "head_height" in m and base.get("head_height", 0) > 0:
-            flags["head_down"] = m["head_height"] < base["head_height"] * cfg["head_down_ratio"]
+        # "head_down" means slouching / folding over the desk, not looking down at a book.
+        if "ear_height" in m and base.get("ear_height", 0) > 0:
+            flags["head_down"] = m["ear_height"] < base["ear_height"] * cfg["head_down_ratio"]
+        elif "head_height" in m and base.get("head_height", 0) > 0:
+            flags["head_down"] = m["head_height"] < base["head_height"] * NOSE_COLLAPSE_RATIO
         spans = [m[k] / base[k] for k in ("eye_dist", "ear_dist") if k in m and base.get(k, 0) > 0]
         if spans:
             # When the face turns, one span can shrink. A second cue helps if the head also drops.
@@ -122,6 +134,28 @@ def posture_flags(m: dict, base: dict | None, cfg: dict) -> dict[str, bool]:
             flags["shoulder_tilt"] = abs(m["shoulder_tilt"]) > cfg["shoulder_tilt_deg"] + 5
     flags["chin_rest"] = bool(m.get("hand_on_face"))
     return flags
+
+
+def shoulder_side(m: dict, base: dict | None) -> str | None:
+    """Which shoulder (the child's own left/right) is lower than at calibration.
+
+    MoveNet labels the child's anatomical sides; a positive change of the shoulder line means
+    the left shoulder dropped (verified on a webcam: lean left +17 deg, lean right -15 deg)."""
+    if "shoulder_tilt" not in m:
+        return None
+    change = m["shoulder_tilt"] - (base or {}).get("shoulder_tilt", 0.0)
+    change = (change + 90) % 180 - 90
+    return "left" if change > 0 else "right"
+
+
+def baseline_problem(base: dict) -> str | None:
+    """A calibration taken while sitting crooked would hide that posture for the whole session."""
+    if abs(base.get("shoulder_tilt", 0)) > CALIB_MAX_SHOULDER_DEG:
+        return "shoulder_tilt"
+    head = base.get("head_tilt", base.get("ear_tilt", 0))
+    if abs(head) > CALIB_MAX_HEAD_DEG:
+        return "head_tilt"
+    return None
 
 
 def make_baseline(samples: list[dict]) -> dict | None:

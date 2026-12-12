@@ -31,8 +31,8 @@ PHRASES: dict[str, list[str]] = {
         "Giữ khoảng cách với trang sách xa hơn một chút nha {name}, như vậy mắt sẽ khỏe hơn.",
     ],
     "posture.head_down": [
-        "{name} ơi, bạn đang cúi đầu thấp quá. Ngẩng lên một chút cho cổ đỡ mỏi nhé!",
-        "Thử ngồi thẳng lưng, ngẩng đầu lên một chút xem, bạn sẽ thấy dễ chịu hơn đó!",
+        "{name} ơi, lưng bạn đang cong xuống rồi. Ngồi thẳng lưng, vai mở ra một chút cho đỡ mỏi nhé!",
+        "Hình như bạn đang gù lưng đó. Mình kéo vai về sau, ngồi thẳng lên nào, cổ và lưng sẽ cảm ơn bạn!",
     ],
     "posture.head_tilt": [
         "Bạn đang nghiêng đầu khá lâu rồi đó. Thẳng đầu lên cho cổ đỡ mỏi nhé!",
@@ -41,6 +41,14 @@ PHRASES: dict[str, list[str]] = {
     "posture.shoulder_tilt": [
         "Hai vai của bạn đang lệch một bên rồi. Ngồi cân lại cho thẳng lưng nào!",
         "{name} ơi, mình ngồi ngay ngắn lại, hai vai thật cân nhé!",
+    ],
+    "posture.shoulder_tilt.left": [
+        "{name} ơi, vai trái của bạn đang thấp hơn vai phải. Nâng vai trái lên, ngồi cân lại nhé!",
+        "Bạn đang nghiêng người sang trái rồi đó. Ngồi thẳng lại cho hai vai cân nào!",
+    ],
+    "posture.shoulder_tilt.right": [
+        "{name} ơi, vai phải của bạn đang thấp hơn vai trái. Nâng vai phải lên, ngồi cân lại nhé!",
+        "Bạn đang nghiêng người sang phải rồi đó. Ngồi thẳng lại cho hai vai cân nào!",
     ],
     "posture.chin_rest": [
         "Bạn đang chống cằm à? Bỏ tay xuống, ngồi thẳng lên sẽ tập trung hơn đó!",
@@ -75,9 +83,28 @@ PHRASES: dict[str, list[str]] = {
     "calibrate": ["Bạn ngồi thẳng lưng, nhìn về phía trước vài giây nhé, mình ghi nhớ tư thế chuẩn."],
     "calibrated": ["Xong rồi! Mình đã nhớ tư thế chuẩn của bạn. Cố lên nhé!", "Mình nhớ rồi! Học vui nha {name}."],
     "calibration_failed": ["Mình chưa nhìn rõ bạn. Bạn ngồi vào giữa camera rồi nói ghi nhớ tư thế nhé."],
+    "calibration_crooked": ["Bạn vẫn đang ngồi lệch nên mình giữ tư thế chuẩn cũ. Khi ngồi thẳng rồi, bạn nói ghi nhớ tư thế nhé."],
+    "calibration_retry": ["Bạn đang ngồi hơi lệch. Ngồi thẳng lưng, hai vai cân, nhìn về phía trước nhé, mình ghi nhớ lại."],
     "study_end": [
         "Kết thúc giờ học. Hôm nay bạn đã học {minutes} phút, giỏi lắm!",
         "Xong giờ học rồi! {minutes} phút chăm chỉ, mình tự hào về bạn lắm.",
+    ],
+    # Spoken when a session ends, chosen by the share of the planned focus time done (study_end_key).
+    "study_end.early": [
+        "Ơ, mình dừng học sớm thế? Có chuyện gì vậy {name}? Bạn mệt, hay bài khó quá?",
+        "Sao {name} kết thúc buổi học sớm vậy? Kể mình nghe với nhé.",
+    ],
+    "study_end.encourage": [
+        "Bạn đã cố gắng rồi đó! Lần sau mình cố thêm một chút nữa nhé, {name} làm được mà!",
+        "Khởi đầu tốt lắm {name}! Lần sau mình cùng cố gắng học lâu hơn chút nha.",
+    ],
+    "study_end.almost": [
+        "Giỏi quá {name}! Chỉ còn một chút nữa là đạt mục tiêu rồi, lần sau mình về đích nhé!",
+        "Gần chạm mục tiêu luôn rồi đó! Cố thêm chút nữa là trọn vẹn buổi học.",
+    ],
+    "study_end.praise": [
+        "Tuyệt vời {name}! Bạn đã hoàn thành buổi học rồi. Mình tự hào về bạn lắm!",
+        "Xuất sắc! Bạn học trọn buổi rồi. Cho bạn một tràng pháo tay nào!",
     ],
     "not_heard": ["Mình chưa nghe rõ, bạn nói lại nhé.", "Bạn nói lại giúp mình được không?"],
     "offline": ["Mình đang bị mất mạng nên chưa trò chuyện được. Nhưng mình vẫn ở đây với bạn nhé!"],
@@ -108,6 +135,17 @@ PHRASES: dict[str, list[str]] = {
 def time_of_day(now: dt.datetime | None = None) -> str:
     h = (now or dt.datetime.now()).hour
     return "morning" if h < 11 else "afternoon" if h < 18 else "evening"
+
+
+def study_end_key(percent: int) -> str:
+    """<30 % asks why the session ended early, 30-60 % encourages, 60-90 % cheers, >=90 % praises."""
+    if percent < 30:
+        return "study_end.early"
+    if percent < 60:
+        return "study_end.encourage"
+    if percent < 90:
+        return "study_end.almost"
+    return "study_end.praise"
 
 
 def pick(key: str, name: str = "", **kw) -> str:

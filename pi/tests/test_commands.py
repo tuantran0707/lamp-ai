@@ -26,6 +26,11 @@ def test_phrases_format():
         for _ in range(10):
             text = phrases.pick(key.split(".")[0] if key.startswith("greet") else key, "Bin",
                                 minutes=15, type="x", text="t", brightness=60, light="trung tính",
-                                title="X", what="nhạc", volume=70)
+                                title="X", what="nhạc", volume=70, percent=50)
             assert text and "{" not in text, (key, text)
     assert "{name}" not in phrases.pick("phone", "")
+
+
+def test_shoulder_phrase_names_the_side():
+    assert "trái" in phrases.pick("posture.shoulder_tilt.left", "Giao")
+    assert "phải" in phrases.pick("posture.shoulder_tilt.right", "Giao")

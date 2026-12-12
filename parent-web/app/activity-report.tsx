@@ -11,7 +11,7 @@ const labels: Record<Snapshot["activity"][number]["kind"], string> = {
   parent_message: "Nhận lời nhắn từ phụ huynh", media: "Mở thư viện", game: "Hoàn thành trò chơi",
 };
 const details: Record<string, string> = {
-  too_close: "Cúi sát bàn", head_down: "Cúi đầu", head_tilt: "Nghiêng đầu", shoulder_tilt: "Lệch vai",
+  too_close: "Cúi sát bàn", head_down: "Gù lưng", head_tilt: "Nghiêng đầu", shoulder_tilt: "Lệch vai",
   chin_rest: "Chống cằm", books: "Sách nói", music: "Âm nhạc", videos: "Video",
 };
 const time = new Intl.DateTimeFormat("vi-VN", {

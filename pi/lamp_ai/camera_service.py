@@ -1,7 +1,7 @@
 """Lamp-AI camera service.
 
 Owns the Pi camera (only one process may open it):
-  * main stream 1280x720 -> hardware H.264 -> ffmpeg (stream copy) -> MediaMTX (RTSP)
+  * main stream 1280x960 (4:3, full sensor) -> hardware H.264 -> ffmpeg (stream copy) -> MediaMTX (RTSP)
   * lores stream 384x216 -> VisionWorker (pose + phone detection) -> brain
 
 Run:  python -m lamp_ai.camera_service [--config /etc/lamp-ai/lamp-ai.toml]

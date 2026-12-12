@@ -9,9 +9,15 @@ import math
 import time
 from dataclasses import dataclass, field
 
-from .posture import POSTURE_TYPES, compute_metrics, make_baseline, phone_use, posture_flags
+from .posture import (POSTURE_TYPES, baseline_problem, compute_metrics, make_baseline, phone_use,
+                      posture_flags, shoulder_side)
 
 PHONE_GRACE_S = 4.5  # tolerate one missed detection (detector runs every ~2 s)
+FLAG_HOLD_S = 3.0    # keypoints hidden this long (hand, turned head) keep a posture flag as it was
+CALIB_RETRIES = 2
+# When several bad postures overlap, name the root cause: leaning tilts the head too, and a
+# slouch also brings the face closer.
+ALERT_PRIORITY = ("head_down", "shoulder_tilt", "too_close", "chin_rest", "head_tilt")
 
 DEFAULT_RULES = {
     "calibrate_seconds": 5,
@@ -107,6 +113,8 @@ class RuleEngine:
         self.study_rest = False
         self.calib: dict | None = None
         self.flags = {k: Smoother(1.5) for k in POSTURE_TYPES}
+        self.flag_seen: dict[str, float] = {}
+        self.side: str | None = None
         self.phone = Smoother(1.0)
         self.phone_sample: float | None = None
         self.phone_hits = 0
@@ -142,6 +150,7 @@ class RuleEngine:
         self.calib = None
         for sm in self.flags.values():
             sm.reset()
+        self.flag_seen.clear()
         self.phone.reset()
         self.phone_hits = 0
         self.phone_hit_t = None
@@ -154,7 +163,7 @@ class RuleEngine:
         self.phone.reset()
         self.phone_hits = 0
         self.phone_hit_t = None
-        self.calib = {"until": t + self.c["calibrate_seconds"], "samples": []}
+        self.calib = {"until": t + self.c["calibrate_seconds"], "samples": [], "retries": 0}
 
     # ---- main update ---------------------------------------------------
     def update(self, sample: dict, t: float | None = None) -> list[Event]:
@@ -192,17 +201,36 @@ class RuleEngine:
                 self.calib["samples"].append(m)
             if t >= self.calib["until"]:
                 base = make_baseline(self.calib["samples"])
+                problem = baseline_problem(base) if base else None
+                retries = self.calib.get("retries", 0)
                 self.calib = None
-                if base:
+                if base and problem and retries < CALIB_RETRIES:
+                    self.calib = {"until": t + c["calibrate_seconds"], "samples": [], "retries": retries + 1}
+                    ev.append(Event("calibration_retry", {"problem": problem}))
+                elif base and not problem:
                     self.baseline = base
                     ev.append(Event("calibrated", {"baseline": base}))
-                else:
-                    ev.append(Event("calibration_failed"))
+                else:  # keep the previous baseline rather than learning a crooked one
+                    ev.append(Event("calibration_failed", {"problem": problem} if problem else {}))
             self._snap(m, [], False, sample)
             return ev
 
         flags = posture_flags(m, self.baseline, c) if present else {}
-        active = [k for k, sm in self.flags.items() if sm.update(bool(flags.get(k)), t)]
+        active = []
+        for k, sm in self.flags.items():
+            if k in flags:
+                self.flag_seen[k] = t
+                on = sm.update(bool(flags[k]), t)
+            elif t - self.flag_seen.get(k, -1e9) <= FLAG_HOLD_S:
+                on = sm.on  # the keypoints behind this flag are hidden for a moment: keep its timer
+            else:
+                sm.reset()
+                on = False
+            if on:
+                active.append(k)
+        side = shoulder_side(m, self.baseline) if present else None
+        if side:
+            self.side = side
         phones = sample.get("phones") or []
         age = sample.get("phones_age")
         fresh = age is not None and 0 <= age <= 3.0
@@ -239,10 +267,11 @@ class RuleEngine:
                 ev.append(self._alert("phone", t))
                 can_alert = False
             if can_alert:
-                for k in active:
+                for k in sorted(active, key=ALERT_PRIORITY.index):
                     if (self.flags[k].duration(t) >= c["posture_bad_seconds"]
                             and self._cooled(k, t, c["posture_cooldown_s"])):
-                        ev.append(self._alert(k, t, kind="posture", data={"type": k}))
+                        data = {"type": k, "side": self.side} if k == "shoulder_tilt" and self.side else {"type": k}
+                        ev.append(self._alert(k, t, kind="posture", data=data))
                         can_alert = False
                         break
             if active or phone_on:

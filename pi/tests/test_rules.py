@@ -188,3 +188,63 @@ def test_break_and_praise():
     ev, _ = feed(eng, 70, 0.0, kp=person(), hz=2)
     assert "praise" in kinds(ev)
     assert "break" in kinds(ev)
+
+
+def test_reading_is_not_slouching_but_a_slouch_is():
+    base = make_baseline_from(person())
+    reading = person()
+    for i in (0, 1, 2):          # eyes and nose drop to look at the book; ears stay near the neck pivot
+        reading[i][1] += 0.08
+    assert not posture_flags(compute_metrics(reading, *FRAME), base, DEFAULT_RULES)["head_down"]
+    slouch = person()
+    for i in range(5):           # the whole head sinks towards the shoulders
+        slouch[i][1] += 0.12
+    assert posture_flags(compute_metrics(slouch, *FRAME), base, DEFAULT_RULES)["head_down"]
+
+
+def make_baseline_from(kp):
+    from lamp_ai.posture import make_baseline
+    return make_baseline([compute_metrics(kp, *FRAME)] * 5)
+
+
+def tilted(left_lower: bool):
+    kp = person()
+    kp[5 if left_lower else 6][1] += 0.08   # 5 = the child's left shoulder (image right)
+    return kp
+
+
+def test_shoulder_alert_names_the_lower_side_and_beats_head_tilt():
+    for left, side in ((True, "left"), (False, "right")):
+        eng, t = calibrated_engine()
+        kp = tilted(left)
+        kp[1][1] -= 0.03                     # the head tilts along with the body
+        ev, _ = feed(eng, 25, t, kp=kp)
+        posture = [e.data for e in ev if e.kind == "posture"]
+        assert posture[0] == {"type": "shoulder_tilt", "side": side}
+
+
+def test_hidden_keypoints_do_not_restart_the_posture_timer():
+    eng, t = calibrated_engine()
+    events = []
+    for _ in range(12):                      # 1.5 s of every 3.5 s the shoulders are hidden (arm, turn)
+        ev, t = feed(eng, 2, t, kp=tilted(True))
+        events += ev
+        hidden = tilted(True)
+        hidden[5][2] = hidden[6][2] = 0.1
+        ev, t = feed(eng, 1.5, t, kp=hidden)
+        events += ev
+    assert "posture" in kinds(events)
+
+
+def test_crooked_calibration_is_retried_then_rejected():
+    eng = RuleEngine()
+    eng.set_study(True, 0)
+    eng.start_calibration(0)
+    events, t = feed(eng, 6, 0, kp=tilted(True))
+    assert [e.kind for e in events] == ["calibration_retry"]
+    events, t = feed(eng, 12, t, kp=tilted(True))
+    assert kinds(events) == ["calibration_retry", "calibration_failed"]
+    assert eng.baseline is None              # a crooked posture never becomes "normal"
+    eng.start_calibration(t)
+    events, _ = feed(eng, 6, t, kp=person())
+    assert "calibrated" in kinds(events)

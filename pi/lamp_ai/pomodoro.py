@@ -52,6 +52,19 @@ class Pomodoro:
             return "complete"
         return self.phase
 
+    def progress(self, now):
+        """Share of the planned focus time done so far, 0..100 (rest time does not count)."""
+        if self.phase == "idle":
+            return 0
+        focus = self.durations[0] * 60
+        planned = self.active_plan["rounds"] * focus
+        done = (self.round - 1) * focus
+        if self.phase == "rest":
+            done += focus
+        elif self.deadline is not None:
+            done += min(focus, max(0.0, focus - (self.deadline - now)))
+        return max(0, min(100, round(100 * done / planned)))
+
     def state(self):
         wall = time.time()
         ends = None if self.deadline is None else wall + max(0, self.deadline - time.monotonic())

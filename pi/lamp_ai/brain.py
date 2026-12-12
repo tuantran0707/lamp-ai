@@ -35,7 +35,7 @@ log = logging.getLogger("brain")
 VIEWERS_FILE = Path("/run/lamp-ai/viewers.json")
 EVENT_EXPR = {"posture": "concerned", "phone": "concerned", "break": "happy", "praise": "happy",
               "returned": "happy", "greet": "happy", "dark": "speaking", "calibrated": "happy",
-              "calibration_failed": "concerned"}
+              "calibration_failed": "concerned", "calibration_retry": "speaking"}
 ALERT_KINDS = {"posture", "phone", "break", "praise", "greet", "dark", "returned"}
 FUN_DEFAULTS = {"allow_in_study": False, "daily_limit_min": 45, "volume": 70}
 SCREEN_FUN = {"games", "videos"}         # count towards the daily entertainment limit
@@ -338,7 +338,11 @@ class Brain:
             except LampCommandError as exc:
                 log.warning("automatic lamp command not confirmed: %s", exc)
         key = f"posture.{ev.data.get('type')}" if kind == "posture" else kind
-        text = phrases.pick(key, name, **{k: v for k, v in ev.data.items() if k != "type"})
+        if kind == "calibration_failed" and ev.data.get("problem"):
+            key = "calibration_crooked"
+        if kind == "posture" and f"{key}.{ev.data.get('side')}" in phrases.PHRASES:
+            key = f"{key}.{ev.data['side']}"  # say which shoulder is lower
+        text = phrases.pick(key, name, **{k: v for k, v in ev.data.items() if k not in ("type", "side")})
         if not text:
             return
         if kind in ALERT_KINDS and self.speech_lock.locked():
@@ -719,8 +723,10 @@ class Brain:
             return json.dumps({"ok": True, "power": st["power"], "brightness": st["brightness"],
                                "mode": st["mode"]})
         if name == "set_study_mode":
-            await self.set_study(bool(args.get("on")), announce=False)
-            return json.dumps({"ok": True, "study": self.engine.study})
+            ended = await self.set_study(bool(args.get("on")), announce=False)
+            # Ending: tell Claude how much of the plan was done so its reply follows the same rule
+            # (<30 % ask why, 30-60 % encourage, 60-90 % nearly there, >=90 % praise).
+            return json.dumps({"ok": True, "study": self.engine.study, **ended})
         if name == "get_study_stats":
             return json.dumps(self.today_summary(), ensure_ascii=False)
         return json.dumps({"ok": False, "error": "unknown tool"})
@@ -731,8 +737,7 @@ class Brain:
         if phase is None:
             return
         if phase == "complete":
-            await self.set_study(False, announce=False)
-            self._spawn(self.say("Bạn đã hoàn thành buổi học rồi!", expr="happy"))
+            await self.set_study(False, complete=True)
             return
         self.engine.set_study_rest(phase == "rest")
         self.store.log_event("pomodoro_" + phase)
@@ -741,9 +746,10 @@ class Brain:
                    if phase == "rest" else "Hết giờ nghỉ rồi. Mình học tiếp nhé!")
         self._spawn(self.say(message, expr="happy"))
 
-    async def set_study(self, on: bool, announce: bool = True) -> None:
+    async def set_study(self, on: bool, announce: bool = True, complete: bool = False) -> dict:
+        """Start or end a session. Ending returns {"minutes", "percent"} of the planned focus time."""
         if on == self.engine.study:
-            return
+            return {}
         now, name = time.time(), self.child_name()
         if on:
             self.engine.set_study(True, now)
@@ -763,14 +769,19 @@ class Brain:
                 await self.broadcast_state()
         else:
             minutes = int((now - self.study_since) // 60) if self.study_since else 0
+            percent = 100 if complete else self.pomodoro.progress(time.monotonic())
             self.engine.set_study(False, now)
             self.pomodoro.stop()
             self.study_since = None
-            self.store.log_event("study_end", {"minutes": minutes})
+            self.store.log_event("study_end", {"minutes": minutes, "percent": percent})
             self.store.save_stats(self.engine.stats, self.today)
             await self.broadcast_state()
             if announce:
-                await self.say(phrases.pick("study_end", name, minutes=minutes), expr="happy")
+                key = phrases.study_end_key(percent)
+                await self.say(phrases.pick(key, name, minutes=minutes, percent=percent),
+                               expr="concerned" if key == "study_end.early" else "happy")
+            return {"minutes": minutes, "percent": percent}
+        return {}
 
     async def calibrate(self, announce: bool = True) -> None:
         if announce:
@@ -963,6 +974,7 @@ class Brain:
                 self.store.update_settings(pomodoro=self.pomodoro.plan)
             self._spawn(self.set_study(bool(data.get("on"))))
         elif typ == "talk":
+            log.info("listen: talk button on the screen")
             if not self.voice.start_listening():
                 await self.broadcast({"type": "toast", "text": "Chưa có micro: hãy dùng bàn phím nhé"})
         elif typ == "chat":

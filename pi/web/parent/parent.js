@@ -40,7 +40,7 @@ const EVENT_STYLE = {
   study_end: ['book', '', 'study'], greet: ['heart', '', 'study'], left: ['user', '', 'study'], returned: ['user', 'ok', 'study'],
   parent_message: ['send', 'info', 'msg'],
 };
-const POSTURE_VI = { too_close: 'cúi sát', head_down: 'cúi đầu', head_tilt: 'nghiêng đầu', shoulder_tilt: 'lệch vai', chin_rest: 'chống cằm' };
+const POSTURE_VI = { too_close: 'cúi sát', head_down: 'gù lưng', head_tilt: 'nghiêng đầu', shoulder_tilt: 'lệch vai', chin_rest: 'chống cằm' };
 const TTS_VI = {
   gemini: ['Google AI Studio · online', 'ok'],
   azure: ['Azure · online', 'ok'],
@@ -65,7 +65,7 @@ const SETTING_GROUPS = [
     ['rules.posture_bad_seconds', 'Nhắc sau khi ngồi sai', 'giây liên tục', 1],
     ['rules.posture_cooldown_s', 'Nhắc lại cùng lỗi sau', 'giây', 10],
     ['rules.too_close_ratio', 'Độ nhạy "cúi sát"', '1.3 = mặt to hơn 30% so với tư thế chuẩn', 0.05],
-    ['rules.head_down_ratio', 'Độ nhạy "cúi đầu"', 'nhỏ hơn = ít nhạy hơn', 0.05],
+    ['rules.head_down_ratio', 'Độ nhạy "gù lưng"', 'nhỏ hơn = ít nhạy hơn', 0.05],
     ['rules.head_tilt_deg', 'Nghiêng đầu quá', 'độ', 1],
     ['rules.shoulder_tilt_deg', 'Lệch vai quá', 'độ', 1],
     ['rules.calibrate_on_study_start', 'Ghi nhớ tư thế khi bắt đầu học', 'Lumi nhắc con ngồi thẳng vài giây', 'bool'],
