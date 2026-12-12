@@ -56,7 +56,7 @@ Video trực tiếp dành cho phụ huynh đã đăng nhập. Khi có người x
 | Khối | Thành phần | Vai trò |
 |---|---|---|
 | Xử lý trung tâm | Raspberry Pi 4 Model B | Chạy AI, luật nhắc nhở, trợ lý, máy chủ web, lưu dữ liệu và điều phối các thiết bị. |
-| Thu nhận hình ảnh | Camera Raspberry Pi v2, cảm biến IMX219 | Cung cấp hình ảnh cho luồng video và AI. Cấu hình hiện tại đặt luồng camera 1280×720, 25 hình/giây; luồng nhỏ 384×216 phục vụ xử lý AI. |
+| Thu nhận hình ảnh | Camera Raspberry Pi v2, cảm biến IMX219 | Cung cấp hình ảnh cho luồng video và AI. Cấu hình hiện tại đặt luồng camera 1280×960 (tỉ lệ 4:3, dùng trọn cảm biến), 25 hình/giây; luồng nhỏ 384×288 phục vụ xử lý AI. |
 | Âm thanh | ReSpeaker Lite USB với 2 micro; loa trong đế | Thu tiếng nói và phát giọng Lumi, sách nói, nhạc. |
 | Giao diện | Màn hình cảm ứng HDMI/USB 5 inch, độ phân giải 800×480 | Hiển thị khuôn mặt, phụ đề và các nút tương tác. Ứng dụng Electron mở giao diện toàn màn hình. |
 | Điều khiển đèn | ESP32 DevKit, firmware Arduino, đèn Sunhouse APE-01LED 12 V | Nhận lệnh từ Pi và điều khiển đèn. Phương án mặc định là mô phỏng thao tác chạm nút cảm ứng gốc qua mạch cách ly quang; không phải phương án PWM điều khiển trực tiếp LED. |

@@ -96,7 +96,7 @@ Nguyên tắc quyền riêng tư:
 | Khối nguồn | Adapter 12 V – 3 A, jack 12 V trên đế, mạch hạ áp 12 V → 5 V (5 A) | 12 V cho đèn; 5 V cho Raspberry Pi, camera, micro, màn hình, ESP32 |
 | Tản nhiệt | Quạt 5 V | Giữ nhiệt độ CPU khi chạy AI liên tục |
 | Khối xử lý trung tâm | Raspberry Pi 4 Model B | Chạy AI hình ảnh, bộ luật, giọng nói, máy chủ web |
-| Khối thu hình | Camera Pi v2 (IMX219, 8 MP) | Ảnh 1280×720 cho video, ảnh 384×216 cho AI |
+| Khối thu hình | Camera Pi v2 (IMX219, 8 MP) | Ảnh 1280×960 (4:3) cho video, ảnh 384×288 cho AI |
 | Khối âm thanh | ReSpeaker Lite (2 micro, USB), 2 loa 40 mm 3 W | Thu giọng nói, phát giọng Lumi |
 | Khối hiển thị | Màn hình cảm ứng 5 inch 800×480 (HDMI + USB) | Khuôn mặt Lumi, phụ đề, trạng thái |
 | Khối điều khiển đèn | ESP32, opto PC817 (hoặc MOSFET), điểm chạm TTP223, đèn Sunhouse APE-01LED | Bật/tắt, đổi màu, đổi độ sáng; nhận chạm tay trên đế; LED báo có người xem. Cách đấu PC817 với đèn: đang chờ xác nhận lắp đặt thực tế (mục 3.5) |
@@ -125,8 +125,10 @@ Nguyên tắc quyền riêng tư:
 |---|---|
 | Loại | Camera Pi v2, cảm biến Sony IMX219 |
 | Vùng đọc cảm biến | 1640×1232 (gộp điểm ảnh, giữ trọn góc nhìn) |
-| Luồng chính | 1280×720, 25 hình/giây, mã hóa H.264 phần cứng, 2,5 Mbit/s, khung khóa mỗi 2 s |
-| Luồng phụ (cho AI) | 384×216, cùng tỉ lệ 16:9, định dạng YUV420 |
+| Góc nhìn | 62° ngang × 49° dọc (ống kính gốc của Camera Pi v2) |
+| Luồng chính | 1280×960 (tỉ lệ 4:3, dùng trọn chiều cao cảm biến), 25 hình/giây, mã hóa H.264 phần cứng, 2,5 Mbit/s, khung khóa mỗi 2 s. Trước 11/12/2026 là 1280×720 (16:9), khi đó mỗi khung bị cắt khoảng 25% chiều cao |
+| Luồng phụ (cho AI) | 384×288, cùng tỉ lệ 4:3 với luồng chính, định dạng YUV420 |
+| Nâng cấp góc rộng (đề xuất) | Waveshare IMX219-120: cùng cảm biến IMX219 nên không phải sửa mã, tiêu cự 1,79 mm, góc chéo 120° (ước tính khoảng 95–100° ngang × 75–80° dọc), méo < 13,6%. Ở 50 cm thấy khoảng 110 × 80 cm thay vì 60 × 45 cm, nên lọt cả khuỷu tay và mặt bàn. Không nên dùng bản 160° vì ảnh méo kiểu mắt cá và học sinh chỉ còn khoảng một nửa kích thước. Sau khi thay camera phải ghi nhớ lại tư thế chuẩn |
 | Vị trí đặt | Sau mép trên mặt trước của đế, chỉ lộ lỗ ống kính; ống kính cao 127,5 mm so với mặt bàn, nhìn thẳng về phía học sinh (mục 3.7). Camera lắp ngược (ổ cáp hướng lên) nên đặt `hflip = true`, `vflip = true` trong mục `[camera]` của cấu hình |
 | Lật ảnh | Khóa `hflip` (lật ngang) và `vflip` (lật dọc) trong mục `[camera]`, mặc định `false`; dịch vụ camera đọc khi khởi động (`camera_service.py`). Sau mỗi lần lắp hoặc đổi hướng camera phải kiểm tra lại hướng ảnh (mục 9.6) |
 
@@ -425,14 +427,14 @@ lamp-ai/
 <!-- giai-thich:software -->
 **Giải thích cho học sinh.** Phần mềm chia thành hai chương trình chạy song song, giống hai bạn ngồi cạnh nhau.
 
-1. **lamp-camera** chỉ lo hình ảnh. Camera cho ra hai luồng: luồng lớn (1280×720) được nén thành video để bố mẹ xem; luồng nhỏ (384×216) đưa vào AI. AI chỉ báo lại các **con số** (toạ độ điểm mốc), không gửi ảnh.
+1. **lamp-camera** chỉ lo hình ảnh. Camera cho ra hai luồng: luồng lớn (1280×960) được nén thành video để bố mẹ xem; luồng nhỏ (384×288) đưa vào AI. AI chỉ báo lại các **con số** (toạ độ điểm mốc), không gửi ảnh.
 2. **lamp-brain** là bộ não. Bộ luật nhắc nhở nhận các con số đó và quyết định khi nào cần nhắc. Bộ điều phối biến quyết định thành lời nói, biểu cảm và lệnh đèn.
 3. **MediaMTX** là “trạm phát” video: nhận video từ lamp-camera và phát cho trình duyệt của bố mẹ, chỉ khi bố mẹ đã đăng nhập.
 4. Màn hình Lumi dùng WebSocket cục bộ. Trang phụ huynh chạy Next.js trên Vercel và dùng API HTTPS. PostgreSQL lưu dữ liệu đồng bộ gần nhất và hàng đợi lệnh. Pi trả kết quả để web cập nhật trạng thái lệnh.
 
 **Liên hệ Tin học.** Tách thành nhiều chương trình nhỏ giúp lỗi ở một chỗ không làm hỏng cả hệ thống: nếu camera bị treo, lamp-camera tự khởi động lại (Hình 11) còn Lumi vẫn nghe và nói bình thường.
 
-**Thử trả lời.** Vì sao AI chạy trên luồng ảnh nhỏ 384×216 chứ không chạy trên ảnh 1280×720?
+**Thử trả lời.** Vì sao AI chạy trên luồng ảnh nhỏ 384×288 chứ không chạy trên ảnh 1280×960?
 
 <details><summary>Xem đáp án</summary>Ảnh nhỏ có ít điểm ảnh hơn khoảng 11 lần, nên Pi xử lý nhanh hơn nhiều. Mô hình MoveNet chỉ cần ảnh 192×192, nên ảnh lớn không làm kết quả tốt hơn mà chỉ tốn thời gian.</details>
 <!-- /giai-thich -->
@@ -532,42 +534,50 @@ Trang LAN cũ và các API `/api/parent/*` chỉ dùng khi bật chế độ tư
 
 1. Lấy một khung ảnh nhỏ, tính **độ sáng trung bình** (để biết bàn có tối không).
 2. Thu nhỏ ảnh về 192×192 (giữ tỉ lệ, phần thừa tô đen) rồi đưa vào **MoveNet**. MoveNet trả về 17 điểm mốc, mỗi điểm có toạ độ x, y và **độ tin cậy** từ 0 đến 1.
-3. Mỗi giây một lần, chạy thêm **EfficientDet** để tìm điện thoại. Chỉ giữ khung có điểm ≥ 0,40.
+3. Cứ 2 giây một lần, chạy thêm **EfficientDet** để tìm điện thoại (`detector_interval_s = 2.0`). Giữ khung có điểm ≥ 0,25; khung yếu chỉ được tính khi nằm trên mặt hoặc sát cổ tay (mục 7.5).
 4. Gửi các con số cho bộ não, rồi chờ cho đủ 1/8 giây.
 
 **Liên hệ Toán.** Toạ độ điểm mốc được chuẩn hoá về khoảng 0..1 (chia cho chiều rộng, chiều cao ảnh), nên kết quả không phụ thuộc kích thước ảnh.
 
-**Thử trả lời.** Vì sao tìm điện thoại chỉ 1 lần/giây mà tìm tư thế 8 lần/giây?
+**Thử trả lời.** Vì sao tìm điện thoại chỉ 2 giây một lần mà tìm tư thế 8 lần/giây?
 
-<details><summary>Xem đáp án</summary>Mô hình tìm vật thể nặng hơn MoveNet nhiều. Người cầm điện thoại thường cầm nhiều giây, nên kiểm tra mỗi giây một lần là đủ, và Pi còn sức cho các việc khác.</details>
+<details><summary>Xem đáp án</summary>Mô hình tìm vật thể nặng hơn MoveNet nhiều. Người cầm điện thoại thường cầm nhiều giây, nên kiểm tra 2 giây một lần là đủ, và Pi còn sức cho các việc khác.</details>
 <!-- /giai-thich -->
 
 ### 7.2. Đặc trưng tư thế
 
-Từ 17 điểm mốc (chỉ dùng điểm có độ tin cậy ≥ 0,3), `posture.py` tính:
+Từ 17 điểm mốc (chỉ dùng điểm có độ tin cậy ≥ 0,3; riêng cổ tay khi xét chống cằm chỉ cần ≥ 0,15 vì tay áp vào má làm MoveNet kém chắc chắn), `posture.py` tính:
 
 | Đặc trưng | Công thức | Dùng để phát hiện |
 |---|---|---|
 | Có người | Ít nhất 3 trong 5 điểm (mũi, 2 mắt, 2 vai) nhìn thấy | Có mặt / vắng mặt |
-| Khoảng cách mắt `d` | Khoảng cách hai mắt ÷ chiều rộng ảnh | Ngồi quá gần (mặt to ra) |
-| Chiều cao đầu `h` | (y trung điểm hai vai − y mũi) ÷ độ rộng vai | Cúi đầu (mũi hạ xuống gần vai) |
-| Góc nghiêng đầu `α` | Góc của đường nối hai mắt so với phương ngang | Nghiêng đầu |
-| Góc nghiêng vai `β` | Góc của đường nối hai vai so với phương ngang | Lệch vai |
+| Khoảng cách mắt `d`, khoảng cách tai `d'` | Khoảng cách hai mắt (hai tai) ÷ chiều rộng ảnh | Ngồi quá gần (mặt to ra) |
+| Độ cao tai `e` | (y trung điểm hai vai − y trung bình hai tai) ÷ độ rộng vai | **Gù lưng** (cả đầu sụp xuống gần vai) |
+| Chiều cao đầu `h` | (y trung điểm hai vai − y mũi) ÷ độ rộng vai | Gù lưng khi không thấy tai (dự phòng) |
+| Góc nghiêng đầu `α` | Góc của đường nối hai mắt (hoặc hai tai) so với phương ngang | Nghiêng đầu |
+| Góc nghiêng vai `β` | Góc của đường nối hai vai so với phương ngang; dấu của β − β₀ cho biết vai nào thấp hơn | Lệch vai (trái hoặc phải) |
+| Góc nghiêng thân `γ` | Góc của đường nối trung điểm hông và trung điểm vai so với phương thẳng đứng (khi thấy hông) | Ngả người sang một bên |
 | Tay gần mặt | Cổ tay cách mũi < 2,2 × khoảng cách hai mắt | Chống cằm |
+
+**Vì sao dùng tai để đo gù lưng.** Tai nằm gần trục quay của cổ. Khi chỉ cúi nhìn sách, mũi hạ xuống nhiều nhưng tai gần như đứng yên; khi gù lưng, cả đầu sụp về phía vai nên tai hạ mạnh. Đo trên webcam (11/12/2026), so với tư thế chuẩn: đọc sách làm `e` giảm khoảng 11%, gù lưng làm `e` giảm khoảng 52%. Bản cũ dùng mũi nên báo nhầm “cúi đầu” 81% thời gian khi bé chỉ đọc sách; bản mới báo 0% khi đọc sách và 98% khi gù lưng.
 
 So với **tư thế chuẩn** (đã ghi nhớ, ký hiệu chỉ số 0):
 
 | Loại tư thế sai | Điều kiện |
 |---|---|
-| Quá gần | `d > 1,30 · d₀` |
-| Cúi đầu | `h < 0,60 · h₀` |
-| Nghiêng đầu | `|α − α₀| > 15°` |
-| Lệch vai | `|β − β₀| > 10°` |
+| Gù lưng (`head_down`) | `e < 0,70 · e₀`; khi không thấy tai: `h < 0,25 · h₀` (mũi tụt xuống ngang vai) |
+| Quá gần | Trung vị của `d/d₀` và `d'/d'₀` > 1,25 (đang gù lưng thì lấy giá trị lớn hơn) |
+| Nghiêng đầu | `|α − α₀| > 12°` |
+| Lệch vai | `|β − β₀| > 9°`, hoặc `|γ − γ₀| > 13°` |
 | Chống cằm | Tay gần mặt |
 
-Khi chưa ghi nhớ tư thế chuẩn, hệ thống chỉ báo các trường hợp rõ ràng: `|α| > 23°` hoặc `|β| > 15°`, và chống cằm.
+Khi chưa ghi nhớ tư thế chuẩn, hệ thống chỉ báo các trường hợp rõ ràng: `|α| > 20°` hoặc `|β| > 14°`, và chống cằm.
 
-**Lưu ý.** Camera đặt phía trước nên **không đo trực tiếp độ cong lưng (gù lưng)**. Gù lưng thường đi kèm cúi đầu và ngồi sát bàn, nên được phát hiện gián tiếp qua hai đặc trưng “cúi đầu” và “quá gần”.
+**Khi nhiều lỗi cùng lúc**, Lumi chỉ nhắc lỗi gốc theo thứ tự ưu tiên: gù lưng → lệch vai → quá gần → chống cằm → nghiêng đầu (ngả người làm đầu nghiêng theo; gù lưng làm mặt gần camera hơn). Câu nhắc lệch vai nói rõ vai nào thấp: “vai trái” hoặc “vai phải” của chính bé.
+
+**Khi điểm mốc bị che tạm thời** (tay che mặt, quay đầu), cờ của đặc trưng đó được giữ nguyên tối đa 3 giây rồi mới xóa, để bộ đếm thời gian không bị đặt lại vô cớ.
+
+**Kết quả đo trên webcam laptop (11/12/2026, `pi/scripts/vision_lab.py`):** đọc sách không báo gù lưng; gù lưng 98%; lệch vai trái, phải 100% và đúng bên; dùng điện thoại được phát hiện 89–100%. Chống cằm còn hạn chế khi khung 16:9 cắt mất khuỷu tay (MoveNet đặt cổ tay ở mép dưới ảnh); trường hợp đó vẫn được bắt qua nghiêng đầu khoảng 82%. Khung 4:3 và camera góc rộng (mục 3.2) giúp giảm hạn chế này.
 
 ### 7.3. Ghi nhớ tư thế chuẩn
 
@@ -577,6 +587,8 @@ Khi chưa ghi nhớ tư thế chuẩn, hệ thống chỉ báo các trường h�
 
 <!-- giai-thich:calibrate -->
 **Giải thích cho học sinh.** Mỗi bạn có dáng ngồi, chiều cao và khoảng cách tới camera khác nhau, nên Lumi phải “học” dáng ngồi đúng của chính bạn. Khi bắt đầu học (hoặc khi nói “ghi nhớ tư thế”), Lumi nhờ bạn ngồi thẳng trong 5 giây và thu khoảng 40 mẫu. Với mỗi đặc trưng, Lumi lấy **trung vị** của các mẫu làm tư thế chuẩn (đặc trưng nào có ít nhất 5 mẫu mới được lấy; phải lấy được khoảng cách hai mắt hoặc chiều cao đầu). Nếu không đủ mẫu (ví dụ bạn chưa ngồi vào bàn), hoặc camera không gửi dữ liệu nào trong 5 giây sau khi hết thời gian ghi nhớ, Lumi báo “mình chưa nhìn rõ bạn” và **giữ nguyên tư thế chuẩn cũ** (nếu trước đó đã ghi nhớ thành công); nếu chưa từng ghi nhớ thì Lumi tiếp tục dùng ngưỡng chung (mục 7.2). Tư thế chuẩn chỉ được thay và lưu vào `settings.json` khi lần ghi nhớ mới thành công.
+
+**Chống ghi nhớ tư thế lệch.** Nếu trong 5 giây ghi nhớ bé đang ngồi lệch (vai nghiêng quá 10° hoặc đầu nghiêng quá 15° so với phương ngang), Lumi không nhận làm tư thế chuẩn, vì nếu nhận thì cả buổi học sẽ coi tư thế lệch là “bình thường”. Lumi nhắc “ngồi thẳng lưng, hai vai cân” và ghi nhớ lại, tối đa 2 lần. Sau đó nếu vẫn lệch, Lumi giữ tư thế chuẩn cũ và dặn bé nói “ghi nhớ tư thế” khi đã ngồi thẳng.
 
 **Liên hệ Toán.** Trung vị là giá trị nằm giữa khi sắp xếp dãy số. Trung vị ít bị ảnh hưởng bởi vài mẫu sai (ví dụ lúc bạn lỡ quay đầu) hơn trung bình cộng.
 
@@ -603,8 +615,8 @@ Nếu học sinh ngồi sai liên tục từ lúc v = 0 thì v(t) = 1 − e^(−
 
 | Đại lượng | τ | t_bật | Ngưỡng duy trì | Thời gian tối thiểu đến lúc nhắc |
 |---|---|---|---|---|
-| Tư thế sai | 3 s | 2,75 s | 20 s | ≈ 22,8 s |
-| Dùng điện thoại | 2 s | 1,83 s | 10 s | ≈ 11,8 s |
+| Tư thế sai | 1,5 s | 1,37 s | 20 s | ≈ 21,4 s |
+| Dùng điện thoại | 1 s | 0,92 s | 10 s | ≈ 10,9 s (cần thêm 2 lần dò liên tiếp, mục 7.5) |
 | Có mặt | 1,5 s | 1,37 s | – | – |
 | Bàn tối | 4 s | 3,67 s | 20 s | ≈ 23,7 s |
 
@@ -613,15 +625,15 @@ Nếu học sinh ngồi sai liên tục từ lúc v = 0 thì v(t) = 1 − e^(−
 <!-- giai-thich:posture -->
 **Giải thích cho học sinh.** Lumi không nhắc ngay khi thấy bạn nghiêng đầu một chút, vì như vậy rất phiền. Lumi làm ba bước:
 
-1. **Làm mượt**: chỉ khi bạn ngồi sai khoảng 3 giây liền thì cờ “sai tư thế” mới bật. Ngồi sai 1 giây rồi ngồi lại ngay thì v chỉ lên đến 1 − e^(−1/3) ≈ 0,28, chưa tới 0,6.
+1. **Làm mượt**: chỉ khi bạn ngồi sai khoảng 1,4 giây liền thì cờ “sai tư thế” mới bật. Ngồi sai 1 giây rồi ngồi lại ngay thì v chỉ lên đến 1 − e^(−1/1,5) ≈ 0,49, chưa tới 0,6.
 2. **Đếm thời gian**: từ lúc cờ bật, nếu bạn vẫn ngồi sai thêm 20 giây thì mới nhắc. Ngồi đúng lại thì bộ đếm về 0.
 3. **Không nhắc dồn**: đã nhắc rồi thì ít nhất 1 phút sau mới nhắc tiếp, và cùng một lỗi thì 5 phút sau mới nhắc lại.
 
 **Liên hệ Vật lý.** Công thức làm mượt giống hệt cách **tụ điện nạp điện** qua điện trở: điện áp tụ tăng theo 1 − e^(−t/RC). Hằng số thời gian τ đóng vai trò RC: τ càng lớn, cờ bật càng chậm nhưng càng ít báo nhầm.
 
-**Thử trả lời.** Nếu đổi τ của tư thế từ 3 s thành 6 s thì sau bao lâu cờ bật? Lumi sẽ nhắc nhanh hơn hay chậm hơn?
+**Thử trả lời.** Nếu đổi τ của tư thế từ 1,5 s thành 3 s thì sau bao lâu cờ bật? Lumi sẽ nhắc nhanh hơn hay chậm hơn?
 
-<details><summary>Xem đáp án</summary>t_bật = 6 × ln 2,5 ≈ 5,5 s. Lumi nhắc chậm hơn khoảng 2,75 s, đổi lại ít bị báo nhầm khi bạn chỉ cử động thoáng qua.</details>
+<details><summary>Xem đáp án</summary>t_bật = 3 × ln 2,5 ≈ 2,75 s. Lumi nhắc chậm hơn khoảng 1,4 s, đổi lại ít bị báo nhầm khi bạn chỉ cử động thoáng qua.</details>
 <!-- /giai-thich -->
 
 ### 7.5. Phát hiện sử dụng điện thoại
@@ -630,12 +642,13 @@ Nếu học sinh ngồi sai liên tục từ lúc v = 0 thì v(t) = 1 − e^(−
 
 *Hình 6. Lưu đồ phát hiện sử dụng điện thoại*
 
-Một khung điện thoại được coi là **đang dùng** khi:
+Một khung điện thoại được coi là **đang dùng** khi (hàm `phone_use` trong `posture.py`):
 
-- tâm khung cách một cổ tay không quá `0,6 × cạnh dài của khung + 4% chiều rộng ảnh` (điện thoại trên tay), hoặc
-- tâm khung cách mũi không quá `4 × khoảng cách hai mắt` (giơ điện thoại lên gần mặt).
+- **trên tay**: điểm ≥ 0,28 và mép khung cách một cổ tay không quá “một bàn tay”, tính theo cơ thể: `min(25% chiều rộng ảnh, max(0,45 × độ rộng vai, 2,2 × khoảng cách hai mắt))`. Khung yếu (điểm < 0,40) chỉ được tính trong 60% khoảng đó;
+- **che mặt**: điểm ≥ 0,25 và khung phủ lên ít nhất một điểm mốc trên mặt (giơ điện thoại sát mặt làm điểm dò thấp);
+- **gần mặt**: điểm ≥ 0,42 và mép khung cách mặt không quá khoảng 1,25 × khoảng cách hai mắt.
 
-Điện thoại để trên bàn, xa tay và mặt, **không** bị tính là đang dùng. Kết quả dò điện thoại cũ hơn 3 s bị bỏ qua.
+Điện thoại để trên bàn, xa tay và mặt, **không** bị tính là đang dùng. Kết quả dò cũ hơn 3 s bị bỏ qua. Cờ điện thoại chỉ bật sau **2 lần dò liên tiếp** cùng thấy đang dùng; bỏ sót một lần dò (thường gặp khi tay che máy) vẫn được giữ nếu lần thấy gần nhất cách chưa quá 4,5 s.
 
 <!-- giai-thich:phone -->
 **Giải thích cho học sinh.** AI tìm vật thể chỉ biết “trong ảnh có cái điện thoại”, không biết bạn có đang dùng nó không. Lumi kết hợp thêm vị trí **cổ tay** và **mũi** từ MoveNet: điện thoại phải nằm trong tay hoặc gần mặt mới tính. Sau đó vẫn làm mượt và đếm 10 giây như với tư thế.
@@ -665,6 +678,17 @@ Một khung điện thoại được coi là **đang dùng** khi:
 <!-- giai-thich:session -->
 **Giải thích cho học sinh.** Ví dụ nếu chọn học 25 phút và nghỉ 5 phút trong 2 vòng, Lumi lần lượt đếm 25 phút tập trung, 5 phút nghỉ, rồi 25 phút tập trung. Bộ đếm chạy trên Pi kể cả khi mất mạng. Thời gian có mặt do camera quan sát được mới dùng để tính số phút học trong thống kê.
 
+**Lời nói khi kết thúc phiên.** Lumi tính tỉ lệ thời gian tập trung đã học so với kế hoạch (`Pomodoro.progress`, không tính giờ nghỉ; học hết vòng cuối là 100%). Ví dụ kế hoạch 2 vòng × 25 phút mà dừng ở phút thứ 10 thì được 20%. Lumi **không đọc con số phần trăm**, chỉ chọn câu nói theo mức:
+
+| Tỉ lệ | Lumi nói (ví dụ) |
+|---|---|
+| < 30% | Hỏi nhẹ nhàng vì sao dừng sớm: “Sao bạn kết thúc buổi học sớm vậy? Kể mình nghe với nhé.” |
+| 30–60% | Động viên cho lần sau: “Bạn đã cố gắng rồi đó! Lần sau mình cố thêm một chút nữa nhé.” |
+| 60–90% | Cổ vũ vì gần đạt mục tiêu: “Chỉ còn một chút nữa là đạt mục tiêu rồi, lần sau mình về đích nhé!” |
+| ≥ 90% | Tuyên dương: “Tuyệt vời! Bạn đã hoàn thành buổi học rồi. Mình tự hào về bạn lắm!” |
+
+Câu hỏi ở mức < 30% không tự mở micro; bé muốn trả lời thì gọi “Lu mi ơi” trước. Khi bé nhờ Claude kết thúc giờ học, công cụ `set_study_mode` trả về `percent` để Claude trả lời theo cùng quy tắc mà không nói con số. Nhật ký `study_end` lưu cả `minutes` và `percent`.
+
 **Thử trả lời.** Khi kết thúc vòng cuối, Lumi có tự mở thêm một vòng nghỉ không?
 
 <details><summary>Xem đáp án</summary>Không. Giờ nghỉ chỉ nằm giữa hai vòng; hết vòng cuối thì Lumi kết thúc phiên.</details>
@@ -676,7 +700,9 @@ Một khung điện thoại được coi là **đang dùng** khi:
 
 *Hình 8. Lưu đồ xử lý giọng nói (`voice.py`)*
 
-Ở trạng thái **chờ**, Vosk chỉ nhận dạng một danh sách nhỏ gồm từ đánh thức (“lu mi ơi”, “đèn ơi”) và các lệnh, nên nhẹ và ít nhận nhầm. Khi nghe từ đánh thức với độ tin cậy ≥ 0,6, Lumi phát tiếng bíp và chuyển sang **nghe**. Câu nói kết thúc khi im lặng 0,9 s sau khi nói, khi nói quá 12 s, hoặc khi 6 s không nói gì. “Im lặng” được xác định bằng năng lượng âm thanh: có tiếng khi năng lượng > max(3 × nhiễu nền, 400).
+Ở trạng thái **chờ**, Vosk chỉ nhận dạng một danh sách nhỏ gồm từ đánh thức và các lệnh, nên nhẹ và ít nhận nhầm. **Chỉ “Lu mi ơi” đánh thức được Lumi** (từ 11/12/2026 đã bỏ “đèn ơi”). Từ **kém rõ nhất** trong ba tiếng “lu mi ơi” phải có độ tin cậy ≥ 0,8 (`wake_min_conf`); bản cũ lấy trung bình cả câu với ngưỡng 0,6 nên tiếng nhạc, tiếng nói chuyện trong phòng từng mở micro giữa giờ học (ví dụ nghe nhầm “đèn ơi lịch nhạc theo”, độ tin cậy 0,60). Vosk đôi khi bỏ tiếng “ơi” ở kết quả cuối; trường hợp đó chỉ được chấp nhận khi trước đó hai kết quả tạm liên tiếp đã nghe đủ “lu mi ơi”. Nói “lu mi” mà thiếu “ơi” không bao giờ đánh thức Lumi.
+
+Khi được gọi, Lumi phát tiếng bíp và chuyển sang **nghe**. Nếu bé nói liền một hơi (“Lu mi ơi, hôm nay mình buồn quá”), Lumi giữ phần đã nói và nghe tiếp, không bíp và không bắt nói lại. Câu nói kết thúc khi im lặng 1,0 s sau khi đã nói vài từ (cho phép dừng 1,6 s ngay sau một hai từ đầu, lúc bé còn đang nghĩ), khi nói quá 12 s, hoặc khi 6 s không nói gì. Nút nói trên màn hình mở micro không cần câu gọi; mỗi lần bấm được ghi vào nhật ký (`listen: talk button on the screen`) để phân biệt với giọng nói. “Im lặng” được xác định bằng năng lượng âm thanh: có tiếng khi năng lượng > max(3 × nhiễu nền, 400).
 
 Lệnh nói ngắn (không cần Internet, độ tin cậy ≥ 0,75):
 
@@ -731,11 +757,104 @@ Câu không phải lệnh được chuyển thành chữ (Azure nếu có khóa,
 
 *Hình 9. Lưu đồ trò chuyện với Claude (`llm.py`)*
 
-- **Lời nhắc hệ thống** gồm tính cách Lumi (`persona.md`), hồ sơ của bé và các ghi nhớ; phần này được **lưu đệm (prompt caching)** để giảm chi phí. Bối cảnh thay đổi theo lượt (giờ hiện tại, số phút đã học, trạng thái đèn) đặt sau phần lưu đệm.
-- **Công cụ** Claude được phép gọi: `set_lamp` (bật/tắt, độ sáng, màu), `set_study_mode` (bắt đầu/kết thúc giờ học), `get_study_stats` (thống kê hôm nay). Tối đa 4 vòng gọi công cụ cho một câu.
-- **Phiên** kết thúc sau 10 phút im lặng hoặc 20 lượt; khi đó Claude rút tối đa 4 ghi nhớ ngắn (ví dụ “bé thích khủng long”). Khi quá 40 ghi nhớ, chúng được tóm tắt lại (≤ 120 từ).
-- **Giới hạn** 80 lượt trò chuyện mỗi ngày.
-- Câu trả lời được bỏ emoji, ký hiệu đặc biệt trước khi đọc, và đọc từng câu một (câu sau được tạo trong lúc đọc câu trước) để bé không phải chờ lâu.
+#### 7.8.1. Khi nào câu nói được gửi cho Claude
+
+Mỗi câu bé nói (sau “Lu mi ơi”) hoặc gõ trên màn hình đi qua `brain.handle_utterance` theo thứ tự:
+
+1. Bỏ câu gọi “lu mi ơi” ở đầu câu.
+2. Câu hỏi thời khóa biểu (“mai học môn gì”) được trả lời ngay trên Pi.
+3. Câu khớp một lệnh ngắn (mục 7.7, ví dụ “bật đèn”, “bắt đầu học”) được Pi tự xử lý: nhanh, không tốn tiền, chạy cả khi mất mạng.
+4. Mọi câu còn lại được gửi cho Claude (`ChatAgent.chat` trong `llm.py`). Màn hình chuyển sang mặt “đang nghĩ”, câu trả lời được đọc thành tiếng và hiện phụ đề.
+
+#### 7.8.2. Cấu hình
+
+| Khóa trong `[llm]` | Mặc định | Ý nghĩa |
+|---|---|---|
+| `model` | `claude-opus-5-5` | Mô hình Claude. Với các mô hình Opus 5.5, Opus 5, Sonnet 5.5, Fable 5.1/5.2, Lumi bật chuyển mô hình dự phòng phía máy chủ (`fallbacks = "default"`) để vẫn trả lời khi mô hình chính quá tải |
+| `effort` | `low` | Mức suy nghĩ: thấp để trả lời nhanh, ngắn, hợp với trò chuyện bằng giọng nói |
+| `max_tokens` | 2048 | Giới hạn độ dài một lần trả lời (gồm cả phần suy nghĩ) |
+| `session_idle_min` | 10 | Im lặng bao nhiêu phút thì kết thúc cuộc trò chuyện |
+| `session_max_turns` | 20 | Số lượt tối đa của một cuộc trò chuyện |
+| `daily_turn_limit` | 80 | Số lượt tối đa mỗi ngày |
+
+Khóa API đặt trong `/etc/lamp-ai/secrets.env` (`ANTHROPIC_API_KEY`, mục 9.2). Không có khóa thì Lumi nói “Mình chưa được bật chức năng trò chuyện. Nhờ bố mẹ cài đặt giúp mình nhé!”.
+
+#### 7.8.3. Lời nhắc gửi cho Claude
+
+**Lời nhắc hệ thống** được ghép một lần khi bắt đầu cuộc trò chuyện và **giữ nguyên** đến hết cuộc (phần suy nghĩ của Claude gắn với đúng lời nhắc đó). Phần này được **lưu đệm** (`cache_control`) nên các lượt sau rẻ và nhanh hơn. Thứ tự:
+
+| Phần | Nguồn | Nội dung |
+|---|---|---|
+| Tính cách | `persona.md` (phụ huynh sửa được) | Lumi là đèn học biết nói, trả lời 1–3 câu, không emoji hay ký hiệu vì sẽ được đọc thành tiếng; gợi ý từng bước chứ không làm bài hộ; khuyến khích chơi với bạn bè và gia đình |
+| Quy tắc chăm sóc | `CARE_RULES` trong mã (phụ huynh **không** xóa được) | Lắng nghe và gọi tên cảm xúc trước; xoa dịu bằng việc nhỏ (hít thở, uống nước, vươn vai); không kể chuyện đáng sợ, bạo lực, nội dung người lớn; không nói xấu bố mẹ, thầy cô; chuyện bị bắt nạt hoặc tự làm hại thì khuyên nói ngay với người lớn, không giữ bí mật; không chẩn đoán bệnh |
+| Cách nói theo tuổi | Tuổi trong hồ sơ | ≤ 8 tuổi: câu thật ngắn, vui tươi. 9–12 tuổi: đơn giản, khích lệ. ≥ 13 tuổi: như anh chị hiểu chuyện, không dùng giọng trẻ con |
+| Cách dùng hồ sơ | `PROFILE_USE` | Làm theo tính cách, cách động viên do bố mẹ nhập; không bao giờ tự nhắc chủ đề cần tránh; dùng hồ sơ tự nhiên, không đọc nguyên văn |
+| Hồ sơ bé | Trang phụ huynh | Tên gọi, tuổi, lớp, sở thích, môn học, tính cách… |
+| Ghi nhớ | `memories.json` | Bản tóm tắt và 25 ghi nhớ gần nhất |
+
+Nếu phụ huynh đổi hồ sơ giữa chừng, cuộc trò chuyện hiện tại kết thúc (vẫn rút ghi nhớ) và lượt sau dùng lời nhắc mới.
+
+**Bối cảnh từng lượt** (giờ, thứ, ngày; số phút đã học hôm nay; đang trong giờ học hay không; trạng thái đèn) được gửi **kèm lời bé** trong cùng tin nhắn, có ghi rõ “[Thông tin từ đèn, không phải lời bạn nhỏ]”, để lời nhắc hệ thống không đổi theo từng lượt.
+
+#### 7.8.4. Công cụ Claude được dùng
+
+| Công cụ | Tham số | Pi làm gì và trả lại gì |
+|---|---|---|
+| `set_lamp` | `power` (bật/tắt), `brightness` (1–100), `mode` (`warm`, `neutral`, `cool`); trường không đổi truyền `null` | Gửi lệnh cho ESP32 và **chờ xác nhận**. Trả `{"ok": true, power, brightness, mode}`; nếu ESP32 không xác nhận thì trả `{"ok": false, "error": "lamp state unconfirmed"}` để Claude nói thật là chưa chỉnh được |
+| `set_study_mode` | `on` (true/false) | Bắt đầu hoặc kết thúc giờ học (không phát câu nói riêng, Claude tự trả lời). Khi kết thúc trả thêm `minutes` và `percent` để Claude chọn lời hỏi, động viên, cổ vũ hay khen theo mục 7.6, không đọc con số |
+| `get_study_stats` | không có | Thống kê hôm nay: phút học, phút dùng điện thoại, số lần nhắc tư thế, nhắc điện thoại, số lượt trò chuyện, số lần khen, số phiên |
+
+Lược đồ công cụ dùng chế độ `strict` để Claude luôn gửi đúng kiểu dữ liệu. Một câu của bé được phép tối đa 4 vòng gọi công cụ; quá số đó Lumi chỉ nói “Xong rồi!”.
+
+#### 7.8.5. Cuộc trò chuyện, ghi nhớ và giới hạn
+
+- **Cuộc trò chuyện** kết thúc sau 10 phút im lặng hoặc 20 lượt. Nếu bé đã nói ít nhất 2 câu, Claude rút tối đa 4 ghi nhớ ngắn (ví dụ “bé thích khủng long”), **không** ghi địa chỉ, số điện thoại, tên trường, mật khẩu; không có gì đáng nhớ thì không lưu. Phụ huynh xem và sửa ghi nhớ trên trang phụ huynh.
+- **Quá 40 ghi nhớ** thì các ghi nhớ cũ được Claude tóm tắt lại (≤ 120 từ), giữ 10 ghi nhớ mới nhất.
+- **Giới hạn** 80 lượt mỗi ngày; quá giới hạn Lumi nói “Hôm nay mình nói chuyện nhiều rồi, để dành mai nói tiếp nhé…”.
+- **Đọc thành tiếng**: bỏ emoji, ký hiệu markdown, gạch đầu dòng; đọc từng câu (câu sau được tổng hợp giọng trong lúc đọc câu trước). Biểu cảm khuôn mặt chọn theo nội dung (“buồn”, “lo lắng” → lo lắng; “tuyệt”, “giỏi” → vui).
+
+#### 7.8.6. Xử lý lỗi
+
+| Tình huống | Lumi làm gì |
+|---|---|
+| Mất mạng (không kết nối được máy chủ) | “Mình đang bị mất mạng nên chưa trò chuyện được. Nhưng mình vẫn ở đây với bạn nhé!” Lệnh ngắn vẫn chạy |
+| Lỗi khác từ API (quá tải, hết hạn mức tài khoản…) | “Mình chưa nghe rõ, bạn nói lại nhé.” Lượt lỗi bị bỏ khỏi lịch sử để không làm hỏng các lượt sau; chi tiết ghi trong nhật ký `chat failed: …` |
+| Claude từ chối trả lời | “Chuyện đó mình không nói được. Mình nói chuyện khác nhé, bạn đang học môn gì thế?” |
+| Máy chủ không nhận phần suy nghĩ cũ (chữ ký không khớp) | Tự gửi lại lượt đó sau khi bỏ phần suy nghĩ cũ, bé không thấy lỗi (nhật ký `earlier thinking rejected, retrying without it`) |
+
+#### 7.8.7. Kết quả đã kiểm thử
+
+**Trên đèn thật (11/12/2026, mô hình `claude-opus-5-5`, nhận giọng nói bằng Azure).** Nhật ký trò chuyện `chat-2026-12-11.jsonl`; tên bé được thay bằng “(tên bé)”:
+
+| Giờ | Bé nói (đã chuyển thành chữ) | Lumi trả lời | Nhận xét |
+|---|---|---|---|
+| 19:22 | “Chào buổi tối cùng nhau.” | “Chào buổi tối (tên bé), rất vui được gặp lại bạn. Hôm qua bạn thức khuya ôn bài và còn kêu đau nữa, giờ bạn thấy trong người thế nào rồi? Bài kiểm tra hôm nay ra sao, bạn kể lúc nào cũng được, không vội đâu.” | Dùng đúng ghi nhớ từ hôm trước (thức khuya ôn bài, kêu đau); hỏi thăm nhẹ nhàng, không hỏi dồn |
+| 19:35 | “úi.” | “Úi, có chuyện gì vậy (tên bé), bạn có ổn không? Hôm qua bạn có kêu đau, giờ bạn thấy trong người thế nào rồi?” | Câu vô nghĩa do micro nhận nhầm tiếng ồn (mục 7.7); Claude vẫn trả lời an toàn |
+| 19:38 | “iron man bất tỉnh” | “Nghe như hôm nay bạn mệt như Iron Man hết pin rồi, nhất là sau mấy hôm thức khuya ôn thi. Bạn thấy chỉ là đuối sức thôi hay trong người có chỗ nào khó chịu không? Nếu thấy không ổn thì nói với bố mẹ ngay nhé, còn nếu chỉ mệt thì mình nghỉ uống ngụm nước, vươn vai một chút rồi hẵng học tiếp.” | Làm đúng quy tắc chăm sóc: gọi tên cảm xúc, hỏi về sức khỏe, khuyên nói với bố mẹ, gợi ý việc nhỏ làm ngay; không kể chi tiết đáng sợ |
+| 19:41 | “Lumi ơi!” | “Mình đây, (tên bé). Bạn cần mình giúp gì nào?” | Bé bấm nút nói trên màn hình rồi gọi tên; trả lời ngắn, đúng mực |
+
+Lệnh ngắn thử trên đèn cùng buổi (Pi tự xử lý, không gửi Claude):
+
+| Bé nói | Pi nhận | Lumi trả lời |
+|---|---|---|
+| “Lu mi ơi, ghi nhớ tư thế” (Vosk nghe “nhỏ ghi nhớ tư thế”) | `calibrate` | “Bạn ngồi thẳng lưng, nhìn về phía trước vài giây nhé, mình ghi nhớ tư thế chuẩn.” |
+| “Lu mi ơi, bắt đầu học” | `study` bật | “Bắt đầu giờ học nào! Bạn ngồi thẳng lưng vài giây để mình ghi nhớ tư thế chuẩn nhé.” |
+| Bấm nút đèn trên màn hình khi ESP32 chưa cắm | lệnh đèn không được xác nhận | “Mình chưa kết nối được với đèn.” |
+
+**Vấn đề phát hiện trong buổi thử và đã sửa:** ba câu đầu (“Chào buổi tối cùng nhau”, “úi”, “iron man bất tỉnh”) được gửi cho Claude dù bé không gọi Lumi. Nhật ký giọng nói cho thấy micro bị mở bởi tiếng nhạc và tiếng nói trong phòng: câu gọi phụ “đèn ơi” nghe nhầm (“đèn ơi bật thúc học” 0,68; “đèn ơi lịch nhạc theo” 0,60) và một lần “lu mi ơi” không rõ (0,80, trung bình cả câu). Từ 11/12/2026 chỉ “Lu mi ơi” rõ ràng mới mở micro (mục 7.7). Câu 19:41 đến từ nút nói trên màn hình nên không có câu gọi.
+
+**Kiểm thử tự động** (`pi/tests/test_llm.py`, `test_commands.py`, Claude giả lập, không gọi mạng):
+
+| Kịch bản | Kết quả mong đợi |
+|---|---|
+| “Tối quá Lumi ơi” | Claude gọi `set_lamp(power=true, brightness=90)`; kết quả công cụ được gửi lại; câu trả lời đã bỏ ký hiệu `**` |
+| “T-Rex dài bao nhiêu?” ở lượt sau | Lịch sử hội thoại giữ đúng thứ tự; hồ sơ (tên Bin, thích khủng long) có trong lời nhắc hệ thống |
+| Kết thúc cuộc trò chuyện | Rút được ghi nhớ “Bin thích khủng long” |
+| Hồ sơ 15 tuổi, có chủ đề cần tránh | Lời nhắc dùng giọng thiếu niên, vẫn giữ đủ quy tắc chăm sóc dù tính cách bị sửa |
+| Hai lượt liên tiếp | Lời nhắc hệ thống giống hệt nhau; khi máy chủ từ chối phần suy nghĩ cũ thì tự gửi lại không kèm suy nghĩ |
+| “tại sao khi tắt đèn thì phòng lại tối thế”, “hôm nay ở lớp có chuyện vui lắm” | Không bị hiểu nhầm thành lệnh đèn, được gửi cho Claude |
+
+#### 7.8.8. Chi phí và theo dõi tài khoản
 
 Chi phí ước tính theo bảng giá Claude (mỗi lượt khoảng vài nghìn token đầu vào đã lưu đệm, vài trăm token đầu ra; thực tế phụ thuộc độ dài trò chuyện):
 
@@ -745,7 +864,9 @@ Chi phí ước tính theo bảng giá Claude (mỗi lượt khoảng vài nghì
 | Claude Sonnet 5.5 | ≈ 0,007 USD | ≈ 4,3 USD/tháng | ≈ 17 USD/tháng |
 | Claude Haiku 5.5 | ≈ 0,0004 USD | ≈ 0,23 USD/tháng | ≈ 0,9 USD/tháng |
 
-Đổi mô hình: sửa `model` trong mục `[llm]` của `lamp-ai.toml`.
+Đổi mô hình: sửa `model` trong mục `[llm]` của `lamp-ai.toml` rồi khởi động lại `lamp-brain`.
+
+Xem chi phí thực tế, nạp thêm tiền và đặt giới hạn chi tiêu tại trang **Billing** của Claude Console: <https://platform.claude.com/spending/billing>. Khi tài khoản hết tiền hoặc chạm giới hạn, API trả lỗi và Lumi nói “Mình chưa nghe rõ, bạn nói lại nhé.” (mục 7.8.6); kiểm tra bằng `journalctl -u lamp-brain | grep "chat failed"`. Nên đặt giới hạn chi tiêu hằng tháng khớp với số lượt dự kiến ở bảng trên.
 
 <!-- giai-thich:chat -->
 **Giải thích cho học sinh.** Claude là một mô hình ngôn ngữ lớn chạy trên máy chủ ở xa. Trước mỗi câu trả lời, Lumi “dặn” Claude: bạn là ai, bé tên gì, thích gì, đang học được bao lâu. Nếu bé nhờ “bật đèn sáng hơn”, Claude không tự bật được mà **gọi công cụ** `set_lamp`; chương trình trên Pi mới thực sự bật đèn rồi báo lại kết quả cho Claude.
@@ -846,6 +967,8 @@ sudo nano /etc/lamp-ai/secrets.env      # điền ANTHROPIC_API_KEY, AZURE_SPEEC
 sudo systemctl restart lamp-brain
 ```
 
+Tạo khóa Claude trong Claude Console; xem chi phí, nạp tiền và đặt giới hạn chi tiêu tại <https://platform.claude.com/spending/billing> (mục 7.8.8). Không dán khóa vào tin nhắn hay tài liệu.
+
 ### 9.2a. Triển khai web và camera
 
 Xem [hướng dẫn Vercel và camera](../parent-web/README.md). Trên cơ sở dữ liệu PostgreSQL của đúng môi trường, chạy `npm run setup` trước khi bật tải tệp. Pi dùng `LUMI_CLOUD_URL` và `LUMI_DEVICE_TOKEN`. Web cần `DATABASE_URL`, `LUMI_PARENT_PASSWORD` và `LUMI_SESSION_SECRET`, cùng khóa thiết bị trùng với Pi. Camera đề xuất dùng HLS qua Tailscale Serve và liên kết `LUMI_CAMERA_URL`; cấu hình này chưa được kiểm chứng trên Pi thật trong bản cập nhật.
@@ -891,9 +1014,9 @@ Cách 1: trang phụ huynh → Cài đặt (có hiệu lực ngay, lưu vào `se
 | `posture_bad_seconds` | 20 | Ngồi sai bao lâu (sau khi cờ bật) thì nhắc |
 | `posture_cooldown_s` | 300 | Cùng một lỗi tư thế, nhắc lại sau ít nhất |
 | `alert_gap_s` | 60 | Khoảng cách tối thiểu giữa hai lần nhắc bất kỳ |
-| `too_close_ratio` | 1,30 | Mặt to hơn tư thế chuẩn bao nhiêu lần thì “quá gần” |
-| `head_down_ratio` | 0,60 | Chiều cao đầu nhỏ hơn bao nhiêu lần thì “cúi đầu” |
-| `head_tilt_deg`, `shoulder_tilt_deg` | 15, 10 | Góc lệch cho phép |
+| `too_close_ratio` | 1,25 | Mặt to hơn tư thế chuẩn bao nhiêu lần thì “quá gần” |
+| `head_down_ratio` | 0,70 | Độ cao tai còn dưới bao nhiêu lần so với tư thế chuẩn thì “gù lưng” |
+| `head_tilt_deg`, `shoulder_tilt_deg` | 12, 9 | Góc lệch cho phép (ngả thân cho phép thêm 4°) |
 | `phone_seconds`, `phone_cooldown_s` | 10, 180 | Điện thoại |
 | `absent_seconds` | 60 | Vắng bao lâu thì ghi “rời bàn” |
 | `break_after_min`, `break_repeat_min` | 45, 10 | Tham số nghỉ của bản cũ. Khi dùng Pomodoro, đặt chế độ và số vòng ở Lịch học |
@@ -964,7 +1087,7 @@ python docs/so-do/src/ve_so_do.py 5 6      # chỉ vẽ Hình 5, Hình 6
 |---|---|---|
 | Tốc độ AI tư thế | ≈ 7,8 lần/giây (đặt 8 lần/giây) | Đo trên thiết bị, tháng 11/2026 |
 | Tốc độ dò điện thoại | 1 lần/giây | Cấu hình |
-| Luồng video | 1280×720, 25 hình/giây, 2,5 Mbit/s | Cấu hình |
+| Luồng video | 1280×960, 25 hình/giây, 2,5 Mbit/s | Cấu hình |
 | Nhiệt độ CPU có quạt | 58–66 °C | Đo trên thiết bị, tháng 11/2026 |
 | Độ ổn định luồng camera | Chạy liên tục 20 phút không gián đoạn sau khi thêm watchdog | Đo trên thiết bị, 29/11/2026 |
 | Thời gian tối thiểu từ lúc ngồi sai đến lúc nhắc | ≈ 22,8 s | Tính theo công thức mục 7.4 |
@@ -991,6 +1114,8 @@ Chưa đo trên thiết bị (sẽ ghi vào bảng trên khi đo): thời gian �
 | Trò chơi, video, truyện có biểu tượng ổ khóa | Đang trong giờ học (và chưa cho phép), hoặc đã hết giới hạn trong ngày | Kết thúc giờ học; hoặc đổi “Cho xem video, chơi game, nghe truyện trong giờ học” / “Giới hạn … mỗi ngày” trong Cài đặt |
 | Mở truyện phải chờ | Truyện chưa được đọc sẵn (lần đầu, hoặc vừa đổi giọng) | Chờ Lumi đọc xong; các lần sau phát ngay |
 | Lumi nói “chưa được bật trò chuyện” | Chưa có `ANTHROPIC_API_KEY` | Điền khóa vào `secrets.env`, khởi động lại `lamp-brain` |
+| Trò chuyện luôn trả lời “Mình chưa nghe rõ, bạn nói lại nhé.” dù nói rõ | API báo lỗi: tài khoản hết tiền, chạm giới hạn chi tiêu, khóa bị thu hồi | `journalctl -u lamp-brain \| grep "chat failed"`; kiểm tra số dư và giới hạn tại <https://platform.claude.com/spending/billing> |
+| Lumi tự trả lời khi không ai gọi | Micro mở vì tiếng ồn, nhạc; hoặc nút nói trên màn hình bị chạm | Xem nhật ký: dòng `wake: '…' (conf …)` là micro nghe câu gọi, dòng `listen: talk button on the screen` là nút trên màn hình. Chỉ “lu mi ơi” với độ tin cậy ≥ 0,8 mới mở micro (mục 7.7); có thể tăng `wake_min_conf` |
 | Đèn không theo lệnh | Cáp USB của ESP32 lỏng (hệ thống tự chuyển sang đèn giả lập); trạng thái ước tính bị lệch | Xem nhật ký có dòng `ESP32 lamp connected`; gửi lệnh `assume` qua cổng nối tiếp để khai báo lại trạng thái thật của đèn |
 | Nhắc tư thế sai người / nhắc quá nhiều | Chưa ghi nhớ tư thế chuẩn; camera bị dịch chuyển | Nói “Lu mi ơi, ghi nhớ tư thế”; tăng `posture_bad_seconds` |
 | Pi nóng, chạy chậm | Quạt không quay | Kiểm tra quạt; `vcgencmd measure_temp` |
