@@ -808,7 +808,7 @@ Lược đồ công cụ dùng chế độ `strict` để Claude luôn gửi đ�
 
 #### 7.8.5. Cuộc trò chuyện, ghi nhớ và giới hạn
 
-- **Cuộc trò chuyện** kết thúc sau 10 phút im lặng hoặc 20 lượt. Nếu bé đã nói ít nhất 2 câu, Claude rút tối đa 4 ghi nhớ ngắn (ví dụ “bé thích khủng long”), **không** ghi địa chỉ, số điện thoại, tên trường, mật khẩu; không có gì đáng nhớ thì không lưu. Phụ huynh xem và sửa ghi nhớ trên trang phụ huynh.
+- **Cuộc trò chuyện** kết thúc sau 10 phút im lặng hoặc 20 lượt. Nếu bé đã nói ít nhất 2 câu, Claude rút tối đa 4 ghi nhớ ngắn (ví dụ “bé thích khủng long”), **không** ghi địa chỉ, số điện thoại, tên trường, mật khẩu; không có gì đáng nhớ thì không lưu. Ghi nhớ lưu ở `/var/lib/lamp-ai/memories.json` trên Pi. Trang phụ huynh trên Vercel không hiện ghi nhớ; trang LAN cũ (chế độ tương thích) có mục xem và sửa.
 - **Quá 40 ghi nhớ** thì các ghi nhớ cũ được Claude tóm tắt lại (≤ 120 từ), giữ 10 ghi nhớ mới nhất.
 - **Giới hạn** 80 lượt mỗi ngày; quá giới hạn Lumi nói “Hôm nay mình nói chuyện nhiều rồi, để dành mai nói tiếp nhé…”.
 - **Đọc thành tiếng**: bỏ emoji, ký hiệu markdown, gạch đầu dòng; đọc từng câu (câu sau được tổng hợp giọng trong lúc đọc câu trước). Biểu cảm khuôn mặt chọn theo nội dung (“buồn”, “lo lắng” → lo lắng; “tuyệt”, “giỏi” → vui).
@@ -1156,6 +1156,7 @@ Chưa đo trên thiết bị (sẽ ghi vào bảng trên khi đo): thời gian �
 
 | Tài liệu | Nội dung |
 |---|---|
+| `docs/HUONG-DAN-SU-DUNG.md` | Hướng dẫn sử dụng cho phụ huynh và học sinh |
 | `docs/KE-HOACH-KIEM-THU.md` | Kế hoạch kiểm thử, phiếu ghi số liệu, công thức tính chỉ số |
 | `docs/phu-luc/PHU-LUC-3-BAO-CAO.md` | Báo cáo kết quả nghiên cứu (Phụ lục 3) |
 | `docs/phu-luc/PHU-LUC-4-TOM-TAT.md` | Báo cáo tóm tắt (Phụ lục 4) |
