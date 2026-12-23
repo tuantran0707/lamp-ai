@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS lumi_device (
   last_seen timestamptz
 );
 INSERT INTO lumi_device(id) VALUES (1) ON CONFLICT DO NOTHING;
+ALTER TABLE lumi_device ADD COLUMN IF NOT EXISTS camera_networks jsonb;
 
 CREATE TABLE IF NOT EXISTS lumi_command (
   id uuid PRIMARY KEY,

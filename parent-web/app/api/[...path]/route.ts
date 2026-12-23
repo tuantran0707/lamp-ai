@@ -2,11 +2,16 @@ import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { database, expireCommands, transaction } from "@/lib/db";
 import { deviceAuthorized, parentAuthorized, parentPassword, sameOrigin, setSession } from "@/lib/auth";
-import { audioExtensions, commandRequest, MEDIA_LIMIT, mediaKind, syncRequest } from "@/lib/protocol";
+import { audioExtensions, cameraUpdate, commandRequest, MEDIA_LIMIT, mediaKind, syncRequest } from "@/lib/protocol";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 type Context = { params: Promise<{ path: string[] }> };
+
+const defaultNetworks = [
+  { name: "Bi Bo", ip: "192.168.1.36" },
+  { name: "Anh Thu", ip: "172.20.10.4" },
+];
 
 function cameraLink() {
   try {
@@ -58,7 +63,7 @@ export async function GET(request: NextRequest, { params }: Context) {
     if (path !== "dashboard") return reply({ error: "Không tìm thấy." }, 404);
     if (!parentAuthorized(request)) return reply({ error: "Bạn cần đăng nhập." }, 401);
     const { rows: [device] } = await database().query(`
-      SELECT snapshot, last_seen AS "lastSeen",
+      SELECT lumi_device.*,
         COALESCE(last_seen > now() - interval '15 seconds', false) AS online,
         (SELECT COALESCE(jsonb_agg(to_jsonb(recent) - 'created_at' ORDER BY created_at DESC), '[]')
           FROM (SELECT id, message, created_at, CASE
@@ -67,8 +72,8 @@ export async function GET(request: NextRequest, { params }: Context) {
             ELSE status END AS status FROM lumi_command ORDER BY created_at DESC LIMIT 24) recent) AS commands
       FROM lumi_device WHERE id = 1`);
     return reply({
-      ...device,
-      localCameraUrl: "http://192.168.1.36:8889/cam/",
+      snapshot: device?.snapshot, lastSeen: device?.last_seen, online: device?.online, commands: device?.commands ?? [],
+      cameraNetworks: device?.camera_networks ?? defaultNetworks,
       cameraUrl: cameraLink(),
     });
   } catch (error) {
@@ -130,6 +135,23 @@ export async function POST(request: NextRequest, { params }: Context) {
       const response = reply({ ok: true });
       setSession(response, false);
       return response;
+    }
+    if (path === "camera-networks") {
+      if (!parentAuthorized(request)) return reply({ error: "Bạn cần đăng nhập." }, 401);
+      const parsed = cameraUpdate.safeParse(await readJson(request));
+      if (!parsed.success) return reply({ error: "Kiểm tra tên Wi-Fi và IP nội bộ của Pi." }, 400);
+      const { previous, networks } = parsed.data;
+      const db = database();
+      // Existing installations can keep serving the dashboard before the first save.
+      const { fields } = await db.query("SELECT * FROM lumi_device LIMIT 0");
+      if (!fields.some(field => field.name === "camera_networks")) {
+        await db.query("ALTER TABLE lumi_device ADD COLUMN IF NOT EXISTS camera_networks jsonb");
+      }
+      const result = await db.query(`UPDATE lumi_device SET camera_networks = $1::jsonb
+        WHERE id = 1 AND COALESCE(camera_networks, $2::jsonb) = $3::jsonb`,
+        [JSON.stringify(networks), JSON.stringify(defaultNetworks), JSON.stringify(previous)]);
+      if (!result.rowCount) return reply({ error: "Danh sách Wi-Fi đã thay đổi. Hãy đóng và mở lại biểu mẫu." }, 409);
+      return reply({ ok: true });
     }
     if (path === "media") {
       if (!parentAuthorized(request)) return reply({ error: "Bạn cần đăng nhập." }, 401);

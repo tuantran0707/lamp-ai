@@ -116,8 +116,17 @@ export type Plan = z.infer<typeof schedule>;
 export type StudentProfile = z.infer<typeof studentProfile>;
 export type TimetableEntry = z.infer<typeof timetable>[number];
 export type CommandStatus = "pending" | "sent" | "done" | "failed" | "expired" | "unknown";
+export const cameraNetwork = z.object({
+  name: z.string().trim().min(1).max(64).regex(/^[^\x00-\x1f\x7f]+$/),
+  ip: z.ipv4().refine(ip => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip)),
+});
+export type CameraNetwork = z.infer<typeof cameraNetwork>;
+const networkList = z.array(cameraNetwork).max(24)
+  .refine(list => new Set(list.map(item => item.name)).size === list.length);
+export const cameraUpdate = z.object({ previous: networkList, networks: networkList });
+
 export type Dashboard = {
-  localCameraUrl: string;
+  cameraNetworks: CameraNetwork[];
   cameraUrl?: string | null;
   snapshot: Snapshot | null;
   lastSeen: string | null;

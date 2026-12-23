@@ -1,12 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Activity, ArrowRight, BookOpen, Camera, Check, Clock3, ExternalLink, House, Lightbulb, LogOut, Mic,
+import { Activity, ArrowRight, BookOpen, Camera, Check, Clock3, House, Lightbulb, LogOut, Mic,
   Power, Send, Settings2, Timer, Wifi, WifiOff } from "lucide-react";
 import { presets, type Command, type Dashboard, type Plan } from "@/lib/protocol";
 import Settings from "./settings";
 import { Library, StudentDetails, Timetable } from "./student-tools";
 import ActivityReport from "./activity-report";
+import CameraLinks from "./camera-links";
 
 const sections = [
   { id: "home", label: "Tổng quan", icon: House },
@@ -202,6 +203,11 @@ export default function ParentDashboard() {
       </div>
 
       {section === "home" && <>
+        {dashboard?.cameraNetworks && <CameraLinks networks={dashboard.cameraNetworks} remote={dashboard.cameraUrl}
+          save={async (previous, networks) => {
+            await post("camera-networks", { previous, networks });
+            setDashboard(current => current && { ...current, cameraNetworks: networks });
+          }} />}
         <div className="overview">
           <section className="card hero">
             <Timer size={24} /><h2>{phase === "focus" ? "Đang tập trung" : phase === "rest" ? "Đang nghỉ giải lao" : "Buổi học hôm nay"}</h2>
@@ -234,14 +240,6 @@ export default function ParentDashboard() {
         <div className="overview lower">
           <section className="card">
             <h2>Trạng thái thiết bị</h2>
-            {dashboard?.localCameraUrl && <div className="local-camera">
-              <a className="primary" href={dashboard.localCameraUrl} target="_blank" rel="noopener noreferrer">
-                <Camera size={20} /> Xem camera qua Wi-Fi <ExternalLink size={17} />
-              </a>
-              <p>Kết nối cùng mạng Wi-Fi với Lumi để xem camera.</p>
-            </div>}
-            {dashboard?.cameraUrl && <p><a className="camera-link" target="_blank" rel="noopener noreferrer"
-              href={dashboard.cameraUrl}>Xem camera từ xa ↗</a></p>}
             <ul className="devices">
               {[[Camera, "Camera", snapshot?.camera], [Mic, "Micro", snapshot?.microphone],
                 [Lightbulb, "ESP32", lamp?.connected], [Activity, "Trò chuyện AI", snapshot?.ai]].map(([Icon, label, ready]) => {

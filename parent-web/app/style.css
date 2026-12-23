@@ -106,10 +106,21 @@ legend, label { font-weight: 600; }
 .weekly meter { width: 100%; height: 14px; accent-color: var(--green); }
 .weekly li span, .weekly li strong { flex: none; }
 .summary { margin: 10px 0 0; }
-.local-camera { margin: 16px 0 8px; }
-.local-camera a { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px;
-  padding: 9px 14px; border-radius: 12px; font-weight: 600; text-align: center; }
-.local-camera p { margin-top: 6px; font-size: 14px; }
+.cameras { margin-bottom: 18px; }
+.cameras p { font-size: 15px; }
+.camera-open { display: inline-flex; gap: 10px; align-items: center; font-weight: 600; min-height: 46px;
+  padding: 9px 18px; border-radius: 12px; }
+.cameras summary { cursor: pointer; color: var(--green); font-weight: 600; font-size: 14px; padding-top: 14px; }
+.cameras details .split { margin: 12px 0; }
+.camera-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 10px; }
+.camera-row, .camera-row a { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.camera-row { padding: 4px 8px; border-radius: 14px; background: var(--mint); }
+.camera-row a { flex: 1; color: var(--green); padding: 8px 4px; }
+.camera-row a:hover strong { text-decoration: underline; }
+.camera-row span { flex: 1; overflow-wrap: anywhere; }
+.camera-row small { display: block; color: var(--muted); }
+.camera-row button { padding: 0; min-width: 44px; min-height: 44px; }
+.cameras .camera-link { display: inline-block; margin-top: 12px; }
 .camera-link { color: var(--green); font-weight: 700; text-decoration: underline; }
 .extended-stack, .report-grid { display: grid; gap: 18px; }
 .report-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -132,6 +143,7 @@ legend, label { font-weight: 600; }
 .timetable-row input, .timetable-row select { min-width: 0; }
 .library-list { padding-inline-start: 20px; overflow-wrap: anywhere; }
 @media (max-width: 760px) {
+  .camera-open { width: 100%; justify-content: center; }
   .report-grid { grid-template-columns: minmax(0, 1fr); }
   .report-summary, .timetable-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .detail-form { grid-template-columns: 1fr; }
