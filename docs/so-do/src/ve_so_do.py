@@ -529,7 +529,7 @@ def hinh10():
     d = Diagram(1060, 1490)
     XL, X0, X1, XB = 110, 420, 820, 1015
     s = d.term(X0, 50, "BẮT ĐẦU")
-    n1 = d.rect(X0, 145, 400, 80, "Khởi tạo cổng nối tiếp 115200,\nchân PC817 (GPIO27), LED quyền riêng\ntư (GPIO2), điểm chạm (GPIO32)")
+    n1 = d.rect(X0, 145, 400, 80, "Khởi tạo cổng nối tiếp 115200,\nchân PC817 (GPIO4), LED quyền riêng\ntư (GPIO2), điểm chạm (GPIO5)")
     n2 = d.io(X0, 255, 380, 60, "Gửi {\"evt\":\"hello\"} và\ntrạng thái ban đầu")
     d1 = d.dec(X0, 390, 320, 120, "Nhận đủ một dòng\nJSON từ Pi?")
     a0 = d.conn(XL, 390)
@@ -538,7 +538,7 @@ def hinh10():
     n3 = d.rect(X0, 700, 400, 64, "Đổi màu: thêm (đích − hiện tại)\nmod 3 lần chạm nhả 150 ms")
     n4 = d.rect(X0, 815, 400, 80, "Đổi độ sáng: thêm một lần giữ\n0,5 s + |Δ| × 3 s / 99 (đi hết một\nchiều trước nếu ngược chiều)")
     n5 = d.io(X0, 925, 380, 60, "Gửi trạng thái ước tính\n(estimated = true)")
-    np = d.rect(X0, 1070, 440, 104, "Điểm chạm trên đế (GPIO32): hàng\nđợi rảnh thì chạm tay → đóng PC817;\nnhả → chạm ngắn: màu kế tiếp, giữ:\nđổi độ sáng; gửi trạng thái (touch)")
+    np = d.rect(X0, 1070, 440, 104, "Điểm chạm trên đế (GPIO5): hàng\nđợi rảnh thì chạm tay → đóng PC817;\nnhả → chạm ngắn: màu kế tiếp, giữ:\nđổi độ sáng; gửi trạng thái (touch)")
     d5 = d.dec(X0, 1225, 340, 130, "Hàng đợi có bước\nvà đã đến giờ?")
     a1 = d.conn(XL, 1225)
     n6 = d.rect(X0, 1370, 400, 64, "Đóng hoặc nhả PC817 theo thời\ngian của bước (chạm hộ)")

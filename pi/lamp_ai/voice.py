@@ -1,9 +1,8 @@
 """Microphone pipeline.
 
-idle      : Vosk with a small grammar listens for the wake phrase ("lu mi ơi"), optionally
-            followed by an offline command ("lu mi ơi bật đèn").
+idle      : Azure mode sends speech segments for wake detection. Legacy mode uses Vosk.
 listening : after the wake phrase (or the talk button), record one utterance (energy VAD).
-busy      : offline command grammar first; otherwise cloud/offline STT -> brain (chat).
+busy      : Azure mode sends the utterance straight to cloud STT.
 
 Without hardware echo cancellation the mic is ignored while Lumi speaks (half duplex).
 With the ReSpeaker Lite (hardware_aec = true) the wake phrase can interrupt Lumi.
@@ -22,6 +21,7 @@ from collections import deque
 import numpy as np
 
 from . import commands
+from .fan_filter import FanFilter
 from .speech import pick_input, vosk_result
 
 log = logging.getLogger("voice")
@@ -42,6 +42,8 @@ class VoiceService:
         self.brain = brain
         self.vosk = None
         self.model = None
+        self.cloud_wake = None
+        self.fan_filter = FanFilter() if cfg.get("fan_filter", False) else None
         self.wakes: list[str] = list(cfg.get("wake_phrases", []))
         self.wake_grammar = self.cmd_grammar = None
         self.wake_rec = None
@@ -62,6 +64,7 @@ class VoiceService:
         self._wake_seen_at: float | None = None
         self._level_t = 0.0
         self._peak_db = 0.0
+        self._speech_level = 0.0
         self._settle_until = 0.0
         self._voiced_frames = 0
         self.listen_started = 0.0
@@ -152,7 +155,15 @@ class VoiceService:
 
     # ---- capture loop ----------------------------------------------------
     async def _run(self) -> None:
-        await asyncio.to_thread(self._load_vosk)
+        if self.c.get("stt") == "azure":
+            if not self.brain.stt.provider:
+                self._set_status("disabled")
+                return
+            from .azure_wake import AzureWake
+            self.cloud_wake = AzureWake(self)
+            log.info("Azure Speech active for wake and commands")
+        else:
+            await asyncio.to_thread(self._load_vosk)
         failures = 0
         while True:
             sel = await asyncio.to_thread(pick_input, self.c)
@@ -191,7 +202,12 @@ class VoiceService:
         try:
             async with self._wake_lock:
                 await asyncio.to_thread(self._new_wake_rec)
-            self._set_status("ready" if self.wake_rec else "ready_no_wake")
+            if self.cloud_wake:
+                self.cloud_wake.reset()
+            if self.fan_filter:
+                self.fan_filter = FanFilter()
+                self.noise = 300.0
+            self._set_status("ready" if self.wake_rec or self.cloud_wake else "ready_no_wake")
             while True:
                 data = await proc.stdout.readexactly(nbytes)
                 pcm = np.frombuffer(data, dtype=np.int16)
@@ -207,16 +223,23 @@ class VoiceService:
                 await proc.wait()
 
     async def _on_frame(self, pcm: np.ndarray) -> None:
+        if self.fan_filter:
+            pcm = self.fan_filter.process(pcm)
+        speech = not self.fan_filter or self.fan_filter.speech
         rms = float(np.std(pcm, dtype=np.float32))  # exclude DC offset from the noise estimate
         now = time.monotonic()
         if self.state == "idle":
             if self.speaking and not self.c.get("hardware_aec", False):
+                if self.cloud_wake:
+                    self.cloud_wake.reset()
                 return
             if not self.speaking:
                 alpha = 0.02 if rms < self.noise * 1.8 else 0.005
                 self.noise = max(60.0, self.noise + alpha * (min(rms, self.noise * 3) - self.noise))
                 self._idle_audio.append((now, pcm.copy()))
-            if self.wake_rec is not None:
+            if self.cloud_wake:
+                self.cloud_wake.feed(pcm, rms, speech)
+            elif self.wake_rec is not None:
                 listen_started = self.listen_started
                 async with self._wake_lock:
                     result = await asyncio.to_thread(self._decode_wake, pcm.tobytes())
@@ -233,17 +256,30 @@ class VoiceService:
                 self.brain.on_voice_level(self._level_info(db, now))
             if self.voice_started is None:
                 self._pre_roll.append(pcm.copy())
-                self._voiced_frames = self._voiced_frames + 1 if rms > max(self.noise * 2.5, 300) else 0
+                onset = speech and rms > max(self.noise * 2.5, 300)
+                self._voiced_frames = self._voiced_frames + 1 if onset else 0
                 if self._voiced_frames >= 2:
                     self.buf.extend(self._pre_roll)
                     self._pre_roll.clear()
                     self.voice_started = now
+                    self._speech_level = rms
+                    self._voiced_frames = 0
                     self.voice_active = True
                     self.last_voice = now
                     self.brain.on_voice_activity()
             else:
                 self.buf.append(pcm.copy())
-                if rms > max(self.noise * 1.65, 220):
+                continuing = speech and rms > max(self.noise * 1.65, 220)
+                if self.fan_filter:
+                    # Ignore isolated bursts and background gain rising after speech.
+                    # Follow sustained quieter speech without chasing an isolated peak.
+                    continuing = continuing and rms > min(self._speech_level * 0.18, self.noise * 9)
+                    self._voiced_frames = self._voiced_frames + 1 if continuing else 0
+                    continuing = self._voiced_frames >= 3
+                    if continuing:
+                        alpha = 0.28 if rms > self._speech_level else 0.04
+                        self._speech_level += alpha * (rms - self._speech_level)
+                if continuing:
                     self.last_voice = now
                     if not self.voice_active:
                         self.voice_active = True
@@ -381,6 +417,8 @@ class VoiceService:
             return False
         self.brain.stop_speaking()
         self.state = "listening"
+        if self.cloud_wake:
+            self.cloud_wake.reset()
         self._partial_wake = self._stable_wake = ""
         self._wake_seen_at = None
         self._set_wake_preview(False)
@@ -438,7 +476,18 @@ class VoiceService:
                     await self.brain.exec_command(cmd[1], heard=cmd_text)
                     return
             self.brain.on_thinking()
-            text = await self.brain.stt.transcribe(pcm, RATE)
+            started = time.monotonic()
+            try:
+                text = await self.brain.stt.transcribe(pcm, RATE)
+            except Exception as exc:
+                if not self.cloud_wake:
+                    raise
+                self.cloud_wake.failed(exc)
+                await self.brain.say("Mình chưa kết nối được với Azure Speech. Bạn thử lại nhé.", expr="concerned")
+                return
+            if self.cloud_wake:
+                self.cloud_wake.connected()
+                log.info("Azure STT completed in %.2fs", time.monotonic() - started)
             await self.brain.on_heard(text)
         except Exception:
             log.exception("processing utterance failed")

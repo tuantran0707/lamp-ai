@@ -19,8 +19,8 @@
 <text x="420" y="55.25" text-anchor="middle" font-size="15" font-weight="700">BẮT ĐẦU</text>
 <rect x="220.0" y="105.0" width="400" height="80" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
 <text x="420" y="130.25" text-anchor="middle" font-size="15">Khởi tạo cổng nối tiếp 115200,</text>
-<text x="420" y="150.25" text-anchor="middle" font-size="15">chân PC817 (GPIO27), LED quyền riêng</text>
-<text x="420" y="170.25" text-anchor="middle" font-size="15">tư (GPIO2), điểm chạm (GPIO32)</text>
+<text x="420" y="150.25" text-anchor="middle" font-size="15">chân PC817 (GPIO4), LED quyền riêng</text>
+<text x="420" y="170.25" text-anchor="middle" font-size="15">tư (GPIO2), điểm chạm (GPIO5)</text>
 <polygon points="246.0,225.0 610.0,225.0 594.0,285.0 230.0,285.0" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
 <text x="420" y="250.25" text-anchor="middle" font-size="15">Gửi {&quot;evt&quot;:&quot;hello&quot;} và</text>
 <text x="420" y="270.25" text-anchor="middle" font-size="15">trạng thái ban đầu</text>
@@ -47,7 +47,7 @@
 <text x="420" y="920.25" text-anchor="middle" font-size="15">Gửi trạng thái ước tính</text>
 <text x="420" y="940.25" text-anchor="middle" font-size="15">(estimated = true)</text>
 <rect x="200.0" y="1018.0" width="440" height="104" fill="#fff" stroke="#1f2937" stroke-width="1.6"/>
-<text x="420" y="1045.25" text-anchor="middle" font-size="15">Điểm chạm trên đế (GPIO32): hàng</text>
+<text x="420" y="1045.25" text-anchor="middle" font-size="15">Điểm chạm trên đế (GPIO5): hàng</text>
 <text x="420" y="1065.25" text-anchor="middle" font-size="15">đợi rảnh thì chạm tay → đóng PC817;</text>
 <text x="420" y="1085.25" text-anchor="middle" font-size="15">nhả → chạm ngắn: màu kế tiếp, giữ:</text>
 <text x="420" y="1105.25" text-anchor="middle" font-size="15">đổi độ sáng; gửi trạng thái (touch)</text>

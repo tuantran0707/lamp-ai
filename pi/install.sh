@@ -47,7 +47,7 @@ chmod 755 "$APP/hooks/viewer_hook.py" "$APP/electron/start.sh"
 
 step "Python venv + thư viện"
 [ -x "$APP/venv/bin/python" ] || python3 -m venv --system-site-packages "$APP/venv"
-"$APP/venv/bin/pip" install -q --disable-pip-version-check --upgrade aiohttp anthropic pyserial vosk ai-edge-litert piper-tts
+"$APP/venv/bin/pip" install -q --disable-pip-version-check --upgrade aiohttp anthropic pyserial vosk ai-edge-litert piper-tts onnxruntime webrtcvad-wheels==2.0.14.post1
 
 step "Model AI (tư thế, điện thoại, giọng nói tiếng Việt)"
 [ -s "$MODELS/movenet_lightning_int8.tflite" ] || cp "$RUN_HOME/lamp-test/models/movenet_lightning_int8.tflite" "$MODELS/" 2>/dev/null || true
@@ -62,6 +62,13 @@ if ! printf '%s  %s\n' "$PHONE_MODEL_SHA256" "$PHONE_MODEL" | sha256sum --check 
     -o "$PHONE_MODEL.part"
   printf '%s  %s\n' "$PHONE_MODEL_SHA256" "$PHONE_MODEL.part" | sha256sum --check --status
   mv -f "$PHONE_MODEL.part" "$PHONE_MODEL"
+fi
+YOLO_MODEL="$MODELS/yolo11n.onnx"
+YOLO_SHA256=634279b40c07c6391472c51ad45b81ebc48706a9a1fe72dd3396322acd0c053b
+if ! printf '%s  %s\n' "$YOLO_SHA256" "$YOLO_MODEL" | sha256sum --check --status; then
+  curl -fL --retry 3 https://github.com/ultralytics/assets/releases/download/v8.3.0/yolo11n.onnx -o "$YOLO_MODEL.part"
+  printf '%s  %s\n' "$YOLO_SHA256" "$YOLO_MODEL.part" | sha256sum --check --status
+  mv -f "$YOLO_MODEL.part" "$YOLO_MODEL"
 fi
 if [ ! -d "$MODELS/vosk-model-small-vn-0.4" ]; then
   dl "https://alphacephei.com/vosk/models/vosk-model-small-vn-0.4.zip" "$MODELS/vosk-vn.zip"

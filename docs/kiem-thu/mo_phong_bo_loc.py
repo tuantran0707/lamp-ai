@@ -47,7 +47,7 @@ def khung(cui_dau: bool, rng: random.Random) -> list[list[float]]:
 def chay(kich_ban: list[tuple[float, bool]], cau_hinh: int, p: float, rng: random.Random):
     """Trả về danh sách thời điểm Lumi nhắc tư thế (tính từ đầu kịch bản)."""
     base = compute_metrics(khung(False, random.Random(0)), FW, FH)
-    eng = RuleEngine({"posture_bad_seconds": cau_hinh, "alert_gap_s": 60, "posture_cooldown_s": 300},
+    eng = RuleEngine({"posture_bad_seconds": cau_hinh, "alert_gap_s": 60},
                      baseline={k: base[k] for k in ("eye_dist", "head_height", "head_tilt", "shoulder_tilt", "shoulder_w")})
     eng.set_study(True, 0.0)
     t, nhac = 0.0, []

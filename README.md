@@ -13,8 +13,8 @@ Trang phụ huynh chạy riêng bằng Next.js. Xem [hướng dẫn triển khai
 | Khuôn mặt robot + điều khiển đèn trên màn hình 5" (Electron) | ✅ | 8 biểu cảm |
 | Trang phụ huynh: trạng thái thiết bị, điều khiển đèn, Pomodoro, thống kê và cài đặt | ✅ | `parent-web/` trên máy chủ riêng |
 | Trò chuyện với Claude, có tính cách, hồ sơ bé, trí nhớ dài hạn | ✅ | Cần `ANTHROPIC_API_KEY` |
-| Gọi "Lu mi ơi" + lệnh offline ("bật đèn", "tăng sáng"…) | ✅ | Cần micro (ReSpeaker Lite) |
-| Giọng đọc tiếng Việt tự nhiên + nhận dạng giọng nói cloud | ✅ | Cần `AZURE_SPEECH_KEY`, nếu không có thì dùng espeak/Vosk offline |
+| Gọi "Lumi ơi" và nhận lệnh bằng Azure Speech | ✅ | Cần micro, Internet và `AZURE_SPEECH_KEY` |
+| Giọng đọc tiếng Việt | ✅ | Azure hoặc giọng đọc cục bộ |
 | Điều khiển đèn qua ESP32 (2 phương án phần cứng) | ✅ | Chạy giả lập khi chưa nối ESP32 |
 
 ## Cấu trúc
@@ -68,7 +68,11 @@ Muốn cập nhật code thì chạy lại `sudo ./install.sh`. Cấu hình, kh�
 - Chạm vào khuôn mặt: Lumi cười. Chạm khi Lumi đang nói: Lumi dừng nói.
 - Chip "Bố mẹ đang xem" hiện lên khi có người xem camera, để minh bạch với bé.
 
-**Lệnh giọng nói offline** (sau "Lu mi ơi"): bật đèn · tắt đèn · tăng sáng · giảm sáng · sáng nhất · ánh sáng vàng / trắng / trung tính · bắt đầu học · kết thúc học · mấy giờ rồi · dừng lại · ghi nhớ tư thế.
+Với `[voice]` và `stt = "azure"`, Pi lọc tiếng nói bằng WebRTC VAD rồi gửi từng đoạn âm thanh lên Azure Speech để kiểm tra câu gọi. Hội thoại gần đèn có thể được gửi ngay cả khi bạn chưa gọi Lumi và có thể phát sinh phí. Cả câu gọi và nút nói chuyện đều cần mạng. Khi mất kết nối, Lumi không chuyển sang Vosk. Cài đặt cũ giữ nguyên tệp `/etc/lamp-ai/lamp-ai.toml` khi cập nhật.
+
+Trong mục `[voice]`, `fan_filter = true` bật bộ lọc thông cao 160 Hz và giảm nhiễu thích ứng trên Pi cho cả câu gọi và nút nói chuyện. Bộ lọc ước lượng nền trong khoảng 4 giây gần nhất và thêm 30 ms trễ xử lý theo khung. Để so sánh với âm thanh gốc, đặt `fan_filter = false` rồi chạy `sudo systemctl restart lamp-brain`.
+
+**Lệnh giọng nói** (sau "Lumi ơi") gồm bật đèn · tắt đèn · tăng sáng · giảm sáng · sáng nhất · ánh sáng vàng / trắng / trung tính · bắt đầu học · kết thúc học · mấy giờ rồi · dừng lại · ghi nhớ tư thế.
 
 Câu nói tự do sẽ được gửi tới Claude. Claude cũng điều khiển được đèn khi bé nói kiểu "tối quá", "chói mắt quá".
 

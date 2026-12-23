@@ -19,13 +19,14 @@ url = ""                          # public HTTPS origin of parent-web, or set LU
 # ---------------- camera + stream ----------------
 [camera]
 width = 1280
-height = 960                       # 4:3 uses the whole IMX219 sensor (16:9 cut 25 % of the height)
+height = 720
+scaler_crop = [0, 0, 3280, 1846]  # IMX219 native pixels: keep the top, trim the desk
 fps = 25
 hflip = false                     # camera in the 3D-printed base is mounted socket-up: set both true
 vflip = false
 sensor_output_size = [1640, 1232] # IMX219 full field of view (binned)
-lores_width = 384                 # AI stream, same 4:3 aspect as main
-lores_height = 288
+lores_width = 384                 # AI stream, same 16:9 aspect as main
+lores_height = 216
 
 [encoder]
 bitrate = 2500000
@@ -40,7 +41,8 @@ ffmpeg = "ffmpeg"
 [vision]
 enabled = true
 pose_model = "/opt/lamp-ai/models/movenet_lightning_int8.tflite"
-detector_model = "/opt/lamp-ai/models/efficientdet_lite0_int8.tflite"
+detector_model = "/opt/lamp-ai/models/yolo11n.onnx"
+detector_fallback = "/opt/lamp-ai/models/efficientdet_lite0_int8.tflite"
 pose_fps = 4
 detector_interval_s = 2.0
 threads = 2
@@ -52,14 +54,12 @@ report_url = "http://127.0.0.1:8080/api/internal/vision"
 calibrate_seconds = 5
 calibrate_on_study_start = true
 posture_bad_seconds = 20          # bad posture must last this long before a reminder
-posture_cooldown_s = 300          # same reminder at most every 5 min
-alert_gap_s = 60                  # at least 60 s between any two reminders
+alert_gap_s = 60                  # shared gap for posture and phone reminders, including repeats
 too_close_ratio = 1.25            # apparent face size compared with calibration
 head_down_ratio = 0.70
 head_tilt_deg = 12
 shoulder_tilt_deg = 9
 phone_seconds = 10
-phone_cooldown_s = 180
 absent_seconds = 60
 break_after_min = 45
 break_repeat_min = 10
@@ -81,6 +81,7 @@ study_light_on_start = true       # switch to the study light when a study sessi
 
 # ---------------- voice ----------------
 [voice]
+fan_filter = true                 # 160 Hz high-pass and adaptive noise suppression
 enabled = true
 input_device = "auto"             # auto picks ReSpeaker if present
 output_device = "auto"            # auto: ReSpeaker > 3.5mm jack > default
@@ -90,10 +91,10 @@ wake_phrases = ["lu mi ơi"]               # only "Lumi ơi" may open the mic
 wake_min_conf = 0.8              # weakest wake word must reach this
 command_min_conf = 0.75
 listen_timeout_s = 6
-end_silence_s = 1.0               # pause that ends a sentence once the child has said a few words
-end_silence_short_s = 1.6         # longer pause allowed right after the first word or two (thinking)
+end_silence_s = 0.7               # pause after a sentence
+end_silence_short_s = 1.1         # longer pause after the first word or two
 max_utterance_s = 12
-stt = "auto"                      # auto (Azure if key, else Vosk offline) | azure | vosk
+stt = "azure"                     # Azure for wake and commands. Requires AZURE_SPEECH_KEY.
 tts = "auto"                      # auto: Azure > Piper > espeak | gemini: requires LUMI_GEMINI_TTS_KEY, falls back to Piper
 gemini_tts_model = "gemini-3.8-flash-lite-tts"
 gemini_voice_male = "Charon"

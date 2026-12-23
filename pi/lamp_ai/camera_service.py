@@ -199,6 +199,8 @@ def configure_camera(picam2: Picamera2, cam: dict) -> tuple[int, tuple[int, int]
         kwargs.pop("sensor", None)
         config = picam2.create_video_configuration(**kwargs)
     picam2.configure(config)
+    if cam.get("scaler_crop"):
+        picam2.set_controls({"ScalerCrop": tuple(cam["scaler_crop"])})
     return fps, lores
 
 
@@ -225,6 +227,8 @@ def main() -> None:
     faulthandler.register(signal.SIGUSR1, all_threads=True)  # `kill -USR1 <pid>`: thread stacks -> journal
 
     picam2.start_recording(encoder, FileOutput(sink))
+    if section(cfg, "camera").get("scaler_crop"):
+        log.info("Active sensor crop: %s", picam2.capture_metadata().get("ScalerCrop"))
     log.info("streaming %sx%s@%sfps -> %s", *picam2.camera_configuration()["main"]["size"], fps, sink.url)
 
     vision = None

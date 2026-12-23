@@ -1,7 +1,8 @@
-# Firmware ESP32: điều khiển đèn APEX-01
+# Firmware ESP32-S3: điều khiển đèn APEX-01
 
 Nạp bằng **Arduino IDE**:
-- Board: **ESP32 Dev Module** (Arduino-ESP32 **core 3.x**).
+- Board: **ESP32S3 Dev Module** (Arduino-ESP32 **core 3.x**).
+- Với ESP32-S3 Super Mini dùng cổng USB trực tiếp, chọn **USB Mode → Hardware CDC and JTAG**, **USB CDC On Boot → Enabled** và **Flash Size → 4MB** cho bản flash 4 MB.
 - Thư viện: **ArduinoJson 7.x** (cài từ Library Manager).
 - Mở `lamp_controller/lamp_controller.ino`, chọn phương án trong `config.h`, rồi bấm Upload.
 
@@ -23,9 +24,9 @@ LED ở `PIN_LED_WATCH` (GPIO2) sáng khi phụ huynh đang xem camera. Đây l�
 ESP32 thay mạch cảm ứng gốc: tự đọc lò xo cảm ứng và tự điều khiển LED.
 
 ```
-Lò xo cảm ứng ──(dây ngắn < 15cm)── GPIO4 (T0)
-GPIO25 ──[100Ω]── Gate MOSFET #1 (AO3400/IRLZ44N) ── Drain → (-) dải LED vàng
-GPIO26 ──[100Ω]── Gate MOSFET #2                    ── Drain → (-) dải LED trắng
+Lò xo cảm ứng ──(dây ngắn < 15cm)── GPIO4 (T4)
+GPIO6 ──[100Ω]── Gate MOSFET #1 (AO3400/IRLZ44N) ── Drain → (-) dải LED vàng
+GPIO7 ──[100Ω]── Gate MOSFET #2                    ── Drain → (-) dải LED trắng
 Gate ──[10kΩ]── GND (giữ tắt khi ESP32 khởi động);  Source MOSFET → GND chung
 (+) dải LED → nguồn LED của đèn (giữ nguyên mạch dòng/điện trở hạn dòng gốc)
 ```
@@ -46,7 +47,7 @@ ESP32 "chạm hộ" vào vùng cảm ứng, giống như ngón tay.
 
 ```
 Cách 0 (cho đèn 220V, không mở đèn): miếng đồng dán ngoài + PC817
-  GPIO27 ──[330Ω]── PC817 chân 1 ;  PC817 chân 2 ── GND ESP32 ;  GPIO27 ──[10k]── GND
+  GPIO4 ──[330Ω]── PC817 chân 1 ;  PC817 chân 2 ── GND ESP32 ;  GPIO4 ──[10k]── GND
   Miếng băng keo đồng (khoảng 1.5x1.5cm, dán đúng chỗ biểu tượng cảm ứng)
      ── dây ngắn ── PC817 chân 4 (C) ;  PC817 chân 3 (E) ── GND ESP32
   Không cần tụ: lớp vỏ nhựa chính là tụ. Cắm ESP32 vào Pi trước, rồi mới cắm điện đèn.
@@ -57,11 +58,11 @@ Với đèn chạy nguồn thấp (USB hoặc adapter) có thể nối thẳng v
 
 ```
 Cách 1: PhotoMOS TLP222A / AQY212 (hoặc PC817)
-  GPIO27 ──[330Ω]── LED(+) ;  LED(−) ── GND ESP32 ;  GPIO27 ──[10k]── GND
+  GPIO4 ──[330Ω]── LED(+) ;  LED(−) ── GND ESP32 ;  GPIO4 ──[10k]── GND
   Lò xo ──[220pF..1nF]── chân ra 1 ;  chân ra 2 ── GND của đèn
 Cách 2: MOSFET 2N7002 (cần chung GND với đèn)
-  GPIO27 ── Gate (+10k xuống GND) ; Drain ──[tụ]── Lò xo ; Source ── GND
-Cách 3 (test nhanh, không cần linh kiện, cần chung GND): GPIO27 ──[tụ]── Lò xo
+  GPIO4 ── Gate (+10k xuống GND) ; Drain ──[tụ]── Lò xo ; Source ── GND
+Cách 3 (test nhanh, không cần linh kiện, cần chung GND): GPIO4 ──[tụ]── Lò xo
   đặt SIM_OPEN_DRAIN true trong config.h
 ```
 
@@ -71,10 +72,10 @@ Cách 3 (test nhanh, không cần linh kiện, cần chung GND): GPIO27 ──[t
 - `{"cmd":"set","mode":"cool"}` và `{"cmd":"set","bright":30}`: thử lệnh thật.
 - `{"cmd":"assume","power":true,"bright":100,"mode":"warm","next_up":false}`: báo lại trạng thái thật khi bé đã tự chạm vào đèn.
 
-**Điểm chạm trên đế in 3D** (`PIN_PAD`, mặc định GPIO32): trong đế 3D, bo mạch đèn nằm bên trong nên lò xo gốc bị che. Dán mô-đun TTP223 dưới lõm chạm trên nóc đế:
+**Điểm chạm trên đế in 3D** (`PIN_PAD`, mặc định GPIO5): trong đế 3D, bo mạch đèn nằm bên trong nên lò xo gốc bị che. Dán mô-đun TTP223 dưới lõm chạm trên nóc đế:
 
 ```
-TTP223: VCC ── 3V3 ESP32 ;  GND ── GND ESP32 ;  OUT ── GPIO32
+TTP223: VCC ── 3V3 ESP32 ;  GND ── GND ESP32 ;  OUT ── GPIO5
 ```
 
 Khi hàng đợi lệnh rảnh, ESP32 đóng PC817 suốt lúc ngón tay chạm, đèn phản ứng như được chạm trực tiếp. Khi nhả tay, ESP32 cập nhật trạng thái ước tính (chạm ngắn hơn `SIM_HOLD_DETECT_MS`: màu kế tiếp; giữ lâu hơn: đổi độ sáng) và gửi trạng thái với `"src":"touch"`. Chạm trong lúc đang chạy lệnh từ Pi bị bỏ qua. Mô-đun kích mức thấp thì đặt `PAD_ACTIVE_HIGH false`; không dùng thì đặt `PIN_PAD -1`.

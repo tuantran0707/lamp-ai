@@ -30,9 +30,9 @@ from .store import DEFAULT_PROFILE, PROFILE_LABELS
 
 log = logging.getLogger("web")
 LOCAL = {"127.0.0.1", "::1", "localhost"}
-EDITABLE_RULES = ("posture_bad_seconds", "posture_cooldown_s", "alert_gap_s", "too_close_ratio",
+EDITABLE_RULES = ("posture_bad_seconds", "alert_gap_s", "too_close_ratio",
                   "head_down_ratio", "head_tilt_deg", "shoulder_tilt_deg", "phone_seconds",
-                  "phone_cooldown_s", "absent_seconds", "break_after_min", "praise_after_min",
+                  "absent_seconds", "break_after_min", "praise_after_min",
                   "dark_luma", "calibrate_on_study_start", "break_repeat_min", "praise_cooldown_min",
                   "dark_seconds", "dark_cooldown_min", "greet_after_absent_min")
 SESSION_COOKIE = "lumi_session"

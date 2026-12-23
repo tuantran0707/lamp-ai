@@ -23,14 +23,12 @@ DEFAULT_RULES = {
     "calibrate_seconds": 5,
     "calibrate_on_study_start": True,
     "posture_bad_seconds": 20,
-    "posture_cooldown_s": 300,
     "alert_gap_s": 60,
     "too_close_ratio": 1.25,
     "head_down_ratio": 0.70,
     "head_tilt_deg": 12,
     "shoulder_tilt_deg": 9,
     "phone_seconds": 10,
-    "phone_cooldown_s": 180,
     "absent_seconds": 60,
     "break_after_min": 45,
     "break_repeat_min": 10,
@@ -262,14 +260,12 @@ class RuleEngine:
             if phone_on:
                 st["phone_s"] += dt
             can_alert = t - self.last_any_alert >= c["alert_gap_s"]
-            if (phone_on and can_alert and self.phone.duration(t) >= c["phone_seconds"]
-                    and self._cooled("phone", t, c["phone_cooldown_s"])):
+            if phone_on and can_alert and self.phone.duration(t) >= c["phone_seconds"]:
                 ev.append(self._alert("phone", t))
                 can_alert = False
             if can_alert:
                 for k in sorted(active, key=ALERT_PRIORITY.index):
-                    if (self.flags[k].duration(t) >= c["posture_bad_seconds"]
-                            and self._cooled(k, t, c["posture_cooldown_s"])):
+                    if self.flags[k].duration(t) >= c["posture_bad_seconds"]:
                         data = {"type": k, "side": self.side} if k == "shoulder_tilt" and self.side else {"type": k}
                         ev.append(self._alert(k, t, kind="posture", data=data))
                         can_alert = False

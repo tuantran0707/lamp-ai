@@ -547,6 +547,11 @@ class STT:
         self.region = os.environ.get("AZURE_SPEECH_REGION", "southeastasia")
         self.get_vosk = vosk_model_getter
         want = cfg.get("stt", "auto")
+        self.azure_only = want == "azure"
+        if self.azure_only and not self.key:
+            log.error("Azure Speech requires AZURE_SPEECH_KEY")
+            self.provider = None
+            return
         if want in ("auto", "azure") and self.key:
             self.provider = "azure"
         else:
@@ -560,7 +565,11 @@ class STT:
                 if text:
                     return text
             except Exception as e:
+                if self.azure_only:
+                    raise
                 log.warning("Azure STT failed (%s), trying Vosk", e)
+            if self.azure_only:
+                return ""
         if self.get_vosk() is not None:
             return await asyncio.to_thread(self._vosk, pcm, rate)
         return ""

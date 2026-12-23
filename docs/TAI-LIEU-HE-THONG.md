@@ -27,7 +27,7 @@ LUMI LAMPS 2.0 là đèn học có “người bạn” tên **Lumi**. Camera nh
 | Chức năng | Mô tả ngắn | Nguồn dữ liệu |
 |---|---|---|
 | Nhắc tư thế | Ngồi quá gần, cúi đầu, nghiêng đầu, lệch vai, chống cằm kéo dài ≥ 20 s | Camera, mô hình MoveNet |
-| Nhắc điện thoại | Cầm điện thoại trên tay hoặc giơ gần mặt ≥ 10 s trong giờ học | Camera, mô hình EfficientDet-Lite0 |
+| Nhắc điện thoại | Cầm điện thoại trên tay hoặc giơ gần mặt đủ thời gian đã cài trong giờ học | Camera, YOLO11n |
 | Quản lý giờ học | Pomodoro 15/5, 25/5 hoặc 40/10 phút, 1–4 vòng. Lưu thời khóa biểu hằng tuần và trả lời khi được hỏi | Camera (có mặt / vắng mặt) |
 | Đèn học | Ánh sáng khuyến nghị khi học: màu trung tính, độ sáng 60% (phụ huynh đổi được); bật bằng lệnh “đèn học”, nút “Đèn học” trên màn hình, khi bật đèn từ trạng thái tắt và (tùy chọn, mặc định bật) khi bắt đầu giờ học | Cấu hình `[lamp]` |
 | Tự chỉnh ánh sáng | Có người, bàn tối kéo dài ≥ 20 s thì tăng sáng đèn (ít nhất 70%); nếu đèn đang tắt thì bật lên với màu của đèn học (mục 7.6) | Hiện dùng độ sáng trung bình của ảnh camera; phần cứng có BH1750 GY-302 nhưng mã nguồn chưa đọc cảm biến |
@@ -157,15 +157,15 @@ Màn hình cảm ứng điện dung 5 inch LCDwiki MPI5001 (5inch HDMI Display-B
 | **B – Chạm hộ** (`DRIVER_TOUCHSIM`, mặc định) | Mô-đun opto PC817 (3–5 V) đóng mạch thay ngón tay ở vùng cảm ứng của đèn (cách đấu cụ thể: đang chờ xác nhận lắp đặt thực tế); ESP32 đóng mạch trong 150 ms (chạm) hoặc lâu hơn (giữ) | Không sửa mạch đèn, giữ nguyên bảo hành | Pi chỉ **ước tính** trạng thái đèn (không đọc được trạng thái thật); thời gian tăng sáng phải đo trên đèn thật (đã đo ngày 06/12/2026) |
 | **A – Điều khiển trực tiếp** (`DRIVER_PWM`) | Thay mạch đèn: 2 MOSFET mức logic (AO3400 / IRLZ44N) điều khiển dải LED ấm và dải LED lạnh bằng PWM 20 kHz | Biết chính xác độ sáng, đổi màu mượt | Phải mở đèn, hàn mạch |
 
-Chân ESP32:
+Chân ESP32-S3:
 
 | Chân | Phương án | Nối tới |
 |---|---|---|
-| GPIO27 | B | Ngõ vào mô-đun PC817 (`PIN_SIM`; đang chờ xác nhận lắp đặt thực tế) |
-| GPIO2 | A, B | LED báo “bố mẹ đang xem” (LED trên bo) |
-| GPIO25, GPIO26 | A | Cực G của MOSFET dải LED ấm, dải LED lạnh |
-| GPIO4 (T0) | A | Lò xo cảm ứng (đọc chạm tay của người dùng) |
-| GPIO32 | B | Chân OUT của mô-đun chạm TTP223 dưới lõm chạm trên nóc đế (VCC 3,3 V, GND) |
+| GPIO4 | B | Ngõ vào mô-đun PC817 (`PIN_SIM`; đang chờ xác nhận lắp đặt thực tế) |
+| GPIO2 | A, B | LED báo “bố mẹ đang xem” (LED ngoài nếu cần) |
+| GPIO6, GPIO7 | A | Cực G của MOSFET dải LED ấm, dải LED lạnh |
+| GPIO4 (T4) | A | Lò xo cảm ứng (đọc chạm tay của người dùng) |
+| GPIO5 | B | Chân OUT của mô-đun chạm TTP223 dưới lõm chạm trên nóc đế (VCC 3,3 V, GND) |
 
 Thông số của phương án B trong `config.h` (thời gian tăng sáng đo trên đèn APE-01LED ngày 06/12/2026):
 
@@ -178,7 +178,7 @@ Thông số của phương án B trong `config.h` (thời gian tăng sáng đo t
 | `SIM_FIRST_HOLD_UP` | `false` | Lần giữ đầu tiên sau khi bật nguồn làm tối đi |
 | `SIM_BOOT_POWER`, `SIM_BOOT_BRIGHT` | `false`, 60 | Khi ESP32 khởi động, coi như đèn đang tắt, độ sáng nhớ 60% |
 
-Trong đế in 3D, bo mạch gốc của đèn nằm bên trong đế. Phương án dự kiến là nối đầu ra PC817 vào lò xo cảm ứng trên bo (biến thể 1 trong `config.h`, dùng được vì đèn chạy 12 V) **(đang chờ xác nhận lắp đặt thực tế)**; ảnh đấu nối thật sẽ được bổ sung khi lắp xong. Người dùng chạm vào **điểm chạm trên nóc đế** (mô-đun TTP223, `PIN_PAD` = GPIO32): khi hàng đợi lệnh đang rảnh, ESP32 đóng PC817 suốt lúc ngón tay chạm, nên đèn phản ứng như được chạm trực tiếp; khi nhả tay, ESP32 cập nhật trạng thái ước tính theo đúng quy tắc của đèn (chạm ngắn: màu kế tiếp; giữ: đổi độ sáng) và gửi trạng thái với `src = touch` cho Pi. Nhờ vậy chạm tay không làm lệch trạng thái ước tính.
+Trong đế in 3D, bo mạch gốc của đèn nằm bên trong đế. Phương án dự kiến là nối đầu ra PC817 vào lò xo cảm ứng trên bo (biến thể 1 trong `config.h`, dùng được vì đèn chạy 12 V) **(đang chờ xác nhận lắp đặt thực tế)**; ảnh đấu nối thật sẽ được bổ sung khi lắp xong. Người dùng chạm vào **điểm chạm trên nóc đế** (mô-đun TTP223, `PIN_PAD` = GPIO5): khi hàng đợi lệnh đang rảnh, ESP32 đóng PC817 suốt lúc ngón tay chạm, nên đèn phản ứng như được chạm trực tiếp; khi nhả tay, ESP32 cập nhật trạng thái ước tính theo đúng quy tắc của đèn (chạm ngắn: màu kế tiếp; giữ: đổi độ sáng) và gửi trạng thái với `src = touch` cho Pi. Nhờ vậy chạm tay không làm lệch trạng thái ước tính.
 
 ### 3.6. Nguồn và tản nhiệt
 
@@ -321,7 +321,7 @@ Toàn bộ linh kiện đặt trong một đế đèn in 3D bằng nhựa PETG t
 | `asyncio`, `aiohttp` | Chạy nhiều việc cùng lúc; máy chủ web, WebSocket |
 | `picamera2` | Đọc camera, mã hóa H.264 phần cứng |
 | `numpy` | Xử lý ảnh (đổi YUV → RGB, thu nhỏ); xử lý âm thanh giọng đọc (lọc, nén biên độ) và ghép sách nói |
-| `ai-edge-litert` (LiteRT, trước đây là TensorFlow Lite) | Chạy mô hình MoveNet và EfficientDet-Lite0 |
+| `ai-edge-litert` (LiteRT, trước đây là TensorFlow Lite) | Chạy MoveNet và mô hình dự phòng EfficientDet-Lite0 |
 | `vosk` | Nhận dạng giọng nói tiếng Việt không cần Internet |
 | `piper-tts` | Đọc tiếng Việt và tiếng Anh bằng giọng mạng nơ-ron, không cần Internet |
 | `anthropic` | Gọi Claude API (tùy chọn) |
@@ -353,7 +353,7 @@ C++ trên nền Arduino (`esp32/lamp_controller/lamp_controller.ino`, `config.h`
 | Mô hình | Nhiệm vụ | Đầu vào | Chạy ở đâu |
 |---|---|---|---|
 | MoveNet SinglePose Lightning (int8) | Tìm 17 điểm mốc cơ thể (mũi, mắt, tai, vai, khuỷu, cổ tay…) | Ảnh 192×192 | Pi, 8 lần/giây |
-| EfficientDet-Lite0 (int8, bộ dữ liệu COCO) | Phát hiện vật thể; chỉ giữ lớp “cell phone” | Ảnh 320×320 | Pi, 1 lần/giây |
+| YOLO11n (COCO, ONNX Runtime), dự phòng EfficientDet-Lite0 | Tìm điện thoại gần tay hoặc mặt | Ảnh 320×320 | Pi, 2 giây/lần |
 | Vosk `vosk-model-small-vn-0.4` | Nhận dạng tiếng Việt: từ đánh thức, lệnh, câu nói | Âm thanh 16 kHz | Pi |
 | Piper `vi_VN-vais1000-medium` | Đọc tiếng Việt (câu nhắc, trò chuyện, sách nói) | Văn bản | Pi |
 | Piper `en_US-lessac-medium` | Đọc từ tiếng Anh trong thẻ từ vựng, trò chơi và các từ tiếng Anh trong truyện (đọc chậm hơn, tốc độ 85%); không có thì dùng `espeak-ng` giọng `en-us` | Văn bản | Pi |
@@ -377,7 +377,7 @@ lamp-ai/
 ├── pi/
 │   ├── lamp_ai/
 │   │   ├── camera_service.py   # dịch vụ lamp-camera: camera, H.264 → ffmpeg → RTSP, watchdog
-│   │   ├── vision.py           # MoveNet + EfficientDet trên luồng phụ, gửi kết quả cho bộ não
+│   │   ├── vision.py           # MoveNet + YOLO11n trên luồng phụ, gửi kết quả cho bộ não
 │   │   ├── posture.py          # tính đặc trưng tư thế, so với tư thế chuẩn, phát hiện dùng điện thoại
 │   │   ├── rules.py            # bộ luật: làm mượt, đếm thời gian, chống nhắc dồn, thống kê
 │   │   ├── brain.py            # điều phối: sự kiện → lời nói, biểu cảm, đèn; khởi động web
@@ -534,7 +534,7 @@ Trang LAN cũ và các API `/api/parent/*` chỉ dùng khi bật chế độ tư
 
 1. Lấy một khung ảnh nhỏ, tính **độ sáng trung bình** (để biết bàn có tối không).
 2. Thu nhỏ ảnh về 192×192 (giữ tỉ lệ, phần thừa tô đen) rồi đưa vào **MoveNet**. MoveNet trả về 17 điểm mốc, mỗi điểm có toạ độ x, y và **độ tin cậy** từ 0 đến 1.
-3. Cứ 2 giây một lần, chạy thêm **EfficientDet** để tìm điện thoại (`detector_interval_s = 2.0`). Giữ khung có điểm ≥ 0,25; khung yếu chỉ được tính khi nằm trên mặt hoặc sát cổ tay (mục 7.5).
+3. Cứ 2 giây một lần, chạy **YOLO11n** trên vùng khuôn mặt và tay để tìm điện thoại (dùng toàn khung khi vùng này quá rộng). Nếu không nạp được mô hình chính, Pi dùng EfficientDet-Lite0 dự phòng (`detector_interval_s = 2.0`). Giữ khung có điểm ≥ 0,25; khung yếu chỉ được tính khi nằm trên mặt hoặc sát cổ tay (mục 7.5).
 4. Gửi các con số cho bộ não, rồi chờ cho đủ 1/8 giây.
 
 **Liên hệ Toán.** Toạ độ điểm mốc được chuẩn hoá về khoảng 0..1 (chia cho chiều rộng, chiều cao ảnh), nên kết quả không phụ thuộc kích thước ảnh.
@@ -620,14 +620,14 @@ Nếu học sinh ngồi sai liên tục từ lúc v = 0 thì v(t) = 1 − e^(−
 | Có mặt | 1,5 s | 1,37 s | – | – |
 | Bàn tối | 4 s | 3,67 s | 20 s | ≈ 23,7 s |
 
-**Chống nhắc dồn.** Hai lần nhắc bất kỳ cách nhau ít nhất 60 s; cùng một loại tư thế cách nhau ít nhất 300 s; điện thoại 180 s. Nhắc điện thoại được ưu tiên trước nhắc tư thế.
+**Chống nhắc dồn.** Nhắc tư thế và điện thoại dùng chung khoảng cách tối thiểu do phụ huynh đặt (`alert_gap_s`), kể cả khi nhắc lại cùng một lỗi. Nếu cả hai cùng đủ điều kiện, Lumi ưu tiên nhắc điện thoại.
 
 <!-- giai-thich:posture -->
 **Giải thích cho học sinh.** Lumi không nhắc ngay khi thấy bạn nghiêng đầu một chút, vì như vậy rất phiền. Lumi làm ba bước:
 
 1. **Làm mượt**: chỉ khi bạn ngồi sai khoảng 1,4 giây liền thì cờ “sai tư thế” mới bật. Ngồi sai 1 giây rồi ngồi lại ngay thì v chỉ lên đến 1 − e^(−1/1,5) ≈ 0,49, chưa tới 0,6.
 2. **Đếm thời gian**: từ lúc cờ bật, nếu bạn vẫn ngồi sai thêm 20 giây thì mới nhắc. Ngồi đúng lại thì bộ đếm về 0.
-3. **Không nhắc dồn**: đã nhắc rồi thì ít nhất 1 phút sau mới nhắc tiếp, và cùng một lỗi thì 5 phút sau mới nhắc lại.
+3. **Không nhắc dồn.** Nếu phụ huynh chọn 10 giây, Lumi đợi ít nhất 10 giây sau lời nhắc trước khi nhắc tiếp về tư thế hoặc điện thoại.
 
 **Liên hệ Vật lý.** Công thức làm mượt giống hệt cách **tụ điện nạp điện** qua điện trở: điện áp tụ tăng theo 1 − e^(−t/RC). Hằng số thời gian τ đóng vai trò RC: τ càng lớn, cờ bật càng chậm nhưng càng ít báo nhầm.
 
@@ -889,7 +889,7 @@ Xem chi phí thực tế, nạp thêm tiền và đặt giới hạn chi tiêu t
 - Đổi màu, bật, tắt: theo đo đạc ngày 06/12/2026, mỗi lần chạm đèn đi theo vòng 4 trạng thái **tắt → trắng → vàng → trung tính → tắt** (`SIM_CYCLE` trong `config.h`). Gọi vị trí trong vòng là 0 (tắt), 1 (trắng), 2 (vàng), 3 (trung tính); số lần chạm = (vị trí đích − vị trí hiện tại) mod 4. Lệnh “bật” không nêu màu đưa đèn tới trạng thái đầu tiên sau “tắt” (trắng); bộ não thường gửi kèm màu của đèn học nên đèn đi tiếp tới trung tính.
 - Đổi độ sáng: giữ `0,5 s + |Δ| × 3,3 s / 99` (Δ là số phần trăm cần đổi; 0,5 s là thời gian đèn chờ trước khi đổi độ sáng, 3,3 s là thời gian đi từ tối nhất đến sáng nhất). Chiều tăng/giảm đảo sau mỗi lần giữ; lần giữ đầu tiên sau khi bật nguồn làm tối đi. Nếu chiều hiện tại ngược với chiều cần đổi, ESP32 giữ đi hết một chiều trước (0,5 + 3,3 + 0,3 s) để đèn đảo chiều.
 - Các bước chạm/giữ được xếp vào **hàng đợi** (tối đa 24 bước) và thực hiện tuần tự, không chặn việc đọc lệnh mới. Trong lúc còn bước trong hàng đợi, thông điệp trạng thái có `"busy": true`; khi bước cuối xong, ESP32 gửi trạng thái với `src = done` để Pi gửi lệnh tiếp theo (mục 4).
-- Chạm tay trên điểm chạm của đế (GPIO32) được chuyển thẳng tới đèn khi hàng đợi rảnh; khi nhả tay, trạng thái ước tính được cập nhật theo cùng vòng chạm (chạm dưới 0,5 s: trạng thái kế tiếp; giữ lâu hơn: đổi độ sáng theo thời gian giữ) và gửi cho Pi.
+- Chạm tay trên điểm chạm của đế (GPIO5) được chuyển thẳng tới đèn khi hàng đợi rảnh; khi nhả tay, trạng thái ước tính được cập nhật theo cùng vòng chạm (chạm dưới 0,5 s: trạng thái kế tiếp; giữ lâu hơn: đổi độ sáng theo thời gian giữ) và gửi cho Pi.
 
 <!-- giai-thich:esp32 -->
 **Giải thích cho học sinh.** ESP32 giống một bạn được dặn “chạm vào đèn 2 lần để chuyển sang màu vàng”. Bạn ấy không nhìn thấy đèn, chỉ nhớ đã chạm bao nhiêu lần. Vì thế mọi lần chạm tay của người dùng đều đi qua điểm chạm trên nóc đế: ESP32 “chạm hộ” vào đèn và tự đếm, nên vẫn nhớ đúng. Nếu trạng thái vẫn lệch (ví dụ mất điện giữa chừng), gửi lệnh `assume` qua cổng nối tiếp để báo trạng thái thật cho ESP32.
@@ -958,7 +958,7 @@ cd lamp-ai/pi
 sudo PARENT_PASSWORD=<mật-khẩu> ./install.sh
 ```
 
-Tập lệnh `install.sh` làm lần lượt: dừng bản cũ; cài gói hệ thống (`python3-picamera2`, `ffmpeg`, `espeak-ng`, `nodejs`…); chép ứng dụng vào `/opt/lamp-ai`; tạo môi trường Python và cài thư viện; tải mô hình AI (MoveNet, EfficientDet-Lite0, Vosk, giọng Piper tiếng Việt và giọng Piper tiếng Anh `en_US-lessac-medium`; không tải được giọng tiếng Anh thì dùng `espeak-ng`); chép thư mục `media/` và `scripts/` rồi chạy `scripts/fetch_media.py` để tải nhạc, sách nói, video mẫu (tệp đã có thì bỏ qua; tải lỗi thì chạy lại `install.sh` sau); tải MediaMTX v1.9.3; tạo cấu hình trong `/etc/lamp-ai` (giữ nguyên nếu đã có); bật 3 dịch vụ systemd; cài Electron cho màn hình 5 inch. Chạy lại tập lệnh chỉ cập nhật mã nguồn; cấu hình, khóa và dữ liệu được giữ nguyên.
+Tập lệnh `install.sh` làm lần lượt: dừng bản cũ; cài gói hệ thống (`python3-picamera2`, `ffmpeg`, `espeak-ng`, `nodejs`…); chép ứng dụng vào `/opt/lamp-ai`; tạo môi trường Python và cài thư viện; tải mô hình AI (MoveNet, YOLO11n, EfficientDet-Lite0, Vosk, giọng Piper tiếng Việt và giọng Piper tiếng Anh `en_US-lessac-medium`; không tải được giọng tiếng Anh thì dùng `espeak-ng`); chép thư mục `media/` và `scripts/` rồi chạy `scripts/fetch_media.py` để tải nhạc, sách nói, video mẫu (tệp đã có thì bỏ qua; tải lỗi thì chạy lại `install.sh` sau); tải MediaMTX v1.9.3; tạo cấu hình trong `/etc/lamp-ai` (giữ nguyên nếu đã có); bật 3 dịch vụ systemd; cài Electron cho màn hình 5 inch. Chạy lại tập lệnh chỉ cập nhật mã nguồn; cấu hình, khóa và dữ liệu được giữ nguyên.
 
 ### 9.2. Khóa API (tùy chọn)
 
@@ -977,7 +977,7 @@ Xem [hướng dẫn Vercel và camera](../parent-web/README.md). Trên cơ sở 
 
 1. Mở `esp32/lamp_controller/lamp_controller.ino` bằng Arduino IDE, cài gói bo mạch “esp32” của Espressif.
 2. Trong `config.h`, chọn `DRIVER_TOUCHSIM` (phương án B) hoặc `DRIVER_PWM` (phương án A); kiểm tra các chân. Với đèn khác APE-01LED, đo lại vòng chạm (`SIM_CYCLE`) và thời gian tăng sáng (`SIM_HOLD_DETECT_MS`, `SIM_RAMP_FULL_MS`) bằng lệnh `{"cmd":"press","ms":…}`.
-3. Chọn bo “ESP32 Dev Module”, cổng COM, bấm Upload.
+3. Chọn bo “ESP32S3 Dev Module” và cổng COM. Với cổng USB trực tiếp của Super Mini, chọn “Hardware CDC and JTAG” và bật “USB CDC On Boot” trước khi bấm Upload.
 4. Cắm ESP32 vào cổng USB của Pi. Nhật ký `lamp-brain` sẽ có dòng `ESP32 lamp connected on /dev/ttyUSB0`.
 
 Chi tiết đấu nối: `esp32/README.md`. Cách đấu PC817 trong đế in 3D đang chờ xác nhận lắp đặt thực tế (mục 3.5).
@@ -1012,12 +1012,11 @@ Cách 1: trang phụ huynh → Cài đặt (có hiệu lực ngay, lưu vào `se
 | Tham số | Mặc định | Ý nghĩa |
 |---|---|---|
 | `posture_bad_seconds` | 20 | Ngồi sai bao lâu (sau khi cờ bật) thì nhắc |
-| `posture_cooldown_s` | 300 | Cùng một lỗi tư thế, nhắc lại sau ít nhất |
 | `alert_gap_s` | 60 | Khoảng cách tối thiểu giữa hai lần nhắc bất kỳ |
 | `too_close_ratio` | 1,25 | Mặt to hơn tư thế chuẩn bao nhiêu lần thì “quá gần” |
 | `head_down_ratio` | 0,70 | Độ cao tai còn dưới bao nhiêu lần so với tư thế chuẩn thì “gù lưng” |
 | `head_tilt_deg`, `shoulder_tilt_deg` | 12, 9 | Góc lệch cho phép (ngả thân cho phép thêm 4°) |
-| `phone_seconds`, `phone_cooldown_s` | 10, 180 | Điện thoại |
+| `phone_seconds` | 10 | Thời gian dùng điện thoại liên tục trước khi nhắc |
 | `absent_seconds` | 60 | Vắng bao lâu thì ghi “rời bàn” |
 | `break_after_min`, `break_repeat_min` | 45, 10 | Tham số nghỉ của bản cũ. Khi dùng Pomodoro, đặt chế độ và số vòng ở Lịch học |
 | `praise_after_min`, `praise_cooldown_min` | 15, 20 | Khen |

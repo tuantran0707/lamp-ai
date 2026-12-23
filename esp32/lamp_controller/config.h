@@ -17,16 +17,16 @@
 // #define LINK_RX_PIN 16
 // #define LINK_TX_PIN 17
 
-// Privacy LED: on while a parent watches the camera stream (GPIO2 = onboard LED on most DevKits)
+// Privacy LED: on while a parent watches the camera stream (connect an external LED to GPIO2 if needed)
 #define PIN_LED_WATCH 2
 
 // ----- DRIVER_PWM (option A) ---------------------------------------------------
-#define PIN_TOUCH 4          // touch pin T0 -> wire to the spring (keep it short). Others: 13,14,27,32,33
-#define PIN_WARM 25          // -> gate of logic-level MOSFET (AO3400 / IRLZ44N) for the warm LED string
-#define PIN_COOL 26          // -> gate of MOSFET for the cool LED string
+#define PIN_TOUCH 4          // touch pin T4 -> wire to the spring (keep it short)
+#define PIN_WARM 6           // -> gate of logic-level MOSFET (AO3400 / IRLZ44N) for the warm LED string
+#define PIN_COOL 7           // -> gate of MOSFET for the cool LED string
 #define PWM_FREQ 20000       // 20 kHz: flicker-free for the eyes, inaudible
 #define PWM_BITS 10
-#define TOUCH_RATIO 0.80f    // touched when the reading drops below 80% of the idle baseline (ESP32 classic)
+#define TOUCH_RATIO 0.80f    // ESP32-S3: touched above idle baseline / TOUCH_RATIO
 #define HOLD_MS 450          // press longer than this = brightness ramp
 #define RAMP_STEP_MS 25      // 1% per 25 ms  (about 2.4 s from min to max)
 #define FADE_MS 300          // smooth transitions
@@ -42,13 +42,13 @@ static const float MODE_MIX[3][2] = {{1.0f, 0.0f}, {0.6f, 0.6f}, {0.0f, 1.0f}};
 //   PC817 pin 3 (E) -> ESP32 GND; LED side as in variant 1. No capacitor (the plastic is the dielectric).
 //                                                                  => SIM_OPEN_DRAIN false
 // Variant 1 (low-voltage lamps only): PhotoMOS (TLP222A / AQY212) or PC817 optocoupler
-//   GPIO27 -> 330R -> LED(+) ; LED(-) -> GND ; 10k GPIO27 -> GND (stay released while booting)
+//   GPIO4 -> 330R -> LED(+) ; LED(-) -> GND ; 10k GPIO4 -> GND (stay released while booting)
 //   switch output: spring -> 220pF..1nF -> output -> lamp GND
-// Variant 2: N-MOSFET 2N7002 (needs common GND with the lamp): gate <- GPIO27 (+10k to GND),
+// Variant 2: N-MOSFET 2N7002 (needs common GND with the lamp): gate <- GPIO4 (+10k to GND),
 //   drain -> capacitor -> spring, source -> GND.                    => SIM_OPEN_DRAIN false
-// Variant 3 (quick test, no parts, needs common GND): GPIO27 -> capacitor -> spring.
+// Variant 3 (quick test, no parts, needs common GND): GPIO4 -> capacitor -> spring.
 //   touch = drive LOW, release = high impedance input.                => SIM_OPEN_DRAIN true
-#define PIN_SIM 27
+#define PIN_SIM 4
 #define SIM_OPEN_DRAIN false       // true only for variant 3
 #define SIM_ACTIVE_LOW false       // true for opto modules wired VCC->LED->IN (LED lights when IN is LOW)
 #define SIM_TAP_MS 150
@@ -66,5 +66,5 @@ static const float MODE_MIX[3][2] = {{1.0f, 0.0f}, {0.6f, 0.6f}, {0.0f, 1.0f}};
 // Touch pad on top of the 3D-printed base: a TTP223 module under the dimple (VCC 3V3, GND, OUT -> PIN_PAD).
 // The ESP32 passes the finger through to the lamp, so taps by hand keep the estimated state right.
 // -1 disables it. Unconnected is safe: the pin is pulled to the released level.
-#define PIN_PAD 32
+#define PIN_PAD 5
 #define PAD_ACTIVE_HIGH true       // TTP223 default: OUT goes HIGH while touched

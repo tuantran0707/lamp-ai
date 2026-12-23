@@ -5,9 +5,9 @@ the same code as the lamp (lamp_ai.vision models, lamp_ai.posture metrics, lamp_
 thresholds). A window walks through poses; each pose is recorded and summarised in report.json,
 with one snapshot per pose, so thresholds can be tuned from real numbers.
 
-    python scripts/vision_lab.py --models <dir with the two .tflite files> --out <output dir>
+    python scripts/vision_lab.py --models <dir with MoveNet and YOLO11n> --out <output dir>
 
-Needs: ai-edge-litert, numpy, opencv-python, pillow. Keys: Space = skip pose, Q/Esc = quit.
+Needs: ai-edge-litert, onnxruntime, numpy, opencv-python, pillow. Keys: Space = skip pose, Q/Esc = quit.
 """
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ from PIL import Image, ImageDraw, ImageFont
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from lamp_ai.posture import compute_metrics, make_baseline, phone_use, posture_flags  # noqa: E402
 from lamp_ai.rules import DEFAULT_RULES  # noqa: E402
-from lamp_ai.vision import Letterbox, PhoneDetector, PoseModel  # noqa: E402
+from lamp_ai.vision import Letterbox, PoseModel, load_phone_detector, phone_window  # noqa: E402
 
 AI_W, AI_H = 384, 216
 DETECT_EVERY_S = 0.5  # the lamp runs the detector every 2 s; faster here to collect more samples
@@ -77,9 +77,12 @@ def run_models(rgb, pose, det, lb_pose, lb_det, detect: bool):
     phones = None
     if detect:
         phones = []
-        for (y0, x0, y1, x1), sc in det.run(lb_det.apply(rgb)):
-            fx0, fy0 = lb_det.to_frame(y0, x0)
-            fx1, fy1 = lb_det.to_frame(y1, x1)
+        left, width = phone_window(kp, AI_W, AI_H)
+        lb = lb_det if width == AI_W else Letterbox(width, AI_H, det.size)
+        for (y0, x0, y1, x1), sc in det.run(lb.apply(rgb[:, left:left + width])):
+            fx0, fy0 = lb.to_frame(y0, x0)
+            fx1, fy1 = lb.to_frame(y1, x1)
+            fx0, fx1 = (left + fx0 * width) / AI_W, (left + fx1 * width) / AI_W
             fx0, fy0, fx1, fy1 = (max(0.0, min(1.0, c)) for c in (fx0, fy0, fx1, fy1))
             if fx1 > fx0 and fy1 > fy0:
                 phones.append({"box": [round(v, 4) for v in (fx0, fy0, fx1, fy1)], "score": round(sc, 3)})
@@ -142,7 +145,10 @@ def main() -> None:
     args.out.mkdir(parents=True, exist_ok=True)
 
     pose = PoseModel(str(args.models / "movenet_lightning_int8.tflite"), 2)
-    det = PhoneDetector(str(args.models / "efficientdet_lite0_int8.tflite"), 2, 0.25)
+    model = args.models / "yolo11n.onnx"
+    if not model.exists():
+        model = args.models / "efficientdet_lite0_int8.tflite"
+    det = load_phone_detector(str(model), 2, 0.25)
     lb_pose, lb_det = Letterbox(AI_W, AI_H, pose.size), Letterbox(AI_W, AI_H, det.size)
     cap = cv2.VideoCapture(args.camera, cv2.CAP_DSHOW if sys.platform == "win32" else cv2.CAP_ANY)
     cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)

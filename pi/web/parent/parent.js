@@ -63,7 +63,6 @@ const PAGES = {
 const SETTING_GROUPS = [
   ['posture', 'Tư thế ngồi', [
     ['rules.posture_bad_seconds', 'Nhắc sau khi ngồi sai', 'giây liên tục', 1],
-    ['rules.posture_cooldown_s', 'Nhắc lại cùng lỗi sau', 'giây', 10],
     ['rules.too_close_ratio', 'Độ nhạy "cúi sát"', '1.3 = mặt to hơn 30% so với tư thế chuẩn', 0.05],
     ['rules.head_down_ratio', 'Độ nhạy "gù lưng"', 'nhỏ hơn = ít nhạy hơn', 0.05],
     ['rules.head_tilt_deg', 'Nghiêng đầu quá', 'độ', 1],
@@ -72,7 +71,6 @@ const SETTING_GROUPS = [
   ]],
   ['phone', 'Điện thoại', [
     ['rules.phone_seconds', 'Nhắc sau khi cầm điện thoại', 'giây trong giờ học', 1],
-    ['rules.phone_cooldown_s', 'Nhắc lại sau', 'giây', 10],
   ]],
   ['book', 'Giờ học & nghỉ ngơi', [
     ['rules.break_after_min', 'Nhắc nghỉ giải lao sau', 'phút học liên tục', 5],
