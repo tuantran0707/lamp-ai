@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Activity, ArrowRight, BookOpen, Camera, Check, Clock3, House, Lightbulb, LogOut, Mic,
+import { Activity, ArrowRight, BookOpen, Camera, Check, Clock3, Eye, EyeOff, House, Lightbulb, LogOut, Mic,
   Power, Send, Settings2, Timer, Wifi, WifiOff } from "lucide-react";
 import { presets, type Command, type Dashboard, type Plan } from "@/lib/protocol";
 import Settings from "./settings";
@@ -43,6 +43,7 @@ export default function ParentDashboard() {
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [section, setSection] = useState<Section>("home");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [signing, setSigning] = useState(false);
   const [serviceError, setServiceError] = useState("");
   const [commandError, setCommandError] = useState("");
@@ -81,6 +82,7 @@ export default function ParentDashboard() {
 
   async function login(event: FormEvent) {
     event.preventDefault();
+    setShowPassword(false);
     setSigning(true);
     setCommandError("");
     try { await post("login", { password }); setPassword(""); await refresh(); }
@@ -164,8 +166,14 @@ export default function ParentDashboard() {
       {signedIn === null ? <p role="status">{serviceError || "Đang kết nối…"}</p> :
         <form onSubmit={login}>
           <label htmlFor="password">Mật khẩu phụ huynh</label>
-          <input id="password" type="password" autoComplete="current-password" value={password}
-            onChange={(event) => setPassword(event.target.value)} required maxLength={256} />
+          <div className="password-field">
+            <input id="password" type={showPassword ? "text" : "password"} autoComplete="current-password" value={password}
+              onChange={(event) => setPassword(event.target.value)} required maxLength={256} />
+            <button type="button" aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+              aria-controls="password" disabled={signing} onClick={() => setShowPassword(visible => !visible)}>
+              {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+            </button>
+          </div>
           {(commandError || serviceError) && <p className="notice error" role="alert">{commandError || serviceError}</p>}
           <button className="primary" disabled={signing}>{signing ? "Đang đăng nhập…" : "Đăng nhập"}<ArrowRight size={19} /></button>
         </form>}

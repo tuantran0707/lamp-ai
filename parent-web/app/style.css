@@ -152,7 +152,12 @@ legend, label { font-weight: 600; }
 .login-card { padding: clamp(22px, 5vw, 42px); background: white; border-radius: 24px; border: 1px solid var(--line); width: min(450px, 100%); }
 .login-card h1 { margin: 22px 0 18px; font-size: 30px; }
 .login-card form { display: grid; gap: 10px; }
-.login-card button { margin-top: 6px; }
+.login-card form > button { margin-top: 6px; }
+.password-field { position: relative; }
+.password-field input { padding-right: 50px; }
+.password-field input::-ms-reveal { display: none; }
+.password-field button { position: absolute; top: 50%; right: 1px; transform: translateY(-50%);
+  width: 44px; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--green); }
 @media (max-width: 1000px) {
   .shell { grid-template-columns: 175px minmax(0, 1fr); }
   .sidebar { padding-inline: 11px; }
