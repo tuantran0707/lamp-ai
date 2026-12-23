@@ -117,6 +117,7 @@ export type StudentProfile = z.infer<typeof studentProfile>;
 export type TimetableEntry = z.infer<typeof timetable>[number];
 export type CommandStatus = "pending" | "sent" | "done" | "failed" | "expired" | "unknown";
 export type Dashboard = {
+  localCameraUrl: string;
   cameraUrl?: string | null;
   snapshot: Snapshot | null;
   lastSeen: string | null;

@@ -66,7 +66,11 @@ export async function GET(request: NextRequest, { params }: Context) {
             WHEN status = 'sent' AND delivered_at < now() - interval '20 seconds' THEN 'unknown'
             ELSE status END AS status FROM lumi_command ORDER BY created_at DESC LIMIT 24) recent) AS commands
       FROM lumi_device WHERE id = 1`);
-    return reply({ ...device, cameraUrl: cameraLink() });
+    return reply({
+      ...device,
+      localCameraUrl: "http://192.168.1.36:8889/cam/",
+      cameraUrl: cameraLink(),
+    });
   } catch (error) {
     console.error("Lumi dashboard unavailable", error instanceof Error ? error.name : "error");
     return reply({ error: "Web đang tạm gián đoạn. Bạn thử lại nhé." }, 503);
